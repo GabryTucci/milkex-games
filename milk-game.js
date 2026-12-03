@@ -1,0 +1,605 @@
+/* MILKeX — Nightmare before the exam (solo tema scuro, nella home).
+   La mucca astronauta difende MILKeX dagli alieni dei concetti che fanno paura (Fourier, Jacobiano, tensori…).
+   Clic sull'icona in basso a destra: si apre a tutto schermo; un nuovo clic torna alla home.
+   Comandi: ← → o A D per muoversi, Spazio per sparare; con mouse o dito la mucca segue il puntatore e spara da sola.
+   Record personale salvato sul computer; classifica di tutti gli utenti di MILKeX su GitHub. */
+(() => {
+  if (window.MX_GAME_OPEN) return;
+  const BASE = (document.currentScript && document.currentScript.src || "").replace(/milk-game\.js.*$/, "") || "/";
+  // fuori dalla home (editor, AI) il gioco c'è solo per le attese: niente pulsante fisso, si apre da "Gioca nell'attesa"
+  if (!document.querySelector("main") && !window.MX_PLAYGROUND) document.documentElement.classList.add("mxwaitonly");
+  const dark = () => document.documentElement.dataset.theme === "dark";
+  const css = document.createElement("style");
+  css.textContent = `
+.gamebtn{position:fixed;right:22px;bottom:calc(22px + env(safe-area-inset-bottom,0px));z-index:8100;width:64px;height:58px;box-sizing:border-box;border-radius:18px;display:grid;place-items:center;cursor:pointer;
+  background:#1a1529;border:1px solid rgba(239,234,248,.12);box-shadow:0 6px 18px rgba(0,0,0,.4);transition:transform .15s}
+.gamebtn:hover{transform:translateY(-2px)}.gamebtn svg{width:42px;height:36px;display:block}
+.gamebtn.on{background:#f2914f}
+:root:not([data-theme="dark"]) .gamebtn,html.noanim .gamebtn{display:none}
+/* Quantum Mimì: nella stessa fila, con tutti e due i temi (scuro: accanto a Nightmare; chiaro: accanto agli strumenti della mucca) */
+:root .gamebtn.qm{display:grid;right:170px}
+:root:not([data-theme="dark"]) .gamebtn.qm{right:var(--qmr,244px);background:#fffcf6;border-color:rgba(42,34,54,.14);box-shadow:0 6px 16px -8px rgba(42,34,54,.35)}
+html.mxwaitonly .gamebtn.qm,html.noanim .gamebtn.qm{display:none!important}
+@media (max-width:699px){:root .gamebtn.qm{right:120px}}
+.mxwait{display:none;position:fixed;left:50%;top:var(--mxwt,64px);transform:translateX(-50%);z-index:8150;align-items:center;gap:8px;
+  padding:4px 6px 4px 10px;font-size:11px!important;opacity:.85;border-radius:999px;background:rgba(26,21,41,.92);border:1px solid rgba(196,168,255,.3);color:#efeaf8;font:500 13px system-ui,sans-serif;white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+html.mxplaying .mxwait{display:flex}
+.mxwait.done{opacity:1}.mxwait button{padding:3px 10px!important;font-size:11px}
+.mxwait i{width:9px;height:9px;border-radius:50%;border:2px solid #f2914f;border-top-color:transparent;animation:mxsp .8s linear infinite}
+@keyframes mxsp{to{transform:rotate(360deg)}}
+.mxwait.done{border-color:#7fe07a;animation:mxpop .4s ease}.mxwait.ko{border-color:#ff5a6e}
+.mxwait button{border:0;border-radius:999px;padding:5px 12px;background:#f2914f;color:#1d1222;font-weight:600;cursor:pointer}
+@keyframes mxpop{50%{transform:translateX(-50%) scale(1.08)}}
+html.mxwaitonly .gamebtn{display:none}
+body:has(#splash:not(.out)) .gamebtn{display:none!important}   /* niente pulsante del gioco durante l'animazione di avvio */
+html.mxplaying .gamebtn{display:none!important}   /* durante il gioco si esce dal pulsante Home in alto a sinistra */
+/* barra in alto dei giochi: Home a sinistra, vite (e sotto i punti) al centro, record a destra */
+.mxhome{pointer-events:auto;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;cursor:pointer;padding:0;
+  background:rgba(26,21,41,.85);border:1px solid rgba(239,234,248,.16);color:#efeaf8;transition:transform .15s,border-color .15s}
+.mxhome svg{width:22px;height:22px}.mxhome:hover{border-color:#f2914f;color:#f2914f}.mxhome:active{transform:scale(.94)}
+.mxhome span{display:none}
+:root:not([data-theme="dark"]) .mxfl .mxhome{background:rgba(255,253,250,.85);border-color:rgba(106,63,208,.22);color:#1f1830}
+@media (max-width:699px){.mxhome{width:38px;height:38px}.mxhome svg{width:20px;height:20px}}
+html.mxplaying #offline{display:none!important}
+@media (max-width:699px){.gamebtn{right:12px;bottom:calc(12px + env(safe-area-inset-bottom));width:48px;height:44px;border-radius:14px}.gamebtn svg{width:32px;height:28px}}
+.mxgame{position:fixed;inset:0;z-index:8000;background:#0b0814;touch-action:none;cursor:crosshair}
+.mxgame[hidden]{display:none}
+#mxchoose{position:fixed;inset:0;z-index:8300;display:grid;place-items:center;background:rgba(29,23,38,.35);padding:16px;box-sizing:border-box;animation:mxcIn .2s ease}
+@keyframes mxcIn{from{opacity:0}}
+#mxchoose .mxc{width:min(440px,100%);background:#fffcf6;border:1px solid rgba(42,34,54,.12);border-radius:22px;padding:22px;box-shadow:0 24px 60px -20px rgba(42,34,54,.5);
+  font-family:"Latin Modern","CMU Serif",Georgia,serif;color:#2a2236;text-align:center}
+#mxchoose .k{font-family:"Geist Mono",ui-monospace,monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#7a4fd0}
+#mxchoose h3{font-weight:400;font-size:28px;margin:2px 0 14px}
+#mxchoose button{display:block;width:100%;text-align:left;margin:8px 0;padding:12px 16px;border-radius:14px;border:1px solid rgba(42,34,54,.14);background:#fff;cursor:pointer;font:inherit;color:inherit}
+#mxchoose button:hover{border-color:#db6a2c}
+#mxchoose button b{display:block;font-weight:400;font-size:21px}#mxchoose button b em{color:#db6a2c}
+#mxchoose button b.gth{font-family:"UnifrakturMaguntia","Old English Text MT",serif;color:#9e1328}
+#mxchoose button span{font-style:italic;font-size:14px;color:#6a6276}
+#mxchoose button.no{text-align:center;border:0;background:none;color:#6a6276;font-size:15px}
+:root[data-theme="dark"] #mxchoose .mxc{background:#1a1529;border-color:rgba(196,168,255,.22);color:#efeaf8}
+:root[data-theme="dark"] #mxchoose button{background:#221b35;border-color:rgba(196,168,255,.18)}
+:root[data-theme="dark"] #mxchoose button span,:root[data-theme="dark"] #mxchoose button.no{color:#b5aacb}:root[data-theme="dark"] #mxchoose button.no{background:none}
+:root[data-theme="dark"] #mxchoose .k{color:#c4a8ff}:root[data-theme="dark"] #mxchoose button b.gth{color:#ff6f7a}
+/* nell'attesa della compilazione: finestra più piccola sopra la pagina, così si vede che MILKeX sta ancora lavorando */
+.mxgame.mini{inset:auto;left:50%;top:50%;transform:translate(-50%,-50%);width:min(1000px,72vw);height:min(700px,76vh);border-radius:20px;overflow:hidden;
+  border:1px solid rgba(239,234,248,.18);box-shadow:0 30px 90px rgba(0,0,0,.55),0 0 0 100vmax rgba(11,8,20,.28)}
+@media (max-width:699px){.mxgame.mini{width:94vw;height:72vh;top:auto;bottom:calc(76px + env(safe-area-inset-bottom));transform:translateX(-50%)}}
+.mxgame.mini .mxover{overflow:auto;padding:12px 0}.mxgame.mini .mxover>div{max-width:calc(100% - 24px);padding:18px 20px}
+.mxgame.mini .mxhud{padding-top:12px!important}
+html.mxplaying.mxmini{overflow:auto!important}
+#navq.mxveil{z-index:8200}
+.mxgame canvas{position:absolute;inset:0;width:100%;height:100%}
+.mxhud{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:center;padding:14px 22px;color:#efeaf8;
+  font-family:"Geist Mono",ui-monospace,monospace;font-size:14px;pointer-events:none}
+.mxhud{padding-top:calc(14px + env(safe-area-inset-top))!important}
+@media (display-mode:standalone){.mxhud{padding-top:max(36px,calc(14px + env(safe-area-inset-top)))!important}}   /* iPad/iPhone come app: sotto la barra di stato */
+.mxhud{display:grid!important;grid-template-columns:1fr auto 1fr;pointer-events:none;padding-bottom:10px!important;
+  background:linear-gradient(180deg,rgba(11,8,20,.92),rgba(11,8,20,.72));border-bottom:1px solid rgba(239,234,248,.08);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.mxhud>span:first-child{justify-self:start}.mxhud>span:last-child{justify-self:end}   /* vite sempre al centro */
+.mxhud .hc{display:flex;flex-direction:column;align-items:center;gap:3px}
+.mxhud .hc .sc{font-size:15px;line-height:1}.mxhud .hc .sc b{font-size:19px}
+.mxhud .lives{display:flex;gap:6px;padding:6px 12px;border-radius:999px;background:rgba(26,21,41,.85);border:1px solid rgba(239,234,248,.14)}
+.mxhud .lives svg{width:30px;height:25px;transition:opacity .3s,filter .3s}
+.mxhud .lives svg.off{opacity:.22;filter:grayscale(1)}
+.mxhud{font-family:"UnifrakturMaguntia","Old English Text MT",serif!important;font-size:18px!important;color:#e9dcc0!important}
+.mxover p,.mxover small,.mxover ol,.mxover button,.mxintro .legend{font-family:"Latin Modern","CMU Serif",Georgia,serif!important}
+.mxover p{font-size:16px!important;font-style:italic;color:#d9cfe8!important}
+.mxover button{font-size:18px!important;font-weight:400!important;letter-spacing:.02em}
+.mxover ol{font-size:15px!important}
+.mxintro .legend{display:grid;grid-template-columns:1fr 1fr;gap:6px 18px;text-align:left;margin:6px auto 14px;max-width:480px;font-size:14px}
+.mxintro .legend .lt{grid-column:1/-1;font-family:"UnifrakturMaguntia","Old English Text MT",serif;color:#e9dcc0;font-size:17px;text-align:center;margin-bottom:2px}
+.mxintro .legend .li{display:grid;grid-template-columns:24px auto;column-gap:8px;align-items:center}
+.mxintro .legend .li b{font-weight:400}.mxintro .legend .li span{grid-column:2;color:#b5aacb;font-style:italic;font-size:13px;line-height:1.2}
+.mxhud b{font-family:"Latin Modern",serif;font-weight:400;font-size:22px;color:#f2914f}
+.mxover{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+.mxover>div{pointer-events:auto;background:rgba(26,21,41,.92);border:1px solid rgba(239,234,248,.12);border-radius:24px;padding:26px 30px;color:#efeaf8;
+  text-align:center;min-width:280px;max-width:92vw;font-family:"Geist",system-ui,sans-serif;box-shadow:0 20px 50px rgba(0,0,0,.5)}
+.mxover h2{font-family:"Latin Modern",serif;font-weight:400;font-size:30px;margin:0 0 6px}
+.mxover p{color:#b5aacb;margin:6px 0 14px;line-height:1.45}
+.mxover button{background:#f2914f;color:#1d1222;border:0;border-radius:999px;padding:10px 22px;font:inherit;font-weight:600;cursor:pointer}
+.mxover ol{text-align:left;margin:10px auto 16px;padding-left:22px;font-family:"Geist Mono",monospace;font-size:13px;color:#d9ccff;max-width:260px}
+.mxover ol li.me{color:#f2914f}
+.mxover .mxu,.mxfl .mxu{font-style:italic;font-family:"Latin Modern",serif;color:#c4a8ff;font-size:.95em}
+.mxname{margin:10px auto 14px;max-width:300px;text-align:center}
+.mxname label{display:block;font-family:"Latin Modern",serif;font-style:italic;font-size:15px;opacity:.85;margin-bottom:6px}
+.mxname div{display:flex;gap:6px}
+.mxname input{flex:1;min-width:0;padding:9px 12px;border-radius:999px;border:1px solid rgba(196,168,255,.35);background:rgba(255,255,255,.06);color:inherit;font:15px "Geist",system-ui,sans-serif;outline:0}
+.mxname input:focus{border-color:#f2914f}
+.mxname button{margin:0!important;padding:9px 16px!important;font-size:15px!important}
+.mxname small{display:block;margin-top:6px;opacity:.6;font-size:11.5px}
+:root:not([data-theme="dark"]) .mxfl .mxname input{background:#fff;border-color:rgba(106,63,208,.25)}
+.mxover small{display:block;color:#9a90b2;font-size:12px;margin-top:8px}
+.mxintro{position:relative;overflow:hidden;padding:34px 40px 28px!important;min-width:min(560px,92vw)!important;
+  background:radial-gradient(ellipse 80% 60% at 50% 0%,rgba(180,30,50,.28),transparent 70%),linear-gradient(180deg,#1a1022,#0d0814)!important;border-color:rgba(242,145,79,.25)!important}
+.mxintro .clock{font-family:"Geist Mono",monospace;font-size:13px;color:#ff6f7a;letter-spacing:.1em;margin-bottom:6px;animation:mxBlink 1s steps(2) infinite}
+.mxintro .clock span{color:#9a90b2}
+@keyframes mxBlink{50%{opacity:.45}}
+.mxintro h2.goth{font-family:"UnifrakturMaguntia","Old English Text MT","Blackletter","Fraktur",serif!important;font-size:64px!important;line-height:1;margin:2px 0 0!important;
+  color:#f3e7d8;text-shadow:0 0 18px rgba(255,60,80,.55),0 0 2px #ff3c50,0 4px 0 #3a0a14;letter-spacing:.01em}
+.mxintro .drip{display:block;height:22px;width:62%;margin:-2px auto 0;filter:drop-shadow(0 0 6px rgba(200,36,60,.5))}
+.mxintro .clock b{font-weight:500;color:#ff6f7a}
+.mxintro .sub{font-family:"Latin Modern",serif;font-style:italic;font-size:26px;color:#c4a8ff;margin:4px 0 2px}
+.mxintro .eqs{font-family:"Latin Modern",serif;font-style:italic;color:rgba(196,168,255,.55);font-size:14px;margin:10px 0 4px;letter-spacing:.04em}
+.mxintro .ghost{position:absolute;font-family:"Latin Modern",serif;font-style:italic;color:rgba(242,145,79,.16);pointer-events:none;animation:mxFloat 6s ease-in-out infinite}
+@keyframes mxFloat{50%{transform:translateY(-10px) rotate(-4deg)}}
+.mxintro button{margin-top:6px;font-size:16px;padding:12px 30px;box-shadow:0 0 22px rgba(242,145,79,.4)}
+@media (max-width:699px){
+.mxover{padding:58px 12px 12px;box-sizing:border-box}
+.mxover>div{max-width:100%;box-sizing:border-box;max-height:calc(100dvh - 80px);overflow:auto}
+.mxintro{padding:20px 16px 18px!important;min-width:0!important;width:100%}
+.mxintro h2.goth{font-size:clamp(32px,11vw,46px)!important}
+.mxintro .sub{font-size:19px}
+.mxintro .clock{font-size:11px}
+.mxover p{font-size:14px!important;line-height:1.4}
+.mxintro .legend{gap:8px 10px;font-size:13px;margin:4px auto 10px}
+.mxintro .legend .lt{font-size:15px}
+.mxintro .legend .li span{font-size:12px}
+.mxover button{font-size:16px!important}
+.mxhud{padding:10px 12px;font-size:14px!important}
+.mxhud b{font-size:17px}
+.mxhud .lives{padding:4px 8px;gap:4px}.mxhud .lives svg{width:22px;height:19px}
+.mxintro .ghost{display:none}}`;
+  document.head.append(css);
+  const ICON = `<svg viewBox="0 0 48 40"><ellipse cx="24" cy="31" rx="18" ry="6" fill="#2a2140" stroke="#c4a8ff" stroke-width="1.4"/>
+<circle cx="14" cy="32" r="1.6" fill="#f2914f"/><circle cx="24" cy="32.5" r="1.6" fill="#f2914f"/><circle cx="34" cy="32" r="1.6" fill="#f2914f"/>
+<ellipse cx="24" cy="24" rx="10" ry="6" fill="#fbf7ef"/><ellipse cx="20.5" cy="22.5" rx="3.4" ry="2.4" fill="#7a4fd0"/><ellipse cx="28" cy="25" rx="2.6" ry="2" fill="#db6a2c"/>
+<path d="M19 9l-2-4M29 9l2-4" stroke="#e9dcc0" stroke-width="1.6" stroke-linecap="round"/><circle cx="24" cy="13" r="5.6" fill="#fbf7ef"/>
+<ellipse cx="24" cy="16" rx="3.2" ry="2" fill="#f0b3bd"/><circle cx="22" cy="11.6" r="1" fill="#1d1726"/><circle cx="26" cy="11.6" r="1" fill="#1d1726"/>
+<circle cx="24" cy="13" r="9" fill="rgba(188,212,255,.18)" stroke="rgba(220,232,255,.9)" stroke-width="1.2"/></svg>`;
+  const btn = document.createElement("div"); btn.className = "gamebtn"; btn.title = "Nightmare before the exam: clic per giocare, di nuovo clic per tornare"; btn.innerHTML = ICON;
+  document.body.append(btn);
+  // pulsante di Quantum Mimì (home del computer, entrambi i temi)
+  const qbtn = document.createElement("div"); qbtn.className = "gamebtn qm"; qbtn.title = "Quantum Mimì: Mimì attraversa le barriere di potenziale";
+  qbtn.innerHTML = `<svg viewBox="0 0 48 40"><defs><radialGradient id="qmg"><stop offset="0" stop-color="#fff0be"/><stop offset=".5" stop-color="#ff9a5c" stop-opacity=".55"/><stop offset="1" stop-color="#7a4fd0" stop-opacity="0"/></radialGradient></defs>
+<circle cx="24" cy="20" r="17" fill="url(#qmg)"/><g fill="none" stroke="#b18cff" stroke-width="1.4"><ellipse cx="24" cy="20" rx="19" ry="6.5"/><ellipse cx="24" cy="20" rx="19" ry="6.5" transform="rotate(60 24 20)"/><ellipse cx="24" cy="20" rx="19" ry="6.5" transform="rotate(-60 24 20)"/></g>
+<circle cx="24" cy="20" r="8.5" fill="#fffaf0" stroke="#7a4fd0" stroke-width="1.4"/><text x="24" y="24.6" text-anchor="middle" font-family="Latin Modern,Georgia,serif" font-style="italic" font-size="13" fill="#5b2fc0">ψ</text></svg>`;
+  qbtn.onclick = () => window.MX_FLAPPY && window.MX_FLAPPY(true);
+  if (!window.MX_PLAYGROUND) document.body.append(qbtn);
+  // tema chiaro: si mette subito a sinistra degli strumenti della mucca (la loro larghezza cambia con lo schermo)
+  const placeQ = () => { const d = document.querySelector(".cowdock"); if (d && d.offsetWidth) qbtn.style.setProperty("--qmr", (innerWidth - d.getBoundingClientRect().left + 10) + "px"); };
+  setInterval(placeQ, 1500); addEventListener("resize", placeQ);
+  const box = document.createElement("div"); box.className = "mxgame"; box.hidden = true;
+  box.innerHTML = '<canvas></canvas><div class="mxhud"><span><button type="button" class="mxhome" aria-label="Torna alla home" title="Torna alla home (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11.2L12 4l8.5 7.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 10v9a1 1 0 0 0 1 1h3.5v-5.5h3V20H17a1 1 0 0 0 1-1v-9" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg><span>Home</span></button></span><span class="hc"><span id="gL" class="lives"></span><span class="sc">Punti <b id="gS">0</b></span></span><span>Record <b id="gR">0</b></span></div><div class="mxover" id="gO"></div>';
+  document.body.append(box);
+  const cv = box.querySelector("canvas"), ctx = cv.getContext("2d"), over = box.querySelector("#gO");
+  box.querySelector(".mxhome").addEventListener("click", e => { e.stopPropagation(); if (!box.hidden) btn.click(); });
+  box.querySelector(".mxhome").addEventListener("pointerdown", e => e.stopPropagation());
+  window.MX_HOME_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11.2L12 4l8.5 7.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 10v9a1 1 0 0 0 1 1h3.5v-5.5h3V20H17a1 1 0 0 0 1-1v-9" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>`;
+  // telefoni: niente bagliori (shadowBlur è la parte più pesante del disegno) e testo pre-impostato
+  const LOW = matchMedia("(pointer:coarse)").matches || innerWidth < 700;
+  if (LOW) Object.defineProperty(ctx, "shadowBlur", { set() { }, get() { return 0; } });
+  let W = 0, H = 0, D = 1, BY = 0, LIFT = 0;
+  // telefono e tablet: l'astronave sta più in alto, sopra il dito che la guida dalla striscia in basso
+  const TOUCH = matchMedia("(pointer:coarse)").matches;
+  const size = () => { D = Math.min(innerWidth < 700 ? 1.5 : 2, devicePixelRatio || 1); W = box.clientWidth || innerWidth; H = box.clientHeight || innerHeight; cv.width = W * D; cv.height = H * D;
+    LIFT = TOUCH ? Math.round(Math.min(104, Math.max(72, H * .115))) : 0; BY = H - LIFT; };
+  addEventListener("resize", () => { if (!box.hidden) size(); });
+
+  // ---------- alieni: concetti di fisica e matematica che fanno paura ----------
+  // ogni alieno è il disegno del concetto, con gli occhi: la paura prende forma
+  const SCARY = [
+    ["Fourier", "#c4a8ff", (c, k) => { c.beginPath(); for (let x = -18; x <= 18; x += 1.5) { const y = -6 * Math.sin(x * .35 + k) - 3 * Math.sin(x * 1.05 + 2 * k) - 2 * Math.sin(x * 1.75); x === -18 ? c.moveTo(x, y) : c.lineTo(x, y); } c.lineTo(18, 10); c.lineTo(-18, 10); c.closePath(); c.fill(); }],
+    ["Dirac", "#f2914f", (c, k) => { c.beginPath(); c.moveTo(-18, 10); c.lineTo(-3, 9); c.lineTo(0, -20 - 3 * Math.sin(k * 2)); c.lineTo(3, 9); c.lineTo(18, 10); c.lineTo(18, 13); c.lineTo(-18, 13); c.closePath(); c.fill(); }],
+    ["tensore", "#bcd4ff", (c, k) => { for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) c.fillRect(-12 + i * 9, -12 + j * 9 + (i === 1 ? Math.sin(k) * 1.5 : 0), 7, 7); c.fillRect(-17, -14, 2, 28); c.fillRect(15, -14, 2, 28); c.fillRect(-17, -14, 5, 2); c.fillRect(-17, 12, 5, 2); c.fillRect(12, -14, 5, 2); c.fillRect(12, 12, 5, 2); }],
+    ["spinore", "#a184ec", (c, k) => { c.save(); c.rotate(k * 1.5); c.lineWidth = 5; c.beginPath(); c.arc(0, 0, 13, .3, 5.6); c.stroke(); c.beginPath(); c.moveTo(13 * Math.cos(5.6) + 6, 13 * Math.sin(5.6) - 2); c.lineTo(13 * Math.cos(5.6) - 3, 13 * Math.sin(5.6) - 7); c.lineTo(13 * Math.cos(5.6) - 2, 13 * Math.sin(5.6) + 5); c.fill(); c.restore(); }],
+    ["Rotore", "#ffb889", (c, k) => { c.lineWidth = 4; c.beginPath(); for (let a = 0; a < 14; a += .2) { const r = 1 + a * 1.15; const x = r * Math.cos(a + k * 2), y = r * Math.sin(a + k * 2) * .8; a ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); }],
+    ["Gaussiana", "#c4a8ff", (c, k) => { c.beginPath(); c.moveTo(-18, 12); for (let x = -18; x <= 18; x++) c.lineTo(x, 12 - 28 * Math.exp(-x * x / (40 + 8 * Math.sin(k)))); c.closePath(); c.fill(); }],
+    ["Jacobiano", "#f2914f", (c, k) => { c.fillRect(-16, -14, 3, 28); c.fillRect(13, -14, 3, 28); c.font = "italic 13px 'Latin Modern',serif"; c.textAlign = "center"; c.fillText("∂x∂y", 0, -2); c.fillText("∂u∂v", 0, 11); }],
+    ["Schrödinger", "#bcd4ff", (c, k) => { c.beginPath(); for (let x = -18; x <= 18; x++) { const y = -Math.exp(-x * x / 60) * 14 * Math.cos(x * .8 - k * 3); x === -18 ? c.moveTo(x, y) : c.lineTo(x, y); } c.lineWidth = 4; c.stroke(); }],
+    ["Lorentz", "#a184ec", (c, k) => { c.beginPath(); c.moveTo(0, 0); c.lineTo(-15, -16); c.lineTo(15, -16); c.closePath(); c.moveTo(0, 0); c.lineTo(-15, 16); c.lineTo(15, 16); c.closePath(); c.fill(); c.fillRect(-1, -18, 2, 36); }],
+    ["entropia", "#ffb889", (c, k) => { for (let i = 0; i < 16; i++) { const a = i * 2.39 + k * (i % 3 ? .6 : -.8), r = 4 + (i * 7) % 13; c.beginPath(); c.arc(Math.cos(a) * r, Math.sin(a) * r * .8, 2.6, 0, 6.283); c.fill(); } }],
+    ["Riemann", "#c4a8ff", (c, k) => { c.lineWidth = 2.4; for (let i = -2; i <= 2; i++) { c.beginPath(); c.moveTo(-18, i * 6); c.quadraticCurveTo(0, i * 6 + 10 * Math.cos(k + i * .4) - 4, 18, i * 6); c.stroke(); c.beginPath(); c.moveTo(i * 8, -14); c.quadraticCurveTo(i * 8 + 5, 0, i * 8, 14); c.stroke(); } }],
+    ["Oscillatore armonico", "#bcd4ff", (c, k) => { const y = 6 * Math.sin(k * 2.2); c.fillRect(-14, -18, 28, 3); c.lineWidth = 2; c.beginPath(); c.moveTo(0, -15);
+      for (let i = 1; i <= 8; i++) c.lineTo(i % 2 ? -6 : 6, -15 + i * (17 + y) / 8); c.lineTo(0, 2 + y); c.stroke(); c.fillRect(-9, 2 + y, 18, 12); }],
+    ["Taylor", "#ffb889", (c, k) => { c.lineWidth = 3.4; c.beginPath(); for (let x = -18; x <= 18; x++) { const y = -9 * Math.sin(x / 7); x === -18 ? c.moveTo(x, y) : c.lineTo(x, y); } c.stroke();
+      c.globalAlpha = .55; c.lineWidth = 1.8; const n = 1 + Math.floor(k) % 3; c.beginPath(); for (let x = -18; x <= 18; x++) { const u = x / 7; let s = 0, f = 1; for (let j = 0; j < n; j++) { const e = 2 * j + 1; f = j ? f * (e - 1) * e : 1; s += (j % 2 ? -1 : 1) * u ** e / f; } const y = Math.max(-16, Math.min(16, -9 * s)); x === -18 ? c.moveTo(x, y) : c.lineTo(x, y); } c.stroke(); c.globalAlpha = 1; }],
+    ["Doppia fenditura", "#a184ec", (c, k) => { c.fillRect(-16, -16, 4, 10); c.fillRect(-16, -2, 4, 4); c.fillRect(-16, 6, 4, 10);
+      for (let y = -15; y <= 15; y += 2) { const I = Math.cos(y * .55 + Math.sin(k) * .3) ** 2 * Math.exp(-y * y / 260); c.globalAlpha = .25 + .75 * I; c.fillRect(2, y, 6 + 10 * I, 1.6); } c.globalAlpha = 1; }],
+    ["Navier-Stokes", "#f2914f", (c, k) => { c.beginPath(); c.moveTo(0, -18); c.bezierCurveTo(10, -6, 16, 2, 14, 8); c.bezierCurveTo(12, 16, -12, 16, -14, 8); c.bezierCurveTo(-16, 2, -10, -6, 0, -18); c.fill(); c.globalAlpha = .5; c.fillStyle = "#fff"; c.beginPath(); c.ellipse(-5 + Math.sin(k) * 2, 2, 3, 5, .4, 0, 6.283); c.fill(); c.globalAlpha = 1; }]];
+  // gli stessi alieni, disegnabili su un'altra tela (Quantum Mimì): occhi che guardano verso lookX
+  window.MX_ALIEN = (c, x, y, i, t, lookX, sc = 1.35) => {
+    const [name, col, draw] = SCARY[i % SCARY.length], k = t * .003 + i;
+    c.save(); c.translate(x, y + Math.sin(k) * 1.5); c.scale(sc, sc);
+    c.fillStyle = col; c.strokeStyle = col; c.lineCap = "round"; c.lineJoin = "round"; c.lineWidth = 1;
+    draw(c, k);
+    const look = Math.max(-1.4, Math.min(1.4, (lookX - x) / 120));
+    for (const ex of [-6, 6]) {
+      c.fillStyle = "#fff"; c.beginPath(); c.arc(ex, -3, 3.6, 0, 6.283); c.fill();
+      c.fillStyle = "#1d1726"; c.beginPath(); c.arc(ex + look, -2, 1.8, 0, 6.283); c.fill();
+    }
+    c.strokeStyle = "#1d1726"; c.lineWidth = 1.6; c.beginPath(); c.moveTo(-9, -8); c.lineTo(-3, -6); c.moveTo(9, -8); c.lineTo(3, -6); c.stroke();
+    c.restore();
+    return { name, col };
+  };
+  window.MX_ALIEN_N = SCARY.length;
+  // un cuore disegnato come una μ: la gamba sinistra scende a punta, l'arco destro chiude il cuore
+  const MUHEART = `<svg viewBox="0 0 30 26"><path d="M15 24C10 20 3 15 3 9C3 5 6 2.5 9.5 2.5C12 2.5 14 4 15 6C16 4 18 2.5 20.5 2.5C24 2.5 27 5 27 9C27 15 20 20 15 24Z" fill="#c8243c" stroke="#ff6f7a" stroke-width="1.2"/>
+<path d="M11.5 7V21M11.5 10V14C11.5 16.5 13 17.6 15 17.6C17 17.6 18.5 16.5 18.5 14V7M18.5 14C18.5 16.5 19.2 17.6 20.6 17.6" fill="none" stroke="#fff4e6" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" transform="skewX(-10) translate(2 0)"/></svg>`;
+  // ---------- aiuti dell'esame: cadono ogni tanto dagli alieni colpiti, si prendono con la mucca
+  const HELPS = [
+    { id: "form", name: "Formulario", desc: "scudo: ferma i colpi per 8 s", col: "#bcd4ff", d: "M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM8 20a3 3 0 0 1 0-6h11M9 8h6M9 11h4" },
+    { id: "calc", name: "Calcolatrice", desc: "tre colpi alla volta per 8 s", col: "#f2914f", d: "M6 2h12v20H6zM8.5 4.5h7v4h-7zM9 12h1M12 12h1M15 12h1M9 15h1M12 15h1M15 15h1M9 18h1M12 18h4" },
+    { id: "rule", name: "Righello", desc: "spari molto più veloce per 8 s", col: "#c4a8ff", d: "M3 15L15 3l6 6L9 21zM7 13l2 2M10 10l2 2M13 7l2 2M16 4l1 1" },
+    { id: "gomma", name: "Gomma", desc: "cancella tutti i colpi nemici", col: "#ff9fb0", d: "M4 16l8-8 7 7-5 5H8zM11 9l7 7M8 20h12" },
+    { id: "caffe", name: "Caffè", desc: "una vita in più", col: "#e9c49a", d: "M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 10h2a2 2 0 0 1 0 4h-2M8 3c0 2 2 2 2 4M12 3c0 2 2 2 2 4" }];
+  HELPS.forEach(h => { h.p = new Path2D(h.d); });
+  const helpSvg = (h, s = 26) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}"><path d="${h.d}" fill="none" stroke="${h.col}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  let G = null;
+  const rec = () => { try { return +localStorage.getItem("milkex.invaders") || 0; } catch { return 0; } };
+  function newGame() {
+    G = { ship: { x: W / 2, w: 46 }, shots: [], bombs: [], aliens: [], score: 0, lives: 3, wave: 0, dir: 1, speed: .03, last: 0, cool: 0,
+      keys: {}, ptr: null, over: false, boom: [], drops: [], fx: {}, stars: Array.from({ length: LOW ? 70 : 160 }, () => [Math.random() * W, Math.random() * H, Math.random() * 1.3 + .2]) };
+    nextWave();
+    over.innerHTML = ""; hud();
+  }
+  function nextWave() {
+    G.wave++;
+    const cols = Math.max(4, Math.min(8, Math.floor((W - 80) / 120))), rows = Math.min(5, 2 + G.wave);
+    const gx = Math.min(130, (W - 80) / cols);
+    G.aliens = [];
+    // in ogni riga i nomi lunghi si alternano a quelli corti: due etichette lunghe non stanno mai vicine
+    // le righe partono sotto la barra in alto e si stringono se lo schermo è basso (restano lontane dalla mucca)
+    const TOP0 = LOW ? 150 : 140, RS = Math.max(58, Math.min(80, (BY - 230 - TOP0) / Math.max(1, rows - 1)));
+    for (let r = 0; r < rows; r++) {
+      const row = Array.from({ length: cols }, (_, c) => SCARY[(r * cols + c + G.wave * 5) % SCARY.length]);
+      const byLen = [...row].sort((a, b) => b[0].length - a[0].length), long = byLen.slice(0, Math.floor(cols / 2)), short = byLen.slice(Math.floor(cols / 2));
+      const order = []; for (let i = 0; i < cols; i++) order.push(i % 2 ? (long.shift() || short.shift()) : (short.shift() || long.shift()));
+      order.forEach((k, c) => G.aliens.push({ x: 60 + c * gx + gx / 2, y: TOP0 + r * RS, k, ph: Math.random() * 6, pts: (rows - r) * 10 }));
+    }
+    G.speed = .03 + G.wave * .016 + Math.max(0, G.wave - 4) * .01; G.dir = 1;
+  }
+  function hud() {
+    box.querySelector("#gS").textContent = G.score; box.querySelector("#gR").textContent = Math.max(rec(), G.score);
+    box.querySelector("#gL").innerHTML = [0, 1, 2].map(i => MUHEART.replace("<svg ", `<svg class="${i < G.lives ? "" : "off"}" `)).join("");
+  }
+  function shoot() {
+    if (G.cool > 0 || G.over) return;
+    const fx = G.fx || {};
+    if (fx.calc) for (const dx of [-14, 0, 14]) G.shots.push({ x: G.ship.x + dx, y: BY - 86, vx: dx * .006 });
+    else G.shots.push({ x: G.ship.x, y: BY - 86, vx: 0 });
+    G.cool = fx.rule ? 110 : 260;
+  }
+  const LABELS = {};
+  function drawAlien(a, t) {
+    const [name, col, draw] = a.k, k = t * .003 + a.ph;
+    a.col = col; a.name = name;
+    ctx.save(); ctx.translate(a.x, a.y + Math.sin(k) * 1.5); ctx.scale(1.35, 1.35);
+    if (W >= 700 && G.aliens.length < 30) { ctx.shadowColor = col; ctx.shadowBlur = 8; }
+    ctx.fillStyle = col; ctx.strokeStyle = col; ctx.lineCap = "round"; ctx.lineJoin = "round";
+    draw(ctx, k);
+    ctx.shadowBlur = 0;
+    // gli occhi cattivi, che seguono la mucca
+    const look = Math.max(-1.4, Math.min(1.4, (G.ship.x - a.x) / 120));
+    for (const ex of [-6, 6]) {
+      ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(ex, -3, 3.6, 0, 6.283); ctx.fill();
+      ctx.fillStyle = "#1d1726"; ctx.beginPath(); ctx.arc(ex + look, -2, 1.8, 0, 6.283); ctx.fill();
+    }
+    ctx.strokeStyle = "#1d1726"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(-9, -8); ctx.lineTo(-3, -6); ctx.moveTo(9, -8); ctx.lineTo(3, -6); ctx.stroke();
+    ctx.restore();
+    // il nome è disegnato una volta sola e poi copiato
+    let lab = LABELS[name];
+    if (!lab) {
+      // i nomi lunghi vanno su due righe (Oscillatore / armonico, Navier- / Stokes), così restano stretti
+      const lines = name.length > 10 ? (name.includes(" ") ? [name.slice(0, name.indexOf(" ")), name.slice(name.indexOf(" ") + 1)] : name.includes("-") ? [name.slice(0, name.indexOf("-") + 1), name.slice(name.indexOf("-") + 1)] : [name]) : [name];
+      lab = LABELS[name] = document.createElement("canvas"); const g = lab.getContext("2d"); g.font = "italic 24px 'Latin Modern',serif";
+      lab.width = Math.ceil(Math.max(...lines.map(l => g.measureText(l).width))) + 8; lab.height = 6 + 26 * lines.length;
+      g.font = "italic 24px 'Latin Modern',serif"; g.fillStyle = "rgba(239,234,248,.75)"; g.textAlign = "center"; lines.forEach((l, i) => g.fillText(l, lab.width / 2, 24 + i * 26));
+    }
+    ctx.drawImage(lab, a.x - lab.width / 4, a.y + 24, lab.width / 2, lab.height / 2);
+  }
+  function drawShip(t, c = ctx, sx = G.ship.x, sy = BY - 60, score = G.score) {   // la mucca astronauta (Mumù) dentro la sua navicella, con qualche dettaglio da nerd
+    const x = sx, y = sy;
+    c.save(); c.translate(x, y);
+    const g = c.createRadialGradient(0, 0, 4, 0, 0, 36); g.addColorStop(0, "rgba(242,145,79,.22)"); g.addColorStop(1, "rgba(242,145,79,0)");
+    c.fillStyle = g; c.beginPath(); c.arc(0, 0, 36, 0, 6.283); c.fill();
+    // fiamma del propulsore sotto lo scafo, che sfarfalla
+    const fl = 7 + Math.sin(t * .05) * 2 + Math.sin(t * .13) * 1.2;
+    const fg = c.createLinearGradient(0, 16, 0, 18 + fl); fg.addColorStop(0, "rgba(255,236,160,.95)"); fg.addColorStop(.5, "rgba(242,145,79,.7)"); fg.addColorStop(1, "rgba(122,79,208,0)");
+    c.fillStyle = fg; c.beginPath(); c.moveTo(-6, 16); c.quadraticCurveTo(0, 18 + fl * 1.6, 6, 16); c.closePath(); c.fill();
+    // antenna con la lucina che lampeggia
+    c.strokeStyle = "#8f86a8"; c.lineWidth = 1.2; c.beginPath(); c.moveTo(19, 6); c.lineTo(23, -10); c.stroke();
+    const on = (t % 1200) < 600; c.fillStyle = on ? "#7fe07a" : "#2f5a33"; c.beginPath(); c.arc(23, -10.5, 2, 0, 6.283); c.fill();
+    if (on) { c.fillStyle = "rgba(127,224,122,.25)"; c.beginPath(); c.arc(23, -10.5, 4.5, 0, 6.283); c.fill(); }
+    // scafo: disco con la cupola bassa e le linee dei pannelli
+    const hg = c.createLinearGradient(0, 2, 0, 18); hg.addColorStop(0, "#3a2f58"); hg.addColorStop(1, "#1c1530");
+    c.fillStyle = hg; c.strokeStyle = "#c4a8ff"; c.lineWidth = 1.6;
+    c.beginPath(); c.ellipse(0, 10, 29, 9, 0, 0, 6.283); c.fill(); c.stroke();
+    c.strokeStyle = "rgba(196,168,255,.35)"; c.lineWidth = .8;
+    c.beginPath(); c.ellipse(0, 10, 21, 5.5, 0, 0, 6.283); c.stroke();
+    for (const px of [-18, -9, 9, 18]) { c.beginPath(); c.moveTo(px, 4.2 + Math.abs(px) * .05); c.lineTo(px * 1.12, 16.5 - Math.abs(px) * .08); c.stroke(); }
+    // rivetti sul bordo
+    c.fillStyle = "rgba(233,220,192,.6)"; for (let a = 0; a < 6.283; a += .5) { const rx = Math.cos(a) * 26.5, ry = 10 + Math.sin(a) * 7.6; if (ry > 9) { c.beginPath(); c.arc(rx, ry, .7, 0, 6.283); c.fill(); } }
+    // fila di LED che contano in binario (il punteggio, bit per bit)
+    const bits = (score >> 0) & 255;
+    for (let b = 0; b < 8; b++) { const lit = (bits >> (7 - b)) & 1, lx = -12.25 + b * 3.5;
+      c.fillStyle = lit ? "#f2914f" : "rgba(242,145,79,.22)"; c.beginPath(); c.arc(lx, 13.4, 1.15, 0, 6.283); c.fill(); }
+    // decalcomania ħ sul fianco
+    c.fillStyle = "rgba(196,168,255,.85)"; c.font = "italic 7px 'Latin Modern',serif"; c.textAlign = "center"; c.fillText("ħ", -21, 12.5);
+    // la mucca: corpo latte a macchie, testa con il casco
+    c.fillStyle = "#fbf7ef"; c.beginPath(); c.ellipse(0, -2, 15, 9, 0, 0, 6.283); c.fill();
+    c.fillStyle = "#7a4fd0"; c.beginPath(); c.ellipse(-5, -4, 5, 3.5, .3, 0, 6.283); c.fill();
+    c.fillStyle = "#db6a2c"; c.beginPath(); c.ellipse(6, 0, 4, 3, -.3, 0, 6.283); c.fill();
+    // collare del casco: sul bordo inferiore della bolla, attorno al collo
+    c.fillStyle = "#cfd3e6"; c.strokeStyle = "#3a3346"; c.lineWidth = 1;
+    c.beginPath(); c.ellipse(0, -8, 7.4, 2.3, 0, 0, 6.283); c.fill(); c.stroke();
+    c.fillStyle = "#8f86a8"; for (const bx of [-4.5, 0, 4.5]) { c.beginPath(); c.arc(bx, -8, .7, 0, 6.283); c.fill(); }
+    c.fillStyle = "#fbf7ef"; c.beginPath(); c.arc(0, -15, 7, 0, 6.283); c.fill();
+    c.fillStyle = "#f0b3bd"; c.beginPath(); c.ellipse(0, -11, 4, 2.6, 0, 0, 6.283); c.fill();
+    c.fillStyle = "#1d1726"; c.beginPath(); c.arc(-2.6, -17, 1.2, 0, 6.283); c.arc(2.6, -17, 1.2, 0, 6.283); c.fill();
+    c.strokeStyle = "#e9dcc0"; c.lineWidth = 1.8; c.beginPath(); c.moveTo(-4.5, -20); c.lineTo(-6.6, -23.6); c.moveTo(4.5, -20); c.lineTo(6.6, -23.6); c.stroke();
+    // bolla del casco: poggia sul collare
+    c.strokeStyle = "rgba(220,232,255,.85)"; c.fillStyle = "rgba(188,212,255,.16)"; c.lineWidth = 1.4;
+    c.beginPath(); c.arc(0, -16.5, 9.6, 0, 6.283); c.fill(); c.stroke();
+    c.strokeStyle = "rgba(255,255,255,.7)"; c.lineWidth = 1.2; c.beginPath(); c.arc(0, -16.5, 7.2, 3.6, 4.4); c.stroke();
+    c.restore();
+  }
+  // la stessa navicella su un'altra tela (scheda di Nightmare in MILKeX Mobile)
+  window.MX_DRAW_SHIP = (cv2, x, y, scale, t = performance.now(), score = 42) => { const g = cv2.getContext("2d"); g.save(); g.translate(x, y); g.scale(scale, scale); drawShip(t, g, 0, 0, score); g.restore(); };
+  // striscia di comando sotto l'astronave (solo touch): si trascina qui il dito, l'astronave resta visibile sopra
+  function drawPad(t) {
+    const y0 = BY - 8;
+    const g = ctx.createLinearGradient(0, y0, 0, H); g.addColorStop(0, "rgba(196,168,255,0)"); g.addColorStop(.35, "rgba(196,168,255,.07)"); g.addColorStop(1, "rgba(196,168,255,.12)");
+    ctx.fillStyle = g; ctx.fillRect(0, y0, W, H - y0);
+    ctx.strokeStyle = "rgba(196,168,255,.22)"; ctx.setLineDash([4, 6]); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, y0 + 14); ctx.lineTo(W, y0 + 14); ctx.stroke(); ctx.setLineDash([]);
+    // guida: dove sta il dito e dove sta l'astronave
+    const x = G.ship.x, a = G.ptr != null ? .55 : .3 + .1 * Math.sin(t * .004);
+    ctx.strokeStyle = `rgba(242,145,79,${a})`; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(x, BY + 18); ctx.lineTo(x, H - LIFT * .35); ctx.stroke();
+    ctx.fillStyle = `rgba(242,145,79,${a})`; ctx.beginPath(); ctx.arc(x, H - LIFT * .35, 5, 0, 6.283); ctx.fill();
+    if (G.ptr == null && !G.over) { ctx.fillStyle = "rgba(239,234,248,.45)"; ctx.font = "italic 13px 'Latin Modern',serif"; ctx.textAlign = "center"; ctx.fillText("trascina il dito qui sotto", W * .42, H - LIFT * .12); }
+  }
+  function frame(t) {
+    if (box.hidden) return;
+    requestAnimationFrame(frame);
+    const dt = Math.min(40, t - (G.last || t)); G.last = t;
+    ctx.setTransform(D, 0, 0, D, 0, 0); ctx.fillStyle = "#0b0814"; ctx.fillRect(0, 0, W, H);
+    for (const s of G.stars) { s[1] += s[2] * dt * .02; if (s[1] > H) s[1] = 0; ctx.fillStyle = `rgba(255,255,255,${.25 + s[2] * .4})`; ctx.fillRect(s[0], s[1], s[2], s[2]); }
+    if (!G.over) {
+      // movimento della mucca: tastiera o puntatore
+      const sp = .45 * dt;
+      if (G.keys.ArrowLeft || G.keys.a) G.ship.x -= sp;
+      if (G.keys.ArrowRight || G.keys.d) G.ship.x += sp;
+      // col dito l'astronave lo segue subito anche negli scatti veloci (prima era limitata alla velocità della tastiera)
+      if (G.ptr != null) { const d = G.ptr - G.ship.x, fast = TOUCH ? 2.6 * dt : sp; G.ship.x += Math.max(-fast, Math.min(fast, d * Math.min(1, dt / 30))); if (G.cool <= 0) shoot(); }
+      if (G.keys[" "]) shoot();
+      G.ship.x = Math.max(30, Math.min(W - 30, G.ship.x)); G.cool -= dt;
+      // alieni: avanti e indietro, e scendono quando toccano il bordo
+      let edge = false;
+      for (const a of G.aliens) { a.x += G.dir * G.speed * dt; if (a.x < 40 || a.x > W - 40) edge = true; }
+      if (edge) { G.dir *= -1; for (const a of G.aliens) { a.y += 18; a.x += G.dir * 4; } }
+      if (G.aliens.length && Math.random() < dt * (.0009 + G.wave * .00045)) {
+        const a = G.aliens[Math.floor(Math.random() * G.aliens.length)];
+        const big = G.wave >= 3 && Math.random() < Math.min(.45, .12 + G.wave * .05);
+        G.bombs.push({ x: a.x, y: a.y + 14, big, v: (big ? .2 : .28) + G.wave * .02 });
+      }
+      // aiuti: durata, effetti
+      for (const k in G.fx) if (G.fx[k] < t) delete G.fx[k];
+      // colpi
+      for (let i = G.shots.length - 1; i >= 0; i--) {
+        const s = G.shots[i]; s.y -= .7 * dt; s.x += (s.vx || 0) * dt;
+        const hit = G.aliens.findIndex(a => Math.abs(a.x - s.x) < 24 && Math.abs(a.y - s.y) < 22);
+        if (hit >= 0) { const a = G.aliens[hit]; G.score += a.pts;
+          if (G.drops.length < 1 && Math.random() < Math.max(.02, .11 * Math.pow(.78, G.wave - 1))) G.drops.push({ x: a.x, y: a.y, h: HELPS[Math.floor(Math.random() * HELPS.length)] }); G.boom.push({ x: a.x, y: a.y, t, c: a.col, n: a.name }); G.aliens.splice(hit, 1); G.shots.splice(i, 1); hud(); continue; }
+        if (s.y < -10) G.shots.splice(i, 1);
+      }
+      for (let i = G.bombs.length - 1; i >= 0; i--) {
+        const b = G.bombs[i]; b.y += (b.v || .28) * dt;
+        if (Math.abs(b.x - G.ship.x) < (b.big ? 36 : 24) && b.y > BY - 84 && b.y < BY - 36) {
+          G.bombs.splice(i, 1);
+          if (G.fx.form) { G.boom.push({ x: b.x, y: b.y, t, c: "#bcd4ff" }); continue; }   // il formulario para il colpo
+          G.lives--; G.boom.push({ x: G.ship.x, y: BY - 60, t, c: "#f2914f" }); hud(); if (G.lives <= 0) gameOver(); continue; }
+        if (b.y > H) G.bombs.splice(i, 1);
+      }
+      // aiuti che cadono
+      for (let i = G.drops.length - 1; i >= 0; i--) {
+        const d = G.drops[i]; d.y += .12 * dt;
+        if (Math.abs(d.x - G.ship.x) < 30 && d.y > BY - 90 && d.y < BY - 30) {
+          const id = d.h.id; G.drops.splice(i, 1);
+          if (id === "gomma") { for (const b of G.bombs) G.boom.push({ x: b.x, y: b.y, t, c: "#ff9fb0" }); G.bombs = []; }
+          else if (id === "caffe") G.lives = Math.min(3, G.lives + 1);
+          else G.fx[id] = t + Math.max(3500, 8000 - (G.wave - 1) * 700);
+          G.boom.push({ x: G.ship.x, y: BY - 90, t, c: d.h.col, n: d.h.name });
+          hud(); continue;
+        }
+        if (d.y > H) G.drops.splice(i, 1);
+      }
+      if (G.aliens.some(a => a.y > BY - 110)) gameOver();
+      if (!G.aliens.length) nextWave();
+    }
+    // disegno
+    for (const a of G.aliens) drawAlien(a, t);
+    ctx.fillStyle = "#fff4e6"; for (const s of G.shots) { ctx.fillRect(s.x - 1.5, s.y - 10, 3, 12); }
+    ctx.strokeStyle = "#f2914f"; ctx.lineWidth = 2;
+    for (const b of G.bombs) {
+      if (b.big) {                                  // una gaussiana che cade
+        ctx.save(); ctx.fillStyle = "rgba(200,36,60,.85)"; ctx.shadowColor = "#ff3c50"; ctx.shadowBlur = 10; ctx.beginPath(); ctx.moveTo(b.x - 26, b.y);
+        for (let x = -26; x <= 26; x += 2) ctx.lineTo(b.x + x, b.y - 22 * Math.exp(-x * x / 90)); ctx.closePath(); ctx.fill(); ctx.restore();
+      } else { ctx.beginPath(); for (let k = 0; k < 4; k++) ctx.lineTo(b.x + (k % 2 ? 3 : -3), b.y - 12 + k * 4); ctx.stroke(); }
+    }
+    for (const d of G.drops) {
+      ctx.save(); ctx.translate(d.x, d.y); ctx.fillStyle = "rgba(26,21,41,.9)"; ctx.strokeStyle = d.h.col; ctx.lineWidth = 1.4;
+      ctx.shadowColor = d.h.col; ctx.shadowBlur = 12; ctx.beginPath(); ctx.roundRect(-17, -17, 34, 34, 9); ctx.fill(); ctx.stroke(); ctx.shadowBlur = 0;
+      ctx.translate(-12, -12); ctx.lineWidth = 1.8; ctx.lineCap = ctx.lineJoin = "round"; ctx.stroke(d.h.p); ctx.restore();
+      ctx.fillStyle = d.h.col; ctx.font = "italic 12px 'Latin Modern',serif"; ctx.textAlign = "center"; ctx.fillText(d.h.name, d.x, d.y + 30);
+    }
+    if (LIFT) drawPad(t);
+    if (!G.over || G.lives > 0) drawShip(t);
+    if (G.fx.form) { ctx.save(); ctx.strokeStyle = "rgba(188,212,255,.8)"; ctx.lineWidth = 2; ctx.shadowColor = "#bcd4ff"; ctx.shadowBlur = 14;
+      ctx.beginPath(); ctx.arc(G.ship.x, BY - 66, 40 + Math.sin(t * .01) * 2, Math.PI * 1.05, Math.PI * 1.95); ctx.stroke(); ctx.restore(); }
+    // aiuti attivi, con il tempo che resta
+    let ax = 22;
+    for (const k in G.fx) { const h = HELPS.find(x => x.id === k), left = Math.max(0, (G.fx[k] - t) / 8000);
+      ctx.save(); ctx.translate(ax, H - 40); ctx.strokeStyle = h.col; ctx.lineWidth = 1.8; ctx.lineCap = ctx.lineJoin = "round"; ctx.stroke(h.p);
+      ctx.fillStyle = h.col; ctx.fillRect(0, 28, 24 * Math.min(1, left * 8000 / Math.max(3500, 8000 - (G.wave - 1) * 700)), 3); ctx.restore(); ax += 36; }
+    if (G.boom.length > (LOW ? 14 : 40)) G.boom.splice(0, G.boom.length - (LOW ? 14 : 40));
+    G.boom = G.boom.filter(e => {
+      const u = (t - e.t) / 600; if (u >= 1) return false;
+      ctx.fillStyle = e.c; ctx.globalAlpha = 1 - u;
+      const nk = LOW ? 8 : 14; for (let k = 0; k < nk; k++) { const a = k / nk * 6.283, r = u * 34; ctx.fillRect(e.x + Math.cos(a) * r - 2, e.y + Math.sin(a) * r - 2, 4, 4); }
+      if (e.n) { ctx.font = "italic 13px 'Latin Modern',serif"; ctx.textAlign = "center"; ctx.fillText(HELPS.some(h => h.name === e.n) ? e.n + "!" : "capito!", e.x, e.y - 18 - u * 20); }
+      ctx.globalAlpha = 1; return true;
+    });
+  }
+  // ---------- classifica unica dei giochi (MILKeX, MILKeX Mobile, MILKeX Games) ----------
+  // Sta nel Worker di Cloudflare. Chi usa MILKeX compare con il suo account GitHub (verificato, con la μ accanto);
+  // su MILKeX Games si gioca senza account e si sceglie un nome la prima volta.
+  const SCORES = "https://milkex-auth.gabrieletucci05.workers.dev/scores";
+  const NAMEKEY = "milkex.games.name";
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  async function scoreCall(game, score, name) {
+    if (window.MX_GH_TOKEN || window.MX_GAMES) {   // dal browser direttamente al Worker
+      const hd = { "Content-Type": "application/json" };
+      if (window.MX_GH_TOKEN) hd.Authorization = "Bearer " + window.MX_GH_TOKEN();
+      const r = score ? await fetch(SCORES, { method: "POST", headers: hd, body: JSON.stringify({ game, score, name }) }) : await fetch(SCORES + "?game=" + game);
+      const j = await r.json(); if (!r.ok) throw new Error(j.error || "");
+      return { me: (j.me && j.me.name) || name || "", top: j.top.map(x => ({ login: x.name, score: x.score, milkex: x.milkex })) };
+    }
+    // MILKeX sul computer: passa dal server, che firma con l'account GitHub dell'utente
+    const r = await fetch("/api/score?game=" + (game === "mimi" ? "mimi" : ""), score ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ score }) } : {});
+    const j = await r.json(); if (!r.ok) throw new Error(j.error || "");
+    return j;
+  }
+  function drawTop(el, j) {
+    el.innerHTML = j.top.length ? j.top.map(x => `<li class="${String(x.login).toLowerCase() === String(j.me).toLowerCase() ? "me" : ""}">${esc(x.login)}${x.milkex ? ' <i class="mxu" title="utente di MILKeX">μ</i>' : ""} — ${x.score}</li>`).join("") : "<li>sei il primo!</li>";
+  }
+  // el: l'elenco della classifica nel pannello di fine partita
+  window.MX_SCORE_UI = async (el, game, score) => {
+    if (!el) return;
+    let name = null; try { name = localStorage.getItem(NAMEKEY); } catch { }
+    if (window.MX_GAMES && score && !name) {   // MILKeX Games: la prima volta si sceglie il nome
+      const box = document.createElement("div"); box.className = "mxname";
+      box.innerHTML = `<label>Il tuo nome per la classifica</label><div><input maxlength="18" placeholder="es. Marco" autocomplete="nickname"><button type="button">Entra</button></div><small>Lo vedono tutti i giocatori. Puoi cambiarlo dalle impostazioni dei giochi.</small>`;
+      el.replaceWith(box);
+      const inp = box.querySelector("input"), go = async () => {
+        const v = inp.value.trim(); if (v.length < 2) { inp.focus(); return; }
+        try { localStorage.setItem(NAMEKEY, v); } catch { }
+        const ol = document.createElement("ol"); ol.className = el.className; ol.id = el.id; if (el.dataset.style) ol.dataset.style = el.dataset.style; ol.innerHTML = "<li>classifica in arrivo…</li>"; box.replaceWith(ol);
+        window.MX_SCORE_UI(ol, game, score);
+      };
+      box.querySelector("button").onclick = e => { e.stopPropagation(); go(); };
+      inp.addEventListener("keydown", e => { e.stopPropagation(); if (e.key === "Enter") go(); });
+      inp.addEventListener("pointerdown", e => e.stopPropagation());
+      setTimeout(() => inp.focus(), 50);
+      return;
+    }
+    try { const j = await scoreCall(game, score, name); if (el.isConnected) (el.dataset.style === "q" ? window.MX_DRAW_TOP_Q : drawTop)(el, j); }
+    catch (e) { if (el.isConnected) el.outerHTML = `<small>Classifica non disponibile${e && e.message ? " (" + esc(e.message) + ")" : ""}.</small>`; }
+  };
+  // l'esame è sempre fra poco: mezz'ora da adesso, arrotondata per eccesso al quarto d'ora (18:02 → 18:45)
+  let EXAM = null;
+  function examTime(fresh) {
+    if (!EXAM || fresh) { const d = new Date(Date.now() + 30 * 60000); const m = Math.ceil(d.getMinutes() / 15) * 15; d.setMinutes(m, 0, 0);
+      EXAM = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); }
+    return EXAM;
+  }
+  async function gameOver() {
+    G.over = true;
+    const best = rec(), isRec = G.score > best;
+    if (isRec) { try { localStorage.setItem("milkex.invaders", G.score); } catch { } }
+    hud();
+    const now = new Date(), hh = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
+    over.innerHTML = `<div class="mxintro">
+      <i class="ghost" style="left:6%;top:14%;font-size:30px">∮</i><i class="ghost" style="right:8%;top:10%;font-size:26px;animation-delay:-2s">∇×B</i>
+      <i class="ghost" style="left:9%;bottom:16%;font-size:24px;animation-delay:-4s">∂ψ/∂t</i><i class="ghost" style="right:9%;bottom:20%;font-size:28px;animation-delay:-1s">det J</i>
+      <div class="clock"><b>${hh}</b> <span>· esame alle ${examTime()}</span></div>
+      <h2 class="goth">${isRec ? "Nuovo record" : "Bocciato"}</h2>${DRIP}
+      <div class="sub">${isRec ? "l'esame forse si passa" : "ci rivediamo al prossimo appello (con l'orale obbligatorio)"}</div>
+      <p><b style="font-family:'Latin Modern',serif;font-size:30px;color:#f2914f;font-weight:400">${G.score}</b> punti · ondata ${G.wave}<br>record personale ${Math.max(best, G.score)}</p>
+      <ol id="gTop"><li>classifica in arrivo…</li></ol><button id="gAgain">Gioca ancora</button><small>Clic sull'icona in basso a destra per tornare alla home</small></div>`;
+    over.querySelector("#gAgain").onclick = () => newGame();
+    window.MX_SCORE_UI(over.querySelector("#gTop"), "nightmare", isRec || !best ? Math.max(best, G.score) : 0);
+  }
+  const DRIP = `<svg class="drip" viewBox="0 0 300 26" preserveAspectRatio="none"><path d="M0 0H300V4C292 4 290 6 288 12C286 18 282 18 281 12C280 6 276 5 262 5C250 5 247 7 246 16C245 24 239 24 238 16C237 8 232 5 214 5C196 5 194 6 193 9C192 12 188 12 187 9C186 6 180 5 156 5C140 5 137 8 136 20C135 26 129 26 128 20C127 9 122 5 104 5C86 5 83 7 82 11C81 14 77 14 76 11C75 7 70 5 56 5C44 5 41 8 40 14C39 20 33 20 32 14C31 7 26 4 0 4Z" fill="#9e1328"/><path d="M0 0H300V2H0Z" fill="#c8243c"/></svg>`;
+  let clockT = 0;
+  function start() {
+    over.innerHTML = `<div class="mxintro">
+      <i class="ghost" style="left:6%;top:14%;font-size:30px">∮</i><i class="ghost" style="right:8%;top:10%;font-size:26px;animation-delay:-2s">∇×B</i>
+      <i class="ghost" style="left:10%;bottom:18%;font-size:24px;animation-delay:-4s">∂ψ/∂t</i><i class="ghost" style="right:9%;bottom:22%;font-size:28px;animation-delay:-1s">det J</i>
+      <div class="clock"><b id="gClock">--:--</b> <span>· esame alle ${examTime(true)}</span></div>
+      <h2 class="goth">Nightmare</h2>${DRIP}
+      <div class="sub">before the exam</div>
+      <p>La notte prima dell'esame i concetti che fanno paura prendono vita e attaccano Mumù, la mucca astronauta, nella sua navicella.<br>Più vai avanti, più sono veloci, e dalla terza ondata lanciano gaussiane.<br>
+      ← → per muoverti, Spazio per sparare.<br>Con mouse o dito la mucca ti segue e spara da sola.</p><button id="gGo">Inizia</button></div>`;
+    over.querySelector(".mxintro p").insertAdjacentHTML("afterend", `<div class="legend"><div class="lt">Aiuti per l'esame (cadono dagli alieni colpiti)</div>${HELPS.map(h => `<div class="li">${helpSvg(h, 22)}<b style="color:${h.col}">${h.name}</b><span>${h.desc}</span></div>`).join("")}</div>`);
+    over.querySelector("#gGo").onclick = () => { clearInterval(clockT); newGame(); };
+    const tick = () => { const c = over.querySelector("#gClock"); if (!c) return clearInterval(clockT); const d = new Date(); c.textContent = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
+    clearInterval(clockT); clockT = setInterval(tick, 1000); tick();
+  }
+  // MILKeX Mobile: il gioco parte dalla sezione Giochi; il pulsante serve solo per uscire
+  if (window.MX_PLAYGROUND) setInterval(() => { btn.style.display = box.hidden ? "none" : ""; }, 400);
+  let mini = false;   // aperto da "Gioca nell'attesa": finestra ridotta
+  const openNight = () => { if (box.hidden) { mini = !window.MX_PLAYGROUND; btn.click(); } };
+  // Quantum Mimì: si carica la prima volta che serve, insieme al disegno di Mimì se la pagina non ce l'ha
+  const load = src => new Promise((ok, ko) => { const s = document.createElement("script"); s.src = BASE + src; s.onload = ok; s.onerror = ko; document.body.append(s); });
+  // full: dalla home (schermo intero); senza: nell'attesa, finestra ridotta sopra la pagina
+  window.MX_FLAPPY = async full => {
+    if (!window.MX_COW) { window.MX_COW_LIB = 1; await load("milk-cow.js").catch(() => { }); }
+    if (!window.MX_FLAPPY_OPEN) await load("milk-flappy.js");
+    window.MX_FLAPPY_OPEN(!full && !window.MX_PLAYGROUND);
+  };
+  // nell'attesa si sceglie il gioco
+  function chooser() {
+    document.getElementById("mxchoose")?.remove();
+    const d = document.createElement("div"); d.id = "mxchoose";
+    d.innerHTML = `<div class="mxc"><div class="k">Gioca nell'attesa</div><h3>Quale gioco?</h3>
+      <button data-g="f"><b>Quantum <em>Mimì</em></b><span>Mimì vola nel campo quantistico e attraversa le barriere di potenziale per effetto tunnel</span></button>
+      <button data-g="n"><b class="gth">Nightmare</b><span>before the exam: difendi Mumù, la mucca astronauta, dai concetti che fanno paura</span></button>
+      <button data-g="x" class="no">Annulla</button></div>`;
+    d.onclick = e => { const b = e.target.closest("button"); if (!b && e.target !== d) return; d.remove(); if (!b) return;
+      if (b.dataset.g === "f") window.MX_FLAPPY(); else if (b.dataset.g === "n") openNight(); };
+    document.body.append(d);
+  }
+  window.MX_GAME_OPEN = opts => {
+    if (opts && opts.wait) return chooser();
+    openNight();
+  };
+  window.MX_GAME_CLOSE = () => { if (window.MX_FLAPPY_CLOSE) window.MX_FLAPPY_CLOSE(); if (!box.hidden) btn.click(); };
+  // mentre si gioca nell'attesa: una pillola in alto dice a che punto è la compilazione e avvisa quando ha finito
+  let pill = null;
+  window.MX_WAIT_STATUS = (text, done, ok = true) => {
+    if (!pill) { pill = document.createElement("div"); pill.className = "mxwait"; document.body.append(pill); }
+    if (text == null) { pill.remove(); pill = null; return; }
+    pill.className = "mxwait" + (done ? (ok ? " done" : " ko") : "");
+    { const l = box.querySelector(".mxhud"); if (l) pill.style.setProperty("--mxwt", (l.getBoundingClientRect().bottom + 6) + "px"); }   // subito sotto le vite
+    pill.innerHTML = (done ? "" : "<i></i>") + "<span></span>" + (done ? "<button>Vedi</button>" : "");
+    pill.querySelector("span").textContent = text;
+    if (done) {
+      pill.querySelector("button").onclick = () => { window.MX_GAME_CLOSE(); window.MX_WAIT_STATUS(null); };
+      if (!box.hidden) try { navigator.vibrate && navigator.vibrate([80, 60, 80]); } catch { }
+      const me = pill; setTimeout(() => { if (pill === me && box.hidden) window.MX_WAIT_STATUS(null); }, 4000);
+    }
+  };
+  // apertura e chiusura con il velo dei cambi di schermata: atomo (tema chiaro) o pianeti attorno al sole (tema scuro)
+  let busy = false;
+  const veil = swap => {
+    const v = document.createElement("div"); v.id = "navq"; v.className = "mxveil";
+    v.innerHTML = '<div class="nq"><div class="orb a"><span></span></div><div class="orb b"><span></span></div><b></b></div>' +
+      '<div class="ss"><div class="sun"></div><div class="o o1"><i></i></div><div class="o o2"><i></i></div><div class="o o3"><i></i></div></div>';
+    document.body.append(v); busy = true;
+    void v.offsetWidth; v.classList.add("on");
+    setTimeout(() => { swap(); setTimeout(() => { v.classList.add("out"); setTimeout(() => { v.remove(); busy = false; }, 260); }, 380); }, 160);
+  };
+  window.MX_VEIL = swap => veil(swap);
+  btn.onclick = () => {
+    if (busy) { mini = false; return; }
+    const open = box.hidden;
+    btn.classList.toggle("on", open); document.documentElement.classList.toggle("mxplaying", open);
+    veil(() => {
+      box.classList.toggle("mini", open && mini); document.documentElement.classList.toggle("mxmini", open && mini);
+      box.hidden = !open; document.documentElement.style.overflow = open && !mini ? "hidden" : "";
+      if (!open) mini = false;
+      if (open) { box.querySelector(".mxhome span").textContent = mini ? "Esci" : "Home"; size(); newGame(); G.over = true; start(); requestAnimationFrame(frame); }
+    });
+  };
+  addEventListener("keydown", e => {
+    if (box.hidden || !G) return;
+    if (e.key === "Escape") { btn.click(); return; }
+    G.keys[e.key.length === 1 ? e.key.toLowerCase() : e.key] = true;
+    if ([" ", "ArrowLeft", "ArrowRight"].includes(e.key)) e.preventDefault();
+  });
+  addEventListener("keyup", e => { if (G) G.keys[e.key.length === 1 ? e.key.toLowerCase() : e.key] = false; });
+  // la posizione della finestra si misura al tocco, non a ogni movimento (su iPad misurarla di continuo rallentava)
+  let boxL = 0;
+  box.addEventListener("pointerdown", e => { if (e.target.closest(".mxover>div")) return; boxL = box.getBoundingClientRect().left; G.ptr = e.clientX - boxL; box.setPointerCapture(e.pointerId); });
+  box.addEventListener("pointermove", e => { if (!G || G.ptr == null) return; const ev = e.getCoalescedEvents ? e.getCoalescedEvents() : []; G.ptr = (ev.length ? ev[ev.length - 1].clientX : e.clientX) - boxL; }, { passive: true });
+  box.addEventListener("pointerup", () => { if (G) G.ptr = null; });
+})();

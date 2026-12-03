@@ -1,0 +1,37 @@
+{
+ "name": "MILKeX Games",
+ "short_name": "MILKeX Games",
+ "description": "I giochi di fisica di MILKeX, aperti a tutti",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "any",
+ "background_color": "#100c1b",
+ "theme_color": "#100c1b",
+ "icons": [
+  {
+   "src": "logo-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "logo-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "maskable"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ],
+ "start_url": "./"
+}
