@@ -38,7 +38,17 @@ html.mxplaying .gamebtn{display:none!important}   /* durante il gioco si esce da
   background:rgba(26,21,41,.85);border:1px solid rgba(239,234,248,.16);color:#efeaf8;transition:transform .15s,border-color .15s}
 .mxhome svg{width:22px;height:22px}.mxhome:hover{border-color:#f2914f;color:#f2914f}.mxhome:active{transform:scale(.94)}
 .mxhome span{display:none}
-.mxrr{display:flex;align-items:center;gap:10px}.mxrr .mxsnd{width:34px;height:34px}.mxrr .mxsnd svg{width:18px;height:18px}
+.mxleft{display:flex;align-items:center;gap:8px}.mxleft .mxsnd{width:34px;height:34px}.mxleft .mxsnd svg{width:18px;height:18px}.mxsnd.off{opacity:.55}
+.mxleft{position:relative}.mxsndpop{display:none}
+@media (max-width:699px){.mxleft{gap:6px}.mxleft .mxsnd{width:38px;height:38px}.mxleft .mxsnd svg{width:19px;height:19px}.mxleft .mxsnd[data-k="music"]{display:none}.mxleft .mxsnd.off{opacity:1}
+  .mxsndpop.on{display:flex;flex-direction:column;gap:2px;position:absolute;top:calc(100% + 8px);left:0;z-index:5;pointer-events:auto;min-width:170px;padding:6px;border-radius:14px;
+    background:rgba(26,21,41,.96);border:1px solid rgba(239,234,248,.16);box-shadow:0 10px 30px rgba(0,0,0,.4)}
+  .mxsndpop button{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 10px;border:0;border-radius:10px;background:none;color:#efeaf8;font:500 14px system-ui,sans-serif;cursor:pointer}
+  .mxsndpop button:active{background:rgba(239,234,248,.08)}
+  .mxsndpop i{position:relative;width:34px;height:20px;border-radius:10px;background:rgba(239,234,248,.2);transition:background .15s;flex:none}
+  .mxsndpop i::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#efeaf8;transition:transform .15s}
+  .mxsndpop button.on i{background:#f2914f}.mxsndpop button.on i::after{transform:translateX(14px)}
+  .mxsndpop button:disabled{opacity:.45}}
 :root:not([data-theme="dark"]) .mxfl .mxhome{background:rgba(255,253,250,.85);border-color:rgba(106,63,208,.22);color:#1f1830}
 @media (max-width:699px){.mxhome{width:38px;height:38px}.mxhome svg{width:20px;height:20px}}
 html.mxplaying #offline{display:none!important}
@@ -186,8 +196,9 @@ html.mxplaying.mxmini{overflow:auto!important}
   const SOUNDS = ["nightmare-sparo", "nightmare-colpito", "nightmare-raccolto", "nightmare-danno", "nightmare-fine", "nightmare-musica", "record"];
   const sndBase = (window.ROOT || "/") + "sounds/";
   const soundOn = () => { try { return localStorage.getItem("milkex.sound") !== "0"; } catch { return true; } };
+  const musicOn = () => { try { return localStorage.getItem("milkex.music") !== "0"; } catch { return true; } };
   const sndCache = {};
-  window.MX_SFX = (name, vol = .7) => {
+  window.MX_SFX = (name, vol = .8) => {
     if (!soundOn() || !SOUNDS.includes(name)) return;
     try {
       const base = sndCache[name] || (sndCache[name] = new Audio(sndBase + name + ".mp3"));
@@ -197,24 +208,52 @@ html.mxplaying.mxmini{overflow:auto!important}
   };
   let music = null;
   window.MX_MUSIC = (name, on) => {   // musica di sottofondo a ripetizione
-    if (!on || !soundOn() || !SOUNDS.includes(name)) { if (music) music.pause(); return; }
-    if (!music || music.dataset.n !== name) { if (music) music.pause(); music = new Audio(sndBase + name + ".mp3"); music.dataset.n = name; music.loop = true; music.volume = .35; }
+    if (!on || !soundOn() || !musicOn() || !SOUNDS.includes(name)) { if (music) music.pause(); return; }
+    if (!music || music.dataset.n !== name) { if (music) music.pause(); music = new Audio(sndBase + name + ".mp3"); music.dataset.n = name; music.loop = true; music.volume = .7; }
     if (music.paused) music.play().catch(() => { });
   };
   const SPK = on => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>${on ? '<path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>' : '<path d="M16 9.5l5 5M21 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>'}</svg>`;
-  // pulsante altoparlante (barra in alto dei giochi): accende/spegne tutti i suoni
-  window.MX_SOUND_BTN = () => {
-    const b = document.createElement("button"); b.type = "button"; b.className = "mxhome mxsnd";
-    const paint = () => { const on = soundOn(); b.innerHTML = SPK(on); b.title = on ? "Togli l'audio" : "Attiva l'audio"; b.setAttribute("aria-label", b.title); };
-    b.onclick = e => { e.stopPropagation(); try { localStorage.setItem("milkex.sound", soundOn() ? "0" : "1"); } catch { } paint(); if (!soundOn() && music) music.pause(); document.querySelectorAll(".mxsnd").forEach(x => x !== b && (x.innerHTML = b.innerHTML, x.title = b.title)); };
+  const NOTE = on => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17.5V6l10-2v11.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="6.5" cy="17.5" r="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="16.5" cy="15.5" r="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/>${on ? "" : '<path d="M3.5 3.5l17 17" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>'}</svg>`;
+  // due interruttori nella barra in alto dei giochi, accanto alla casetta: tutti i suoni / solo la musica
+  const paintSnd = () => document.querySelectorAll(".mxsnd").forEach(b => {
+    const m = b.dataset.k === "music", on = m ? musicOn() && soundOn() : soundOn();
+    b.innerHTML = m ? NOTE(on) : SPK(on); b.classList.toggle("off", !on);
+    b.title = m ? (on ? "Togli la musica" : "Attiva la musica") : (on ? "Togli tutti i suoni" : "Attiva i suoni"); b.setAttribute("aria-label", b.title);
+  }) || document.querySelectorAll(".mxsndpop").forEach(p => {
+    const sb = p.querySelector('[data-k="sound"]'), mb = p.querySelector('[data-k="music"]');
+    sb.classList.toggle("on", soundOn()); mb.classList.toggle("on", musicOn() && soundOn()); mb.disabled = !soundOn();
+  });
+  window.MX_SOUND_POP = () => {   // telefono: riquadro con Suoni e Musica, aperto dall'altoparlante
+    const pop = document.createElement("div"); pop.className = "mxsndpop";
+    pop.innerHTML = '<button type="button" data-k="sound">Suoni<i></i></button><button type="button" data-k="music">Musica<i></i></button>';
+    pop.querySelectorAll("button").forEach(x => {
+      x.onclick = e => { e.stopPropagation(); const key = x.dataset.k === "music" ? "milkex.music" : "milkex.sound", on = x.dataset.k === "music" ? musicOn() : soundOn();
+        try { localStorage.setItem(key, on ? "0" : "1"); } catch { } if (music && (!soundOn() || !musicOn())) music.pause(); paintSnd(); };
+      x.addEventListener("pointerdown", e => e.stopPropagation());
+    });
+    pop.addEventListener("pointerdown", e => e.stopPropagation());
+    document.addEventListener("pointerdown", () => pop.classList.remove("on"));
+    return pop;
+  };
+  window.MX_SOUND_BTN = kind => {
+    const b = document.createElement("button"); b.type = "button"; b.className = "mxhome mxsnd"; b.dataset.k = kind || "all";
+    b.onclick = e => {
+      e.stopPropagation();
+      if (b.dataset.k === "all" && matchMedia("(max-width:699px)").matches) { const pop = b.parentNode.querySelector(".mxsndpop"); if (pop) { pop.classList.toggle("on"); paintSnd(); return; } }
+      const key = b.dataset.k === "music" ? "milkex.music" : "milkex.sound", m = b.dataset.k === "music";
+      const on = m ? musicOn() && soundOn() : soundOn();
+      try { localStorage.setItem(key, on ? "0" : "1"); if (m && !on) localStorage.setItem("milkex.sound", "1"); } catch { }
+      if (music && (!soundOn() || !musicOn())) music.pause();
+      paintSnd();
+    };
     b.addEventListener("pointerdown", e => e.stopPropagation());
-    paint(); return b;
+    setTimeout(paintSnd); return b;
   };
   const box = document.createElement("div"); box.className = "mxgame"; box.hidden = true;
-  box.innerHTML = '<canvas></canvas><div class="mxhud"><span><button type="button" class="mxhome" aria-label="Torna alla home" title="Torna alla home (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11.2L12 4l8.5 7.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 10v9a1 1 0 0 0 1 1h3.5v-5.5h3V20H17a1 1 0 0 0 1-1v-9" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg><span>Home</span></button></span><span class="hc"><span id="gL" class="lives"></span><span class="sc">Punti <b id="gS">0</b></span></span><span class="mxrr">Record <b id="gR">0</b></span></div><div class="mxover" id="gO"></div>';
+  box.innerHTML = '<canvas></canvas><div class="mxhud"><span><button type="button" class="mxhome" aria-label="Torna alla home" title="Torna alla home (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11.2L12 4l8.5 7.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 10v9a1 1 0 0 0 1 1h3.5v-5.5h3V20H17a1 1 0 0 0 1-1v-9" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg><span>Home</span></button></span><span class="hc"><span id="gL" class="lives"></span><span class="sc">Punti <b id="gS">0</b></span></span><span>Record <b id="gR">0</b></span></div><div class="mxover" id="gO"></div>';
   document.body.append(box);
   const cv = box.querySelector("canvas"), ctx = cv.getContext("2d"), over = box.querySelector("#gO");
-  box.querySelector(".mxrr").prepend(window.MX_SOUND_BTN());
+  box.querySelector(".mxhome").parentNode.classList.add("mxleft"); box.querySelector(".mxhome").after(window.MX_SOUND_BTN(), window.MX_SOUND_BTN("music"), window.MX_SOUND_POP());
   box.querySelector(".mxhome").addEventListener("click", e => { e.stopPropagation(); if (!box.hidden) btn.click(); });
   box.querySelector(".mxhome").addEventListener("pointerdown", e => e.stopPropagation());
   window.MX_HOME_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11.2L12 4l8.5 7.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 10v9a1 1 0 0 0 1 1h3.5v-5.5h3V20H17a1 1 0 0 0 1-1v-9" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>`;
@@ -310,7 +349,7 @@ html.mxplaying.mxmini{overflow:auto!important}
     const fx = G.fx || {};
     if (fx.calc) for (const dx of [-14, 0, 14]) G.shots.push({ x: G.ship.x + dx, y: BY - 86, vx: dx * .006 });
     else G.shots.push({ x: G.ship.x, y: BY - 86, vx: 0 });
-    window.MX_SFX("nightmare-sparo", .45);
+    window.MX_SFX("nightmare-sparo");
     G.cool = fx.rule ? 110 : 260;
   }
   const LABELS = {};
@@ -433,7 +472,7 @@ html.mxplaying.mxmini{overflow:auto!important}
         const s = G.shots[i]; s.y -= .7 * dt; s.x += (s.vx || 0) * dt;
         const hit = G.aliens.findIndex(a => Math.abs(a.x - s.x) < 24 && Math.abs(a.y - s.y) < 22);
         if (hit >= 0) { const a = G.aliens[hit]; G.score += a.pts;
-          if (G.drops.length < 1 && Math.random() < Math.max(.02, .11 * Math.pow(.78, G.wave - 1))) G.drops.push({ x: a.x, y: a.y, h: HELPS[Math.floor(Math.random() * HELPS.length)] }); G.boom.push({ x: a.x, y: a.y, t, c: a.col, n: a.name }); G.aliens.splice(hit, 1); G.shots.splice(i, 1); window.MX_SFX("nightmare-colpito", .6); hud(); continue; }
+          if (G.drops.length < 1 && Math.random() < Math.max(.02, .11 * Math.pow(.78, G.wave - 1))) G.drops.push({ x: a.x, y: a.y, h: HELPS[Math.floor(Math.random() * HELPS.length)] }); G.boom.push({ x: a.x, y: a.y, t, c: a.col, n: a.name }); G.aliens.splice(hit, 1); G.shots.splice(i, 1); window.MX_SFX("nightmare-colpito"); hud(); continue; }
         if (s.y < -10) G.shots.splice(i, 1);
       }
       for (let i = G.bombs.length - 1; i >= 0; i--) {
@@ -441,7 +480,7 @@ html.mxplaying.mxmini{overflow:auto!important}
         if (Math.abs(b.x - G.ship.x) < (b.big ? 36 : 24) && b.y > BY - 84 && b.y < BY - 36) {
           G.bombs.splice(i, 1);
           if (G.fx.form) { G.boom.push({ x: b.x, y: b.y, t, c: "#bcd4ff" }); continue; }   // il formulario para il colpo
-          G.lives--; window.MX_SFX("nightmare-danno", .8); G.boom.push({ x: G.ship.x, y: BY - 60, t, c: "#f2914f" }); hud(); if (G.lives <= 0) lose("vite"); continue; }
+          G.lives--; window.MX_SFX("nightmare-danno"); G.boom.push({ x: G.ship.x, y: BY - 60, t, c: "#f2914f" }); hud(); if (G.lives <= 0) lose("vite"); continue; }
         if (b.y > H) G.bombs.splice(i, 1);
       }
       // aiuti che cadono
@@ -452,7 +491,7 @@ html.mxplaying.mxmini{overflow:auto!important}
           if (id === "gomma") { for (const b of G.bombs) G.boom.push({ x: b.x, y: b.y, t, c: "#ff9fb0" }); G.bombs = []; }
           else if (id === "caffe") G.lives = Math.min(3, G.lives + 1);
           else G.fx[id] = t + Math.max(3500, 8000 - (G.wave - 1) * 700);
-          G.boom.push({ x: G.ship.x, y: BY - 90, t, c: d.h.col, n: d.h.name }); window.MX_SFX("nightmare-raccolto", .7);
+          G.boom.push({ x: G.ship.x, y: BY - 90, t, c: d.h.col, n: d.h.name }); window.MX_SFX("nightmare-raccolto");
           hud(); continue;
         }
         if (d.y > H) G.drops.splice(i, 1);
@@ -679,7 +718,7 @@ html.mxplaying.mxmini{overflow:auto!important}
     G.over = true;
     const best = rec(), isRec = G.score > best;
     if (isRec) { try { localStorage.setItem("milkex.invaders", G.score); } catch { } }
-    window.MX_SFX(isRec ? "record" : "nightmare-fine", .8);
+    window.MX_SFX(isRec ? "record" : "nightmare-fine");
     hud();
     const now = new Date(), hh = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
     over.innerHTML = `<div class="mxintro">
