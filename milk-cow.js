@@ -588,13 +588,24 @@ html.ucanon,html.ucanon body{cursor:crosshair}
   };
   let lastShot = 0, hold = null;
   // tieni premuto e trascina per orientare la canna (con la linea di mira), lascia per sparare; col mouse basta un clic
+  // con il cannone in mano si può mirare ovunque: i clic sulla pagina (nomi dei progetti, pulsanti, link…) non aprono
+  // niente. Restano attivi solo gli attrezzi della mucca (per posare il cannone); anche Esc lo posa.
+  const tools = t => t && t.closest && t.closest(".cowdock,.cowhelp,.cowtool");
+  let eat = 0;   // fino a quando ignorare i clic generati dal tiro
+  const block = e => { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); };
   addEventListener("pointerdown", e => {
-    if (!canOn() || (e.target.closest && e.target.closest(".cowdock,.cowhelp,button,a,input,textarea,select,label,.bar,[contenteditable]"))) return;
+    if (!canOn() || tools(e.target) || e.button > 0) return;
+    block(e); eat = Infinity;
+    try { e.target.releasePointerCapture && e.target.releasePointerCapture(e.pointerId); } catch { }
     hold = e.pointerId; aim(e.clientX, e.clientY);
-  });
-  addEventListener("pointercancel", e => { if (e.pointerId === hold) hold = null; });
+  }, true);
+  for (const ty of ["mousedown", "mouseup", "click", "dblclick", "auxclick", "contextmenu", "touchend"])
+    addEventListener(ty, e => { if ((canOn() || performance.now() < eat) && !tools(e.target)) block(e); }, { capture: true, passive: false });
+  addEventListener("keydown", e => { if (e.key === "Escape" && !big.hidden) tSling.click(); });
+  addEventListener("pointercancel", e => { if (e.pointerId === hold) { hold = null; eat = performance.now() + 400; } }, true);
   addEventListener("pointerup", e => {
     if (e.pointerId !== hold) return; hold = null;
+    block(e); eat = performance.now() + 400;   // il click che segue il rilascio viene ignorato
     if (!canOn()) return;
     const now = performance.now(); if (now - lastShot < 260) return; lastShot = now;
     aim(e.clientX, e.clientY);
@@ -602,7 +613,7 @@ html.ucanon,html.ucanon body{cursor:crosshair}
     RAYS.push({ x: m.x, y: m.y, vx, vy, sp: 1.15, t0: now, kind: "gamma", homing: !!lk });
     FLASH.t0 = now; FLASH.x = m.x; FLASH.y = m.y;
     big.classList.remove("fire"); void big.offsetWidth; big.classList.add("fire");
-  });
+  }, true);
   function aimGuide(t) {                                   // linea tratteggiata dalla bocca della canna + mirino sulla mucca
     if (!canOn()) return;
     const m = muzzle(), lk = lock(), a = lk ? lk.a : AIM.a, len = lk ? Math.hypot(lk.x - m.x, lk.y - m.y) - 20 : 260 * m.k;

@@ -16,7 +16,7 @@
 #splash .sp-drop{width:240px!important;height:240px!important;margin-bottom:10px!important}
 #splash .sp-drop::before,#splash .sp-ripple,#splash .sp-drip{display:none!important}
 #splash .sp-drop>svg{position:absolute!important;width:0!important;height:0!important;visibility:hidden!important;animation:none!important}
-#splash canvas.spc{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+#splash canvas.spc{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}#splash canvas.spf{z-index:2}
 #splash>*:not(canvas){position:relative;z-index:1}
 #splash .sp-name{font-family:"Geist",system-ui,sans-serif;font-weight:600!important;font-size:36px!important;letter-spacing:-.01em!important;color:inherit!important;animation:spcUp .7s cubic-bezier(.2,.8,.2,1) 1.35s both!important}
 #splash .sp-sub{font-family:"Geist Mono",ui-monospace,monospace!important;font-size:12px!important;letter-spacing:.04em!important;text-transform:none!important;color:${dark ? "#9a90b2" : "#7a7385"}!important;animation:spcUp .7s cubic-bezier(.2,.8,.2,1) 1.5s both!important}
@@ -30,9 +30,12 @@ ${still ? "#splash *{animation:none!important}#splash .sp-name,#splash .sp-sub,#
   cv.className = "spc";
   sp.prepend(cv);
   const ctx = cv.getContext("2d");
+  const fv = document.createElement("canvas");   // tela davanti al logo: la metà vicina dell'orbita
+  fv.className = "spc spf"; sp.append(fv);
+  const fctx = fv.getContext("2d");
   let W = 0, H = 0, D = 1;
   function size() {   // misure reali della tela (su iPad 100vh non coincide con lo schermo: il logo si allungava)
-    D = Math.min(2, devicePixelRatio || 1); const r = cv.getBoundingClientRect(); W = r.width || innerWidth; H = r.height || innerHeight; cv.width = Math.round(W * D); cv.height = Math.round(H * D); }
+    D = Math.min(2, devicePixelRatio || 1); const r = cv.getBoundingClientRect(); W = r.width || innerWidth; H = r.height || innerHeight; cv.width = Math.round(W * D); cv.height = Math.round(H * D); fv.width = cv.width; fv.height = cv.height; }
   size(); addEventListener("resize", size);
 
   // ---------- il logo, disegnato una volta su un canvas a parte ----------
@@ -87,12 +90,12 @@ ${still ? "#splash *{animation:none!important}#splash .sp-name,#splash .sp-sub,#
   let t0 = 0;
   function frame(now) {
     if (!document.body.contains(sp)) return;
-    requestAnimationFrame(frame);
+  requestAnimationFrame(frame);
     if (!sp.classList.contains("go")) return;
     if (!t0) t0 = now;
     const t = still ? 4000 : now - t0;
     const cx = W / 2, cy = sp.querySelector(".sp-drop").getBoundingClientRect().top + 120, S = 200 / 256;
-    ctx.setTransform(D, 0, 0, D, 0, 0); ctx.clearRect(0, 0, W, H);
+    ctx.setTransform(D, 0, 0, D, 0, 0); ctx.clearRect(0, 0, W, H); fctx.setTransform(D, 0, 0, D, 0, 0); fctx.clearRect(0, 0, W, H);
     // sfondo: carta millimetrata o cielo
     if (dark) {
       for (const s of stars) { ctx.globalAlpha = s.a * (.7 + .3 * Math.sin(t * .002 + s.tw)); ctx.fillStyle = s.c; ctx.beginPath(); ctx.arc(s.x * W, s.y * H, s.r, 0, 6.283); ctx.fill(); }
@@ -118,6 +121,8 @@ ${still ? "#splash *{animation:none!important}#splash .sp-name,#splash .sp-sub,#
       }
       ctx.fillRect(x - 1.1, y - 1.1, 2.2, 2.2);
     }
+    // elettrone del tema chiaro, metà dietro: va disegnata prima del logo, che la copre come in 3D
+    if (!dark && t > 2000 && !still) orbit(ctx, t - 2000, true, cx, cy);
     // 2) il logo vero si accende al posto delle particelle
     if (logoIn > 0) {
       ctx.save(); ctx.translate(cx, cy); ctx.scale(S, S); ctx.translate(-128, -128);
@@ -145,16 +150,7 @@ ${still ? "#splash *{animation:none!important}#splash .sp-name,#splash .sp-sub,#
     // 3) dopo: un elettrone in orbita (chiaro) o una cometa che passa (scuro)
     const after = t - 2000;
     if (after > 0 && !still) {
-      if (!dark) {
-        const a = after * .0032, rx = 150, ry = 46, rot = -.45;
-        ctx.save(); ctx.translate(cx, cy); ctx.rotate(rot);
-        ctx.globalAlpha = Math.min(1, after / 600) * .5; ctx.strokeStyle = "#7b4fd6"; ctx.setLineDash([2, 6]); ctx.lineWidth = 1;
-        ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, 6.283); ctx.stroke(); ctx.setLineDash([]);
-        const ex = Math.cos(a) * rx, ey = Math.sin(a) * ry, front = Math.sin(a) > 0;
-        ctx.globalAlpha = Math.min(1, after / 600) * (front ? 1 : .45);
-        for (let k = 6; k > 0; k--) { const b = a - k * .07; ctx.fillStyle = `rgba(240,136,74,${.12 * (6 - k) / 6})`; ctx.beginPath(); ctx.arc(Math.cos(b) * rx, Math.sin(b) * ry, 3, 0, 6.283); ctx.fill(); }
-        ctx.fillStyle = "#f0884a"; ctx.beginPath(); ctx.arc(ex, ey, 4, 0, 6.283); ctx.fill();
-        ctx.restore();
+      if (!dark) { orbit(fctx, after, false, cx, cy);   // metà davanti dell'orbita (quella dietro è disegnata prima del logo)
       } else {
         const u = after / 2600;
         if (u < 1) {
@@ -168,6 +164,24 @@ ${still ? "#splash *{animation:none!important}#splash .sp-name,#splash .sp-sub,#
       }
       ctx.globalAlpha = 1;
     }
+  }
+  // orbita inclinata attorno al logo: la metà in alto (sin < 0) sta dietro al logo, quella in basso davanti
+  function orbit(ctx, after, back, cx, cy) {
+    const a = after * .0032, rx = 150, ry = 46, rot = -.45, fade = Math.min(1, after / 600);
+    const behind = b => Math.sin(b) < 0;
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(rot);
+    ctx.globalAlpha = fade * (back ? .5 : .8); ctx.strokeStyle = back ? "#7b4fd6" : "#b394f0"; ctx.setLineDash([2, 6]); ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, back ? Math.PI : 0, back ? 2 * Math.PI : Math.PI); ctx.stroke(); ctx.setLineDash([]);
+    for (let k = 6; k > 0; k--) {
+      const b = a - k * .07; if (behind(b) !== back) continue;
+      ctx.globalAlpha = fade * (back ? .45 : 1); ctx.fillStyle = `rgba(240,136,74,${.12 * (6 - k) / 6})`;
+      ctx.beginPath(); ctx.arc(Math.cos(b) * rx, Math.sin(b) * ry, 3, 0, 6.283); ctx.fill();
+    }
+    if (behind(a) === back) {
+      ctx.globalAlpha = fade * (back ? .6 : 1); ctx.fillStyle = "#f0884a";
+      ctx.beginPath(); ctx.arc(Math.cos(a) * rx, Math.sin(a) * ry, back ? 3.4 : 4, 0, 6.283); ctx.fill();
+    }
+    ctx.restore(); ctx.globalAlpha = 1;
   }
   requestAnimationFrame(frame);
 })();

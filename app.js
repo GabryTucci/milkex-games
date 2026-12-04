@@ -1320,8 +1320,12 @@ function atomDots(cx, cy, R) {
     const col = i ? "#7a4fd0" : "#db6a2c", c = Math.cos(rot * Math.PI / 180), sn = Math.sin(rot * Math.PI / 180);
     const P = a => { const x = Math.cos(a) * R, y = Math.sin(a) * R * .32; return [cx + x * c - y * sn, cy + x * sn + y * c]; };
     for (let k = 0; k < 34; k++) { const [x, y] = P(k / 34 * 2 * Math.PI); s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r=".75" fill="${col}" opacity=".45"/>`; }
-    const a0 = 1.2 + i * 2.1;
-    for (let j = 0; j < 9; j++) { const [x, y] = P(a0 - j * .09); s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(1.9 - j * .17).toFixed(2)}" fill="${col}" opacity="${(1 - j * .1).toFixed(2)}"/>`; }
+    // elettrone: una cometa che percorre l'orbita (animateMotion lungo l'ellisse, la coda segue la direzione)
+    const orbit = Array.from({ length: 49 }, (_, k) => P(k / 48 * 2 * Math.PI).map(v => v.toFixed(1)).join(" ")).join("L");
+    let tail = "";
+    for (let j = 0; j < 9; j++) tail += `<circle cx="${(-j * 1.5).toFixed(1)}" cy="0" r="${(1.9 - j * .17).toFixed(2)}" fill="${col}" opacity="${(1 - j * .1).toFixed(2)}"/>`;
+    const dur = (3.2 + i * .7).toFixed(1);
+    s += `<g class="gel">${tail}<animateMotion dur="${dur}s" begin="-${(i * 1.3).toFixed(1)}s" repeatCount="indefinite" rotate="auto" path="M${orbit}Z"/></g>`;
   });
   return s;
 }
@@ -1332,8 +1336,8 @@ function labArt() {
     <rect width="120" height="120" fill="#120d20"/>
     <circle cx="51.5" cy="96.6" r="0.6" fill="#fff" opacity="0.85"/><circle cx="56.1" cy="107.4" r="1" fill="#ffe6c4" opacity="0.70"/><circle cx="103.3" cy="42.9" r="1.2" fill="#ffe6c4" opacity="0.67"/><circle cx="110.7" cy="81.3" r="1.6" fill="#fff" opacity="0.78"/><circle cx="64.1" cy="110.3" r="1.6" fill="#fff" opacity="0.63"/><circle cx="88.0" cy="86.9" r="1.2" fill="#fff" opacity="0.81"/><circle cx="63.7" cy="91.3" r="1" fill="#fff" opacity="0.85"/><circle cx="104.8" cy="98.1" r="1.2" fill="#ffe6c4" opacity="0.92"/><circle cx="105.3" cy="94.3" r="0.8" fill="#d9ccff" opacity="0.86"/><circle cx="105.9" cy="43.6" r="1.2" fill="#d9ccff" opacity="0.93"/><circle cx="40.5" cy="113.0" r="1.6" fill="#fff" opacity="0.88"/><circle cx="79.2" cy="52.0" r="0.8" fill="#ffe6c4" opacity="0.91"/>
     <g clip-path="url(#gcl)"><rect width="120" height="120" fill="#f6f1e8"/><rect width="120" height="120" fill="url(#gq)"/>${atomDots(37, 40, 30)}</g>
-    <path d="M0 120L120 0" stroke="#db6a2c" stroke-width="1.5" stroke-dasharray="3 4"/>
-  </svg>`;
+    <path class="gdash" d="M0 120L120 0" stroke="#db6a2c" stroke-width="1.5" stroke-dasharray="3 4"/>
+  </svg>`.replace(/<circle (cx="[\d.]+" cy="[\d.]+" r="[\d.]+" fill="#(?:fff|ffe6c4)")/g, (m, rest) => `<circle class="tw" style="animation-delay:-${(Math.random() * 3).toFixed(1)}s" ${rest}`);   // le stelle brillano
 }
 function flapArt() {   // Quantum Mimì: campo quantistico, barriere di energia e la ψ
   const wall = (x, top, bot) => `<rect x="${x}" y="-4" width="18" height="${top + 4}" rx="3" fill="url(#qw)" stroke="#d9c6ff" stroke-opacity=".6"/><rect x="${x - 3}" y="${top - 2}" width="24" height="4" rx="2" fill="#ff9a5c"/>
@@ -1344,10 +1348,10 @@ function flapArt() {   // Quantum Mimì: campo quantistico, barriere di energia 
       <radialGradient id="qpsi"><stop offset="0" stop-color="#fff0be"/><stop offset=".45" stop-color="#ff9a5c" stop-opacity=".5"/><stop offset="1" stop-color="#7a4fd0" stop-opacity="0"/></radialGradient></defs>
     <rect width="120" height="120" fill="url(#qbg)"/>
     <g stroke="#b18cff" stroke-opacity=".22">${[78, 86, 96, 108].map(y => `<path d="M0 ${y}H120"/>`).join("")}${[-60, -30, 0, 30, 60].map(d => `<path d="M${60 + d * .15} 72L${60 + d * 1.6} 120"/>`).join("")}</g>
-    <path d="M0 60C20 48 40 72 60 60S100 48 120 60" fill="none" stroke="#b18cff" stroke-opacity=".3"/>
-    ${wall(64, 36, 84)}${wall(100, 54, 102)}
-    <circle cx="84" cy="22" r="14" fill="url(#qpsi)"/><ellipse cx="84" cy="22" rx="12" ry="4" fill="none" stroke="#b18cff" transform="rotate(-25 84 22)"/>
-    <circle cx="84" cy="22" r="7" fill="#fffaf0" stroke="#7a4fd0"/><text x="84" y="25.5" text-anchor="middle" font-family="Latin Modern,Georgia,serif" font-style="italic" font-size="10" fill="#6a3fd0">ψ</text>
+    <path class="qwave" d="M0 60C20 48 40 72 60 60S100 48 120 60" fill="none" stroke="#b18cff" stroke-opacity=".3" stroke-dasharray="4 3"/>
+    <g class="qwalls">${wall(64, 36, 84)}${wall(100, 54, 102)}</g>
+    <g class="qpsi"><circle class="qglow" cx="84" cy="22" r="14" fill="url(#qpsi)"/><ellipse cx="84" cy="22" rx="12" ry="4" fill="none" stroke="#b18cff" transform="rotate(-25 84 22)"/>
+    <circle cx="84" cy="22" r="7" fill="#fffaf0" stroke="#7a4fd0"/><text x="84" y="25.5" text-anchor="middle" font-family="Latin Modern,Georgia,serif" font-style="italic" font-size="10" fill="#6a3fd0">ψ</text></g>
   </svg>`;
 }
 function nightArt() {

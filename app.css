@@ -313,6 +313,22 @@ html.mxplaying .gamebtn{display:none!important}
 
 .gpic{position:relative;overflow:hidden}.gpic .gcow{position:absolute;width:62%;height:62%;pointer-events:none}
 .gpic .gcow.big{width:80%;height:80%}
+/* icone dei giochi animate (come la navicella di Nightmare) */
+.gpic .tw{animation:gTw 2.6s ease-in-out infinite}@keyframes gTw{50%{opacity:.15}}
+.glab .gdash{animation:gDash 1.4s linear infinite}@keyframes gDash{to{stroke-dashoffset:-14}}
+.glab .gcow{animation:gBob 2.8s ease-in-out infinite}
+.glab .gcow.big{animation:gFloat 7s ease-in-out infinite}
+@keyframes gBob{50%{translate:0 -3px}}
+@keyframes gFloat{0%,100%{translate:0 0;rotate:0deg}50%{translate:-4px -6px;rotate:-8deg}}
+.gflap .gcow{animation:gFlap 1.5s cubic-bezier(.3,0,.5,1) infinite}
+@keyframes gFlap{0%,100%{translate:0 6px;rotate:6deg}18%{translate:0 -6px;rotate:-6deg}}
+.gflap .qwalls{animation:gWalls 3.2s ease-in-out infinite alternate}@keyframes gWalls{to{transform:translateX(-7px)}}
+.gflap .qpsi{transform-box:fill-box;transform-origin:center;animation:gPsi 2.2s ease-in-out infinite}
+@keyframes gPsi{50%{transform:translateY(-3px) scale(1.08)}}
+.gflap .qglow{animation:gGlow 2.2s ease-in-out infinite}@keyframes gGlow{50%{opacity:.55}}
+.gflap .qwave{animation:gDash 1.2s linear infinite reverse}
+html.noanim .gpic *,html.noanim .gpic .gcow{animation:none!important}
+@media (prefers-reduced-motion:reduce){.gpic *,.gpic .gcow{animation:none!important}}
 
 /* ---- passaggio tra le pagine: velo veloce nello stile del tema ---- */
 #navq{position:fixed;inset:0;z-index:6000;display:grid;place-items:center;pointer-events:none;opacity:0;transition:opacity .14s ease;
@@ -418,7 +434,7 @@ body:has(.s-view) #mxhelp{bottom:calc(env(safe-area-inset-bottom,0px) + 92px)!im
 .seg{display:flex;gap:.4rem;margin-bottom:.7rem}
 .seg button{flex:1;padding:.6rem;border-radius:.8rem;background:var(--glass);border:1px solid var(--line);font-size:.92rem}
 .seg button.on{border-color:#db6a2c;color:#ffb889;font-weight:600}
-textarea.field{resize:none;font-family:inherit;line-height:1.4;-webkit-user-select:text;user-select:text}
+textarea.field{resize:none;font-family:inherit;line-height:1.4;-webkit-user-select:text;user-select:text;border-radius:1rem!important;padding:.8rem 1rem;min-height:7.5rem}
 .fbb{margin-top:.8rem}
 .newc{max-height:62vh;overflow-y:auto}
 .newc p{margin:.1rem 0 .5rem}
