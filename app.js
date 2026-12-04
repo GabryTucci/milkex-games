@@ -379,11 +379,21 @@ async function feedbackSheet() {
   const seg = h("div", { class: "seg" }, kinds.map(([k, l]) => h("button", { class: k === kind ? "on" : "", onclick: e => { kind = k; seg.querySelectorAll("button").forEach(b => b.classList.toggle("on", b === e.currentTarget)); } }, l)));
   const ta = h("textarea", { class: "field", rows: "5", placeholder: "Cosa non va, o cosa vorresti in MILKeX?" });
   const v = await sheet("Invia un feedback", h("div", {}, seg, ta,
-    h("p", {}, "Arriva allo sviluppatore come segnalazione privata su GitHub, con il tuo nome utente GitHub.")),
+    h("p", {}, window.MX_GAMES ? "Arriva direttamente allo sviluppatore di MILKeX. Se hai scelto un nome per la classifica, lo vede anche lui."
+      : "Arriva allo sviluppatore come segnalazione privata su GitHub, con il tuo nome utente GitHub.")),
     [{ label: "Invia", value: "go" }, { label: "Annulla", ghost: true }]);
   if (v !== "go") return;
   const text = ta.value.trim();
   if (text.length < 5) { toast("Scrivi qualche parola in più nel feedback"); return feedbackSheet(); }
+  if (window.MX_GAMES) {   // MILKeX Games: niente account GitHub, passa dal Worker
+    let name = ""; try { name = localStorage.getItem("milkex.games.name") || ""; } catch { }
+    try {
+      const r = await fetch(AUTH_URL + "/feedback", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind, text, name }) });
+      const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || "invio non riuscito");
+      toast("Feedback inviato, grazie", 3500);
+    } catch (e) { toast("Feedback non inviato: " + e.message, 4500); }
+    return;
+  }
   const me = store.get("me") || {}, label = { bug: "🐞 Problema", idea: "💡 Idea", altro: "💬 Commento" }[kind];
   const body = `${text}\n\n---\n**Da:** @${me.login}  \n**Versione:** MILKeX Mobile  \n**Sistema:** ${navigator.userAgent}  \n**Inviato:** ${new Date().toLocaleString("it-IT")}`;
   try { await gh(`/repos/${APP_REPO}/issues`, { method: "POST", body: { title: `[Feedback] ${label}: ` + text.replace(/\s+/g, " ").slice(0, 70) + (text.length > 70 ? "…" : ""), body, labels: ["feedback", kind] } }); toast("Feedback inviato, grazie", 3500); }
@@ -1266,7 +1276,8 @@ function gamesScreen() {
   // MILKeX Games: la schermata dei giochi è la home (logo, tema, impostazioni); in MILKeX Mobile si torna indietro
   const bar = window.MX_GAMES
     ? h("div", { class: "bar" }, logo("mini"), h("h1", {}, h("span", { html: 'MIL<span class="lxk">K</span><span class="lxe">e</span>X Games' }), h("small", {}, "giochi di fisica per le pause")),
-        trophyButton(), themeButton(), h("button", { class: "round", "aria-label": "Impostazioni", title: "Impostazioni", onclick: () => gamesSettings() }, icon("settings")))
+        trophyButton(), themeButton(), h("button", { class: "round", "aria-label": "Invia un feedback", title: "Invia un feedback", onclick: feedbackSheet }, icSvg(IC_FB)),
+        h("button", { class: "round", "aria-label": "Impostazioni", title: "Impostazioni", onclick: () => gamesSettings() }, icon("settings")))
     : h("div", { class: "bar" }, h("button", { class: "round", "aria-label": "Indietro", onclick: () => history.back() }, backIcon()), h("h1", {}, "Giochi", h("small", {}, "per le pause dallo studio")), trophyButton());
   return h("div", { class: "screen s-games" },
     bar,
