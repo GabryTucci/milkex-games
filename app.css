@@ -152,8 +152,9 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;-webki
 @keyframes shOut{to{transform:translateY(100%)}}
 @keyframes fadeIn{from{opacity:0}}@keyframes fadeOut{to{opacity:0}}
 
-.toast2{position:fixed;left:50%;bottom:calc(var(--bot) + 6.2rem);transform:translateX(-50%);background:rgba(38,29,58,.96);border:1px solid var(--line);
-  padding:.6rem 1.1rem;border-radius:1.4rem;z-index:60;font-size:.92rem;animation:stIn .35s cubic-bezier(.3,1.4,.5,1) both;max-width:88vw;text-align:center}
+.toast2{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 1.5rem);transform:translateX(-50%);background:rgba(38,29,58,.96);color:#f3eefc;border:1px solid rgba(255,255,255,.12);box-shadow:0 8px 24px rgba(0,0,0,.25);
+  padding:.65rem 1.2rem;border-radius:1.4rem;z-index:200;font-size:.92rem;animation:tsIn .3s ease-out both;max-width:88vw;width:max-content;text-align:center}
+@keyframes tsIn{from{opacity:0;transform:translate(-50%,10px)}}
 .empty{text-align:center;color:var(--mut);padding:2.5rem 1rem;line-height:1.5}
 .empty .ic{width:3rem;height:3rem;color:rgba(255,184,137,.6);margin-bottom:.6rem}
 .offline{display:flex;align-items:center;gap:.5rem;justify-content:center;font-size:.82rem;color:var(--peach);background:rgba(255,184,137,.1);

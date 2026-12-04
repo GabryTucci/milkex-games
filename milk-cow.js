@@ -85,6 +85,7 @@
       for (let k = 0; k <= 10; k++) { const u = k / 10; pts.push([x0 + 4 - u * 19, y0 + 1 - u * 5 + Math.sin(u * 5 + t * .004) * 2.6 * u]); }
       return pts;
     }
+    pts.push([x0 + 4, y0 + 1]);                      // radice dentro il corpo: la coda resta attaccata in ogni posa
     for (let k = 0; k <= 10; k++) { const u = k / 10; pts.push([x0 - 2 - u * 3 + Math.sin(u * 2.4) * sw * 9 * (1 - s.lie * .6) - s.lie * u * 6, y0 + u * (14 - s.lie * 8)]); }
     return pts;
   }
@@ -549,7 +550,7 @@ ${open ? '<path d="M8 30l18-10h46l-18 10z" fill="#3a2c22"/><path d="M8 30L1 15h4
 <text x="6" y="116" font-family="Latin Modern,Georgia,serif" font-size="13" fill="#1d1726"><tspan font-size="8" dy="-5">238</tspan><tspan dy="5">U</tspan></text>
 </svg>`;
   const tSling = document.createElement("div"); tSling.className = "cowtool"; tSling.innerHTML = slingSvg;
-  tSling.title = "Cannone all'uranio: clic per prenderlo, poi mira con il puntatore e clicca (o tocca) per sparare raggi gamma alla mucca";
+  tSling.title = "Cannone all'uranio: clic per prenderlo, poi orienta la canna (col dito: tieni premuto e trascina) e lascia per sparare; vicino alla mucca la mira si aggancia da sola";
   dock.prepend(tSling);
   const big = document.createElement("div"); big.className = "slingbig"; big.hidden = true;
   big.innerHTML = BIG_SLING_SVG;
@@ -577,16 +578,45 @@ html.ucanon,html.ucanon body{cursor:crosshair}
     big.querySelector(".ubar").style.transform = `rotate(${(AIM.a + Math.PI / 2) * 180 / Math.PI}deg)`;
   };
   addEventListener("pointermove", e => { if (canOn()) aim(e.clientX, e.clientY); }, { passive: true });
-  let lastShot = 0;
+  // mira assistita: se la canna punta entro ~20° dalla mucca, il colpo va dritto su di lei (e il mirino diventa verde)
+  const muzzle = () => { const p = pivot(), L = 58 * p.k; return { x: p.x + Math.cos(AIM.a) * L, y: p.y + Math.sin(AIM.a) * L, k: p.k }; };
+  const lock = () => {
+    const c = window.MILK_COW; if (!c || BOX.state === "boxed") return null;
+    const m = muzzle(), ty = c.y - 22, a = Math.atan2(ty - m.y, c.x - m.x);
+    let d = a - AIM.a; d = Math.atan2(Math.sin(d), Math.cos(d));
+    return Math.abs(d) < .35 ? { a, x: c.x, y: ty } : null;
+  };
+  let lastShot = 0, hold = null;
+  // tieni premuto e trascina per orientare la canna (con la linea di mira), lascia per sparare; col mouse basta un clic
   addEventListener("pointerdown", e => {
     if (!canOn() || (e.target.closest && e.target.closest(".cowdock,.cowhelp,button,a,input,textarea,select,label,.bar,[contenteditable]"))) return;
+    hold = e.pointerId; aim(e.clientX, e.clientY);
+  });
+  addEventListener("pointercancel", e => { if (e.pointerId === hold) hold = null; });
+  addEventListener("pointerup", e => {
+    if (e.pointerId !== hold) return; hold = null;
+    if (!canOn()) return;
     const now = performance.now(); if (now - lastShot < 260) return; lastShot = now;
     aim(e.clientX, e.clientY);
-    const p = pivot(), vx = Math.cos(AIM.a), vy = Math.sin(AIM.a), L = 58 * p.k;
-    RAYS.push({ x: p.x + vx * L, y: p.y + vy * L, vx, vy, sp: 1.15, t0: now, kind: "gamma" });
-    FLASH.t0 = now; FLASH.x = p.x + vx * L; FLASH.y = p.y + vy * L;
+    const lk = lock(), a = lk ? lk.a : AIM.a, m = muzzle(), vx = Math.cos(a), vy = Math.sin(a);
+    RAYS.push({ x: m.x, y: m.y, vx, vy, sp: 1.15, t0: now, kind: "gamma", homing: !!lk });
+    FLASH.t0 = now; FLASH.x = m.x; FLASH.y = m.y;
     big.classList.remove("fire"); void big.offsetWidth; big.classList.add("fire");
   });
+  function aimGuide(t) {                                   // linea tratteggiata dalla bocca della canna + mirino sulla mucca
+    if (!canOn()) return;
+    const m = muzzle(), lk = lock(), a = lk ? lk.a : AIM.a, len = lk ? Math.hypot(lk.x - m.x, lk.y - m.y) - 20 : 260 * m.k;
+    ctx.save(); ctx.lineCap = "round";
+    ctx.strokeStyle = lk ? "rgba(46,170,104,.85)" : "rgba(29,23,38,.32)"; ctx.lineWidth = lk ? 2.4 : 2;
+    ctx.setLineDash([2, 9]); ctx.lineDashOffset = -t * .03;
+    ctx.beginPath(); ctx.moveTo(m.x, m.y); ctx.lineTo(m.x + Math.cos(a) * len, m.y + Math.sin(a) * len); ctx.stroke();
+    if (lk) {
+      ctx.setLineDash([]); const r = 30 + Math.sin(t * .008) * 2;
+      ctx.beginPath(); ctx.arc(lk.x, lk.y, r, 0, 6.283); ctx.stroke();
+      for (let q = 0; q < 4; q++) { const b = q * 1.5708; ctx.beginPath(); ctx.moveTo(lk.x + Math.cos(b) * (r - 6), lk.y + Math.sin(b) * (r - 6)); ctx.lineTo(lk.x + Math.cos(b) * (r + 6), lk.y + Math.sin(b) * (r + 6)); ctx.stroke(); }
+    }
+    ctx.restore();
+  }
   function wave(x, y, vx, vy, len, amp, k, ph, col, w, a) {
     ctx.save(); ctx.globalAlpha = a; ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineCap = "round"; ctx.beginPath();
     for (let s = 0; s <= len; s += 2) {
@@ -607,8 +637,13 @@ html.ucanon,html.ucanon body{cursor:crosshair}
       ctx.restore();
     }
     const c = window.MILK_COW;
+    aimGuide(t);
     for (let i = RAYS.length - 1; i >= 0; i--) {
       const r = RAYS[i];
+      if (r.homing && c) {                                // il raggio agganciato segue la mucca se si sposta
+        const a0 = Math.atan2(r.vy, r.vx); let d = Math.atan2(c.y - 22 - r.y, c.x - r.x) - a0; d = Math.atan2(Math.sin(d), Math.cos(d));
+        const a1 = a0 + Math.max(-.004 * dt, Math.min(.004 * dt, d)); r.vx = Math.cos(a1); r.vy = Math.sin(a1);
+      }
       r.x += r.vx * r.sp * dt; r.y += r.vy * r.sp * dt;
       const age = t - r.t0;
       const gamma = r.kind === "gamma";
@@ -758,7 +793,7 @@ html.ucanon,html.ucanon body{cursor:crosshair}
       <button class="hx" aria-label="Chiudi">×</button></div>
     <div class="hgrid">
     ${row('<canvas class="hcow" width="320" height="240"></canvas>', "La mucca", "Vive sui progetti, come su livelli di energia (sugli orbitali solo se non hai progetti). Colpita dai raggi gamma salta <b>al livello subito sopra</b>, poi torna da sola a quello di partenza ed <b>emette un fotone mentre scende</b>.", "E₂ → E₁ + ħω", "#7a4fd0")}
-    ${row(BIG_SLING_SVG.replace(/id="ur([gh])"/g, 'id="urH$1"').replace(/url\(#ur([gh])\)/g, "url(#urH$1)"), "Cannone all'uranio", "Clic sull'icona: compare il cannone in basso al centro. La canna <b>segue il puntatore</b>: clicca o tocca dove vuoi sparare e un nucleo decade emettendo un raggio gamma. Colpita, salta eccitata al progetto subito sopra, torna indietro ed emette un fotone.", "E = hν", "#3fb87a")}
+    ${row(BIG_SLING_SVG.replace(/id="ur([gh])"/g, 'id="urH$1"').replace(/url\(#ur([gh])\)/g, "url(#urH$1)"), "Cannone all'uranio", "Clic sull'icona: compare il cannone in basso al centro. La canna <b>segue il puntatore</b> (col dito: tieni premuto e trascina) e una linea mostra dove andrà il colpo; quando punta vicino alla mucca il mirino diventa verde e la mira si aggancia. Lascia per sparare: un nucleo decade emettendo un raggio gamma. Colpita, salta eccitata al progetto subito sopra, torna indietro ed emette un fotone.", "E = hν", "#3fb87a")}
     ${row(boxSvg(true), "Scatola di Schrödinger", "<b>Trascinala sulla mucca</b> per chiuderla dentro: così non disturba mentre studi. Un clic sulla scatola la apre e la mucca esce.", "|ψ⟩ = α|viva⟩ + β|morta⟩", "#b98048")}
     ${row(scanSvg, "Scanner a raggi X", "Compare quando la mucca è nella scatola. <b>Passalo sopra</b>: vedi dentro solo la parte che copri. Ogni passaggio è una nuova misura: viva o morta, 50% e 50%.", "|α|² = |β|² = ½", "#47c6d6")}
     </div>

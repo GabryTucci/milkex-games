@@ -49,8 +49,11 @@ html.mxplaying #offline{display:none!important}
 .mxquiz .k{font:500 11px "Geist Mono",ui-monospace,monospace;letter-spacing:.16em;text-transform:uppercase;color:#ff6f7a}
 .mxquiz h3{font-family:"UnifrakturMaguntia","Old English Text MT",serif;font-weight:400;font-size:38px;margin:4px 0 6px;color:#f3e7d8}
 .mxquiz .q{font:italic 19px/1.45 "Latin Modern","CMU Serif",Georgia,serif;color:#efeaf8!important;margin:6px 0 16px!important}
-.mxquiz .b{display:flex;gap:12px;justify-content:center}
-.mxquiz .b button{min-width:120px;font-size:18px!important}
+.mxquiz .b{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:stretch}
+.mxquiz .b button{flex:1 1 140px;max-width:220px;min-height:48px;display:inline-flex;align-items:center;justify-content:center;text-align:center;line-height:1.15!important;padding:10px 18px!important;font-size:18px!important}
+.mxdim{background:rgba(8,5,18,.5);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);pointer-events:auto!important;animation:mxDimIn .35s ease both}
+.mxfl .mxdim{background:rgba(20,14,40,.35)}
+@keyframes mxDimIn{from{background:rgba(8,5,18,0);-webkit-backdrop-filter:blur(0);backdrop-filter:blur(0)}}
 .mxquiz .b button.alt{background:transparent!important;color:#efeaf8!important;border:1px solid rgba(239,234,248,.35)!important}
 .mxquiz .tm{position:relative;height:6px;border-radius:3px;background:rgba(239,234,248,.12);margin:0 auto 16px;max-width:320px}
 .mxquiz .tm i{position:absolute;left:0;top:0;bottom:0;width:100%;border-radius:3px;background:#f2914f}
@@ -530,6 +533,8 @@ html.mxplaying.mxmini{overflow:auto!important}
       <p class="q">Rispondi a una domanda vero/falso di scienze in ${QUIZ_SECONDS} secondi: se indovini riprendi da dove eri.</p>
       <div class="b"><button type="button" data-c="quiz">Rispondi</button><button type="button" data-c="restart" class="alt">Ricomincia da zero</button></div>`;
     host.replaceChildren(el);
+    const back = host.parentElement; if (back) back.classList.add("mxdim");   // sfondo oscurato e sfocato: risalta la finestra
+    const fin = done; done = v => { if (back) back.classList.remove("mxdim"); fin(v); };
     el.querySelectorAll("button").forEach(b => b.addEventListener("pointerdown", stop));
     el.querySelector('[data-c="restart"]').onclick = e => { stop(e); done("restart"); };
     el.querySelector('[data-c="quiz"]').onclick = e => { stop(e); ask(); };
@@ -566,12 +571,20 @@ html.mxplaying.mxmini{overflow:auto!important}
   // su MILKeX Games si gioca senza account e si sceglie un nome la prima volta.
   const SCORES = "https://milkex-auth.gabrieletucci05.workers.dev/scores";
   const NAMEKEY = "milkex.games.name";
+  // codice casuale di questo dispositivo: solo chi l'ha scritta può rinominare la propria riga
+  const mxPid = () => { let p = ""; try { p = localStorage.getItem("milkex.games.pid") || ""; if (!p) { p = Array.from(crypto.getRandomValues(new Uint8Array(12)), x => x.toString(16).padStart(2, "0")).join(""); localStorage.setItem("milkex.games.pid", p); } } catch { } return p; };
+  // MILKeX Games: cambio nome, la riga in classifica segue il nuovo nome
+  window.MX_RENAME = async (from, name) => {
+    const r = await fetch(SCORES, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ rename: 1, from, name, pid: mxPid() }) });
+    const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || "classifica non raggiungibile");
+    return j;
+  };
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   async function scoreCall(game, score, name) {
     if (window.MX_GH_TOKEN || window.MX_GAMES) {   // dal browser direttamente al Worker
       const hd = { "Content-Type": "application/json" };
       if (window.MX_GH_TOKEN) hd.Authorization = "Bearer " + window.MX_GH_TOKEN();
-      const r = score ? await fetch(SCORES, { method: "POST", headers: hd, body: JSON.stringify({ game, score, name }) }) : await fetch(SCORES + "?game=" + game);
+      const r = score ? await fetch(SCORES, { method: "POST", headers: hd, body: JSON.stringify({ game, score, name, pid: window.MX_GAMES ? mxPid() : undefined }) }) : await fetch(SCORES + "?game=" + game);
       const j = await r.json(); if (!r.ok) throw new Error(j.error || "");
       return { me: (j.me && j.me.name) || name || "", top: j.top.map(x => ({ login: x.name, score: x.score, milkex: x.milkex })) };
     }

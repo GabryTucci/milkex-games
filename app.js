@@ -1250,7 +1250,15 @@ async function gamesSettings() {
   const v = await sheet("Impostazioni", h("div", {},
     h("p", {}, "Il nome con cui compari nella classifica di Nightmare e di Quantum Mimì, insieme agli utenti di MILKeX (quelli con la μ)."), inp, fxControl()),
     [{ label: "Salva", value: "ok" }, { label: "Chiudi", ghost: true }]);
-  if (v === "ok") { const n = inp.value.trim(); try { n.length >= 2 ? localStorage.setItem("milkex.games.name", n) : localStorage.removeItem("milkex.games.name"); } catch { } toast(n.length >= 2 ? "Nome salvato" : "Nome tolto: te lo chiederò alla prossima partita"); }
+  if (v !== "ok") return;
+  const n = inp.value.trim();
+  if (n.length < 2) { try { localStorage.removeItem("milkex.games.name"); } catch { } toast("Nome tolto: te lo chiederò alla prossima partita"); return; }
+  if (cur.length >= 2 && n !== cur && window.MX_RENAME) {   // la riga in classifica prende il nuovo nome
+    try { await window.MX_RENAME(cur, n); }
+    catch (e) { toast("Nome non cambiato: " + (e.message || "classifica non raggiungibile"), 3600); return; }
+  }
+  try { localStorage.setItem("milkex.games.name", n); } catch { }
+  toast(n === cur ? "Nome salvato" : "Nome salvato, anche in classifica");
 }
 function gamesScreen() {
   const card = (cls, title, sub, text, onclick, art, cows) => h("button", { class: "gcard " + cls, onclick }, svgEl(art, cows), h("div", { class: "gtx" }, h("small", {}, sub), h("b", {}, title), h("p", {}, typeof text === "function" ? text() : text)));
