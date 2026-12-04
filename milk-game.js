@@ -38,6 +38,7 @@ html.mxplaying .gamebtn{display:none!important}   /* durante il gioco si esce da
   background:rgba(26,21,41,.85);border:1px solid rgba(239,234,248,.16);color:#efeaf8;transition:transform .15s,border-color .15s}
 .mxhome svg{width:22px;height:22px}.mxhome:hover{border-color:#f2914f;color:#f2914f}.mxhome:active{transform:scale(.94)}
 .mxhome span{display:none}
+.mxrr{display:flex;align-items:center;gap:10px}.mxrr .mxsnd{width:34px;height:34px}.mxrr .mxsnd svg{width:18px;height:18px}
 :root:not([data-theme="dark"]) .mxfl .mxhome{background:rgba(255,253,250,.85);border-color:rgba(106,63,208,.22);color:#1f1830}
 @media (max-width:699px){.mxhome{width:38px;height:38px}.mxhome svg{width:20px;height:20px}}
 html.mxplaying #offline{display:none!important}
@@ -181,10 +182,39 @@ html.mxplaying.mxmini{overflow:auto!important}
   // tema chiaro: si mette subito a sinistra degli strumenti della mucca (la loro larghezza cambia con lo schermo)
   const placeQ = () => { const d = document.querySelector(".cowdock"); if (d && d.offsetWidth) qbtn.style.setProperty("--qmr", (innerWidth - d.getBoundingClientRect().left + 10) + "px"); };
   setInterval(placeQ, 1500); addEventListener("resize", placeQ);
+  // ---------- suoni dei giochi (file in static/sounds, fatti dall'autore; quelli non elencati qui restano muti) ----------
+  const SOUNDS = ["nightmare-sparo", "nightmare-colpito", "nightmare-raccolto", "nightmare-danno", "nightmare-fine", "nightmare-musica", "record"];
+  const sndBase = (window.ROOT || "/") + "sounds/";
+  const soundOn = () => { try { return localStorage.getItem("milkex.sound") !== "0"; } catch { return true; } };
+  const sndCache = {};
+  window.MX_SFX = (name, vol = .7) => {
+    if (!soundOn() || !SOUNDS.includes(name)) return;
+    try {
+      const base = sndCache[name] || (sndCache[name] = new Audio(sndBase + name + ".mp3"));
+      const a = base.paused || base.ended ? base : base.cloneNode();   // più colpi insieme: una copia per ognuno
+      a.volume = vol; a.currentTime = 0; a.play().catch(() => { });
+    } catch { }
+  };
+  let music = null;
+  window.MX_MUSIC = (name, on) => {   // musica di sottofondo a ripetizione
+    if (!on || !soundOn() || !SOUNDS.includes(name)) { if (music) music.pause(); return; }
+    if (!music || music.dataset.n !== name) { if (music) music.pause(); music = new Audio(sndBase + name + ".mp3"); music.dataset.n = name; music.loop = true; music.volume = .35; }
+    if (music.paused) music.play().catch(() => { });
+  };
+  const SPK = on => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>${on ? '<path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>' : '<path d="M16 9.5l5 5M21 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>'}</svg>`;
+  // pulsante altoparlante (barra in alto dei giochi): accende/spegne tutti i suoni
+  window.MX_SOUND_BTN = () => {
+    const b = document.createElement("button"); b.type = "button"; b.className = "mxhome mxsnd";
+    const paint = () => { const on = soundOn(); b.innerHTML = SPK(on); b.title = on ? "Togli l'audio" : "Attiva l'audio"; b.setAttribute("aria-label", b.title); };
+    b.onclick = e => { e.stopPropagation(); try { localStorage.setItem("milkex.sound", soundOn() ? "0" : "1"); } catch { } paint(); if (!soundOn() && music) music.pause(); document.querySelectorAll(".mxsnd").forEach(x => x !== b && (x.innerHTML = b.innerHTML, x.title = b.title)); };
+    b.addEventListener("pointerdown", e => e.stopPropagation());
+    paint(); return b;
+  };
   const box = document.createElement("div"); box.className = "mxgame"; box.hidden = true;
-  box.innerHTML = '<canvas></canvas><div class="mxhud"><span><button type="button" class="mxhome" aria-label="Torna alla home" title="Torna alla home (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11.2L12 4l8.5 7.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 10v9a1 1 0 0 0 1 1h3.5v-5.5h3V20H17a1 1 0 0 0 1-1v-9" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg><span>Home</span></button></span><span class="hc"><span id="gL" class="lives"></span><span class="sc">Punti <b id="gS">0</b></span></span><span>Record <b id="gR">0</b></span></div><div class="mxover" id="gO"></div>';
+  box.innerHTML = '<canvas></canvas><div class="mxhud"><span><button type="button" class="mxhome" aria-label="Torna alla home" title="Torna alla home (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11.2L12 4l8.5 7.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 10v9a1 1 0 0 0 1 1h3.5v-5.5h3V20H17a1 1 0 0 0 1-1v-9" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg><span>Home</span></button></span><span class="hc"><span id="gL" class="lives"></span><span class="sc">Punti <b id="gS">0</b></span></span><span class="mxrr">Record <b id="gR">0</b></span></div><div class="mxover" id="gO"></div>';
   document.body.append(box);
   const cv = box.querySelector("canvas"), ctx = cv.getContext("2d"), over = box.querySelector("#gO");
+  box.querySelector(".mxrr").prepend(window.MX_SOUND_BTN());
   box.querySelector(".mxhome").addEventListener("click", e => { e.stopPropagation(); if (!box.hidden) btn.click(); });
   box.querySelector(".mxhome").addEventListener("pointerdown", e => e.stopPropagation());
   window.MX_HOME_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11.2L12 4l8.5 7.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 10v9a1 1 0 0 0 1 1h3.5v-5.5h3V20H17a1 1 0 0 0 1-1v-9" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>`;
@@ -280,6 +310,7 @@ html.mxplaying.mxmini{overflow:auto!important}
     const fx = G.fx || {};
     if (fx.calc) for (const dx of [-14, 0, 14]) G.shots.push({ x: G.ship.x + dx, y: BY - 86, vx: dx * .006 });
     else G.shots.push({ x: G.ship.x, y: BY - 86, vx: 0 });
+    window.MX_SFX("nightmare-sparo", .45);
     G.cool = fx.rule ? 110 : 260;
   }
   const LABELS = {};
@@ -371,6 +402,7 @@ html.mxplaying.mxmini{overflow:auto!important}
     if (G.ptr == null && !G.over) { ctx.fillStyle = "rgba(239,234,248,.45)"; ctx.font = "italic 13px 'Latin Modern',serif"; ctx.textAlign = "center"; ctx.fillText("trascina il dito qui sotto", W * .42, H - LIFT * .12); }
   }
   function frame(t) {
+    window.MX_MUSIC("nightmare-musica", !box.hidden && !G.over);
     if (box.hidden) return;
     requestAnimationFrame(frame);
     const dt = Math.min(40, t - (G.last || t)); G.last = t;
@@ -401,7 +433,7 @@ html.mxplaying.mxmini{overflow:auto!important}
         const s = G.shots[i]; s.y -= .7 * dt; s.x += (s.vx || 0) * dt;
         const hit = G.aliens.findIndex(a => Math.abs(a.x - s.x) < 24 && Math.abs(a.y - s.y) < 22);
         if (hit >= 0) { const a = G.aliens[hit]; G.score += a.pts;
-          if (G.drops.length < 1 && Math.random() < Math.max(.02, .11 * Math.pow(.78, G.wave - 1))) G.drops.push({ x: a.x, y: a.y, h: HELPS[Math.floor(Math.random() * HELPS.length)] }); G.boom.push({ x: a.x, y: a.y, t, c: a.col, n: a.name }); G.aliens.splice(hit, 1); G.shots.splice(i, 1); hud(); continue; }
+          if (G.drops.length < 1 && Math.random() < Math.max(.02, .11 * Math.pow(.78, G.wave - 1))) G.drops.push({ x: a.x, y: a.y, h: HELPS[Math.floor(Math.random() * HELPS.length)] }); G.boom.push({ x: a.x, y: a.y, t, c: a.col, n: a.name }); G.aliens.splice(hit, 1); G.shots.splice(i, 1); window.MX_SFX("nightmare-colpito", .6); hud(); continue; }
         if (s.y < -10) G.shots.splice(i, 1);
       }
       for (let i = G.bombs.length - 1; i >= 0; i--) {
@@ -409,7 +441,7 @@ html.mxplaying.mxmini{overflow:auto!important}
         if (Math.abs(b.x - G.ship.x) < (b.big ? 36 : 24) && b.y > BY - 84 && b.y < BY - 36) {
           G.bombs.splice(i, 1);
           if (G.fx.form) { G.boom.push({ x: b.x, y: b.y, t, c: "#bcd4ff" }); continue; }   // il formulario para il colpo
-          G.lives--; G.boom.push({ x: G.ship.x, y: BY - 60, t, c: "#f2914f" }); hud(); if (G.lives <= 0) lose("vite"); continue; }
+          G.lives--; window.MX_SFX("nightmare-danno", .8); G.boom.push({ x: G.ship.x, y: BY - 60, t, c: "#f2914f" }); hud(); if (G.lives <= 0) lose("vite"); continue; }
         if (b.y > H) G.bombs.splice(i, 1);
       }
       // aiuti che cadono
@@ -420,7 +452,7 @@ html.mxplaying.mxmini{overflow:auto!important}
           if (id === "gomma") { for (const b of G.bombs) G.boom.push({ x: b.x, y: b.y, t, c: "#ff9fb0" }); G.bombs = []; }
           else if (id === "caffe") G.lives = Math.min(3, G.lives + 1);
           else G.fx[id] = t + Math.max(3500, 8000 - (G.wave - 1) * 700);
-          G.boom.push({ x: G.ship.x, y: BY - 90, t, c: d.h.col, n: d.h.name });
+          G.boom.push({ x: G.ship.x, y: BY - 90, t, c: d.h.col, n: d.h.name }); window.MX_SFX("nightmare-raccolto", .7);
           hud(); continue;
         }
         if (d.y > H) G.drops.splice(i, 1);
@@ -647,6 +679,7 @@ html.mxplaying.mxmini{overflow:auto!important}
     G.over = true;
     const best = rec(), isRec = G.score > best;
     if (isRec) { try { localStorage.setItem("milkex.invaders", G.score); } catch { } }
+    window.MX_SFX(isRec ? "record" : "nightmare-fine", .8);
     hud();
     const now = new Date(), hh = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
     over.innerHTML = `<div class="mxintro">

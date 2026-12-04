@@ -523,3 +523,39 @@ body:has(.s-conv) #mxhelp{display:none!important}
 .lbbox .mxu{color:#a184ec;font-style:italic;font-family:"Latin Modern",serif}
 .lbbox small{display:block;color:var(--mut);margin:6px 0}
 .lbbox ol.lbl li.none{color:var(--mut);background:none;font-family:inherit}.lbbox ol.lbl li.none::before{content:none}
+/* podio della classifica: caselle della tavola periodica Au/Ag/Cu su carta millimetrata, gli altri come livelli n=4…10 */
+.lbpod{margin:0 0 8px}
+.podium{position:relative;display:grid;grid-template-columns:1fr 1.12fr 1fr;align-items:end;gap:8px;padding:34px 8px 0;border-radius:14px;overflow:hidden;border:1px solid var(--line);
+  background:radial-gradient(120% 80% at 50% 100%,rgba(123,79,214,.16),transparent 70%),var(--glass)}
+.pgrid{position:absolute;inset:0;pointer-events:none;opacity:.55;
+  background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:12px 12px;
+  -webkit-mask-image:linear-gradient(transparent,#000 40%);mask-image:linear-gradient(transparent,#000 40%)}
+.pcap{position:absolute;top:8px;left:0;right:0;text-align:center;font:italic 13px "Latin Modern",Cambria,serif;color:var(--mut);opacity:.8}
+.pstep{position:relative;display:flex;flex-direction:column;align-items:center;min-width:0}
+.pwho{display:flex;align-items:baseline;gap:3px;max-width:100%;font-size:13px;color:var(--ink)}
+.pwho b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pwho.me b{color:var(--peach)}
+.pscore{white-space:nowrap;font:500 13px "Geist Mono",ui-monospace,monospace;color:var(--mut);margin:2px 0 6px;font-variant-numeric:tabular-nums}
+.lbbox .pscore small{display:inline;margin:0;font-size:10px;opacity:.7}
+.ptile{position:relative;width:100%;border-radius:10px 10px 0 0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  font-family:"Geist Mono",ui-monospace,monospace;color:#1d1726;box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -12px 18px rgba(0,0,0,.12)}
+.p1 .ptile{height:132px;background:linear-gradient(160deg,#ffe9a6,#f3c552 45%,#c9902a)}
+.p2 .ptile{height:104px;background:linear-gradient(160deg,#f4f4f8,#c9cbd6 50%,#9a9db0)}
+.p3 .ptile{height:84px;background:linear-gradient(160deg,#ffcfaa,#e08a55 50%,#a65a2d)}
+.pz{position:absolute;top:6px;left:8px;font-size:11px;font-weight:600}
+.pA{position:absolute;top:6px;right:8px;font-size:9px;opacity:.7}
+.psym{font:600 34px/1 "Latin Modern",Cambria,serif;letter-spacing:.5px}
+.p1 .psym{font-size:42px}
+.pnm{font-size:10px;margin-top:2px;opacity:.8}
+.pstep.me .ptile{outline:2px solid var(--peach);outline-offset:2px}
+.pstep.empty{visibility:hidden}
+.plev{list-style:none;margin:10px 0 0;padding:0;font:13px "Geist Mono",ui-monospace,monospace}
+.plev li{display:grid;grid-template-columns:38px minmax(0,1fr) 64px 52px;align-items:center;gap:8px;padding:6px 10px;border-radius:9px;color:var(--ink)}
+.plev li:nth-child(odd){background:var(--glass)}
+.plev li.me{background:rgba(219,106,44,.18)}
+.pn{color:var(--mut);font-size:11px}
+.pnm2{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:inherit}
+.pbar{height:4px;border-radius:2px;background:var(--line);overflow:hidden}
+.pbar i{display:block;height:100%;background:var(--grad)}
+.psc{text-align:right;font-variant-numeric:tabular-nums;color:var(--mut)}
+.lbfoot{font-size:12px;color:var(--mut)}

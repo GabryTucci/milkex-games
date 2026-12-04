@@ -192,7 +192,19 @@ function show(screen, back = false) {
 function go(make) { stack.push(make); show(make()); history.pushState({ d: stack.length }, ""); }
 function goBack() { if (stack.length > 1) { stack.pop(); show(stack[stack.length - 1](), true); } }
 let SHEET_CLOSE = null;   // un pannello aperto: la freccia indietro chiude quello, non la schermata
-addEventListener("popstate", () => { if (SHEET_CLOSE) return SHEET_CLOSE(); if (window.MX_GAME_CLOSE && document.documentElement.classList.contains("mxplaying")) { window.MX_GAME_CLOSE(); history.pushState({ d: stack.length }, ""); return; } goBack(); });
+// un gioco aperto ha la sua voce nella cronologia: la freccia del telefono lo chiude e torna dove eri (senza uscire dal sito)
+let gameEntry = false, skipPop = false;
+new MutationObserver(() => {
+  const playing = document.documentElement.classList.contains("mxplaying");
+  if (playing && !gameEntry) { gameEntry = true; history.pushState({ game: 1, d: stack.length }, ""); }
+  else if (!playing && gameEntry) { gameEntry = false; if (history.state?.game) { skipPop = true; history.back(); } }   // chiuso dalla casetta: togli la voce
+}).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+addEventListener("popstate", () => {
+  if (skipPop) { skipPop = false; return; }
+  if (SHEET_CLOSE) return SHEET_CLOSE();
+  if (window.MX_GAME_CLOSE && document.documentElement.classList.contains("mxplaying")) { gameEntry = false; window.MX_GAME_CLOSE(); return; }
+  goBack();
+});
 
 function sheet(title, text, buttons) {
   return new Promise(res => {
@@ -1236,20 +1248,56 @@ function simsButton() {
 function trophyButton() {   // coppa (il percorso è qui dentro: la schermata dei giochi può nascere prima che il resto del file sia letto)
   return h("button", { class: "round", "aria-label": "Classifica", title: "Classifica", onclick: () => leaderboardSheet() }, icSvg("M8 4h8v3a4 4 0 0 1-8 0zM8 5H5a3 3 0 0 0 3 4M16 5h3a3 3 0 0 1-3 4M12 11v4M9 20h6M10 15h4l1 5H9z"));
 }
+// podio della classifica: i primi tre su tre caselle della tavola periodica (Au, Ag, Cu), gli altri come livelli energetici
+function podium(ol, game) {
+  const rows = [...ol.querySelectorAll("li")].map(li => {
+    const mx = !!li.querySelector(".mxu"), t = li.textContent, k = t.lastIndexOf(" — ");
+    return { name: t.slice(0, k).replace(/\s*μ\s*$/, "").trim(), score: +t.slice(k + 3) || 0, mx, me: li.classList.contains("me") };
+  }).filter(r => r.name);
+  if (!rows.length) return;
+  const E = [["79", "Au", "Oro", "196,97"], ["47", "Ag", "Argento", "107,87"], ["29", "Cu", "Rame", "63,546"]];
+  const who = r => h("div", { class: "pwho" + (r.me ? " me" : "") }, h("b", {}, r.name), r.mx ? h("i", { class: "mxu", title: "utente di MILKeX" }, "μ") : null);
+  const step = (r, i) => {
+    if (!r) return h("div", { class: "pstep empty p" + (i + 1) });
+    const [z, sym, nm, A] = E[i];
+    const el = h("div", { class: "pstep p" + (i + 1) + (r.me ? " me" : "") },
+      who(r),
+      h("div", { class: "pscore" }, r.score.toLocaleString("it-IT"), h("small", {}, " pt")),
+      h("div", { class: "ptile" },
+        h("span", { class: "pz" }, z), h("span", { class: "pA" }, A),
+        h("span", { class: "psym" }, sym), h("span", { class: "pnm" }, nm)));
+    return el;
+  };
+  const top = rows[0].score || 1;
+  const pod = h("div", { class: "podium" },
+    h("div", { class: "pgrid", "aria-hidden": "true" }),
+    h("div", { class: "pcap", "aria-hidden": "true" }, game === "mimi" ? "|ψ⟩ = Σ cₙ|n⟩" : "ΔE · Δt ≥ ħ/2"),
+    step(rows[1], 1), step(rows[0], 0), step(rows[2], 2));
+  const rest = h("ol", { class: "plev", start: 4 }, rows.slice(3).map((r, k) =>
+    h("li", { class: r.me ? "me" : "" },
+      h("span", { class: "pn" }, "n=" + (k + 4)),
+      h("span", { class: "pnm2" }, r.name, r.mx ? h("i", { class: "mxu", title: "utente di MILKeX" }, " μ") : null),
+      h("span", { class: "pbar" }, h("i", { style: `width:${Math.max(4, 100 * r.score / top)}%` })),
+      h("span", { class: "psc" }, r.score.toLocaleString("it-IT")))));
+  const wrap = h("div", { class: "lbpod" }, pod, rows.length > 3 ? rest : null);
+  ol.replaceWith(wrap);
+}
 function leaderboardSheet(game = "nightmare") {
   const list = h("ol", { class: "lbl" }, h("li", {}, "classifica in arrivo…"));
   const tabs = h("div", { class: "seg" }, [["nightmare", "Nightmare"], ["mimi", "Quantum Mimì"]].map(([g, l]) =>
     h("button", { class: g === game ? "on" : "", onclick: e => { tabs.querySelectorAll("button").forEach(b => b.classList.toggle("on", b === e.currentTarget)); load(g); } }, l)));
   const load = g => {
     const ol = h("ol", { class: "lbl" }, h("li", {}, "classifica in arrivo…"));
-    box.querySelector("ol, small")?.replaceWith(ol);
+    box.querySelector(".lbpod, ol.lbl, small")?.replaceWith(ol);
     if (!window.MX_SCORE_UI) { ol.innerHTML = "<li>classifica non disponibile</li>"; return; }
     Promise.resolve(window.MX_SCORE_UI(ol, g, 0)).then(() => {
-      if (ol.isConnected && ol.textContent.trim() === "sei il primo!") ol.innerHTML = '<li class="none">Ancora nessun punteggio: gioca una partita per entrare in classifica.</li>';
+      if (!ol.isConnected) return;
+      if (ol.textContent.trim() === "sei il primo!") { ol.innerHTML = '<li class="none">Ancora nessun punteggio: gioca una partita per entrare in classifica.</li>'; return; }
+      podium(ol, g);
     });
   };
   const box = h("div", { class: "lbbox" }, tabs, list,
-    h("p", {}, "I migliori 10 di tutti: utenti di MILKeX (con la μ) e giocatori di MILKeX Games. Entri in classifica a fine partita."));
+    h("p", { class: "lbfoot" }, "I migliori 10 di tutti: utenti di MILKeX (con la μ) e giocatori di MILKeX Games. Entri in classifica a fine partita."));
   setTimeout(() => load(game), 0);
   sheet("Classifica", box, [{ label: "Chiudi", ghost: true }]);
 }
@@ -1372,6 +1420,7 @@ function nightArt() {
 }
 function svgEl(markup, cows) {
   const d = document.createElement("div"); d.className = "gpic"; d.innerHTML = markup;
+  const addCows = () => {
   if (cows && (window.MILK_COW_PIC || cows === "ship")) {
     // le stesse mucche dell'app: Mimì in alto a sinistra, Mumù in basso a destra
     const pic = (astro, css) => { const c = document.createElement("canvas"); c.width = c.height = astro ? 260 : 200; c.className = "gcow" + (astro ? " big" : ""); c.style.cssText = css; window.MILK_COW_PIC(c, astro, astro ? 2.1 : 2.3); d.append(c); };
@@ -1384,6 +1433,9 @@ function svgEl(markup, cows) {
     } else if (cows === "mimi") pic(false, "left:-6%;top:22%;transform:rotate(-12deg)");
     else { pic(false, "left:0;top:-4%"); pic(true, "right:-6%;bottom:-8%"); }
   }
+  };
+  // in MILKeX Games la lista dei giochi compare prima che milk-cow.js sia caricato: le mucche arrivano appena c'è
+  if (cows && cows !== "ship" && !window.MILK_COW_PIC) addEventListener("load", addCows, { once: true }); else addCows();
   return d;
 }
 function labScreen() {
