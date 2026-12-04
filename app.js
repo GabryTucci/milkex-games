@@ -644,6 +644,7 @@ function viewerScreen(p) {
     fb.el, view, num,
     h("div", { class: "dock" },
       h("button", { class: sum ? "main" : "", onclick: () => scr.toc() }, icon("list"), "Indice"),
+      sum ? null : h("button", { onclick: () => go(() => quizScreen(p)) }, icon("chi"), "Test χ²"),
       sum ? null : h("button", { onclick: () => go(() => filesScreen(p)) }, icon("code"), "Modifica"),
       sum ? null : h("button", { class: "main", onclick: () => compile(p, scr) }, icon("recompile"), "Compila")));
   scr.reload = async (fresh = true) => {
@@ -1125,6 +1126,52 @@ function editScreen(p, path) {
       if (await isViewer(p)) { ta.readOnly = true; save.remove(); keys.remove(); toast(RO_MSG); }
     } catch (e) { ta.value = "Non riesco ad aprire il file: " + e.message; }
   })();
+  return scr;
+}
+
+// ---------------------------------------------------------------- Test del χ² (quiz a tempo)
+// domande in quiz/domande.json del progetto; i risultati di questo telefono in quiz/risultati/<utente>-telefono.json
+// (il computer scrive in <utente>-computer.json: file diversi, così non ci sono conflitti alla sincronizzazione)
+function quizScreen(p) {
+  const me = ((store.get("me") || {}).login || "utente").toLowerCase().replace(/[^a-z0-9._-]+/g, "-");
+  const path = `quiz/risultati/${me}-telefono.json`, ref = encodeURIComponent(p.branch);
+  const pendKey = "quizpend:" + p.full + "#" + p.branch;
+  const raw = async f => { const r = await gh(`/repos/${p.full}/contents/${enc(f)}?ref=${ref}`, { accept: "application/vnd.github.raw", raw: true }); if (r.status === 404) return null; if (!r.ok) throw new Error("GitHub ha risposto " + r.status); return r.json(); };
+  async function load() {
+    const d = await raw("quiz/domande.json").catch(e => { throw e; }) || {};
+    let res = [];
+    try {
+      const ls = await gh(`/repos/${p.full}/contents/quiz/risultati?ref=${ref}`);
+      const mine = (Array.isArray(ls) ? ls : []).filter(f => f.name.toLowerCase().startsWith(me + "-") && f.name.endsWith(".json"));
+      for (const f of await Promise.all(mine.map(f => raw("quiz/risultati/" + f.name).catch(() => null)))) if (Array.isArray(f)) res = res.concat(f);
+    } catch (e) { if (e.status !== 404) throw e; }
+    const pend = store.get(pendKey) || [];
+    const seen = new Set(); res = res.concat(pend).filter(r => r && !seen.has(r.id) && seen.add(r.id));
+    return { questions: d.questions || [], results: res };
+  }
+  async function saveResult(r) {
+    r.device = "telefono";
+    const todo = (store.get(pendKey) || []).filter(x => x.id !== r.id).concat([r]);
+    store.set(pendKey, todo);
+    for (let tries = 0; tries < 3; tries++) {
+      let sha, log = [];
+      try { const c = await gh(`/repos/${p.full}/contents/${enc(path)}?ref=${ref}`); sha = c.sha; log = JSON.parse(utf8b64(c.content || "") || "[]"); }
+      catch (e) { if (e.status !== 404) throw e; }
+      const ids = new Set(log.map(x => x.id));
+      log = log.concat(todo.filter(x => !ids.has(x.id))).slice(-400);
+      try {
+        await gh(`/repos/${p.full}/contents/${enc(path)}`, { method: "PUT", body: { message: "MILKeX Mobile: risultato del Test del χ²", content: b64utf8(JSON.stringify(log)), sha, branch: p.branch } });
+        store.set(pendKey, []); return;
+      } catch (e) { if (e.status !== 409 && e.status !== 422) throw e; }
+    }
+    throw new Error("salvataggio non riuscito");
+  }
+  const body = h("div", { class: "scroll" });
+  const scr = h("div", { class: "screen" },
+    h("div", { class: "bar" }, h("button", { class: "round", "aria-label": "Indietro", onclick: () => history.back() }, backIcon()),
+      h("h1", {}, "Test del χ²", h("small", {}, p.info?.name || p.name))), body);
+  const run = () => window.MX_QUIZ ? MX_QUIZ(body, { load, saveResult }) : body.replaceChildren(h("div", { class: "empty" }, "Aggiorna MILKeX Mobile per usare il Test."));
+  setTimeout(run, 0);
   return scr;
 }
 

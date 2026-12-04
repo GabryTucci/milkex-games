@@ -210,8 +210,13 @@ html.mxplaying.mxmini{overflow:auto!important}
   window.MX_MUSIC = (name, on) => {   // musica di sottofondo a ripetizione
     if (!on || !soundOn() || !musicOn() || !SOUNDS.includes(name)) { if (music) music.pause(); return; }
     if (!music || music.dataset.n !== name) { if (music) music.pause(); music = new Audio(sndBase + name + ".mp3"); music.dataset.n = name; music.loop = true; music.volume = .7; }
-    if (music.paused) music.play().catch(() => { });
+    musicWanted = true;
+    if (music.paused && !musicTry) { musicTry = true; music.play().then(() => { musicTry = false; }, () => { musicTry = false; musicBlocked = true; }); }
   };
+  // il browser (soprattutto sul telefono) lascia partire la musica solo dentro un tocco o un tasto: se era stata bloccata, riparte al primo
+  let musicWanted = false, musicTry = false, musicBlocked = false;
+  const unlock = () => { if (musicBlocked && music && music.paused && soundOn() && musicOn() && document.documentElement.classList.contains("mxplaying")) { musicBlocked = false; music.play().catch(() => { musicBlocked = true; }); } };
+  for (const ev of ["pointerdown", "touchend", "keydown", "click"]) addEventListener(ev, unlock, true);
   const SPK = on => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>${on ? '<path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>' : '<path d="M16 9.5l5 5M21 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>'}</svg>`;
   const NOTE = on => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17.5V6l10-2v11.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="6.5" cy="17.5" r="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="16.5" cy="15.5" r="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/>${on ? "" : '<path d="M3.5 3.5l17 17" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>'}</svg>`;
   // due interruttori nella barra in alto dei giochi, accanto alla casetta: tutti i suoni / solo la musica
@@ -729,7 +734,7 @@ html.mxplaying.mxmini{overflow:auto!important}
       <div class="sub">${isRec ? "l'esame forse si passa" : "ci rivediamo al prossimo appello (con l'orale obbligatorio)"}</div>
       <p><b style="font-family:'Latin Modern',serif;font-size:30px;color:#f2914f;font-weight:400">${G.score}</b> punti · ondata ${G.wave}<br>record personale ${Math.max(best, G.score)}</p>
       <ol id="gTop"><li>classifica in arrivo…</li></ol><button id="gAgain">Gioca ancora</button><small>${mini ? "Premi la casetta in alto a sinistra per chiudere il gioco" : "Premi la casetta in alto a sinistra per tornare alla home"}</small></div>`;
-    over.querySelector("#gAgain").onclick = () => newGame();
+    over.querySelector("#gAgain").onclick = () => { newGame(); window.MX_MUSIC("nightmare-musica", true); };
     window.MX_SCORE_UI(over.querySelector("#gTop"), "nightmare", Math.max(best, G.score));   // sempre il record: anche quelli fatti prima della classifica unica
   }
   const DRIP = `<svg class="drip" viewBox="0 0 300 26" preserveAspectRatio="none"><path d="M0 0H300V4C292 4 290 6 288 12C286 18 282 18 281 12C280 6 276 5 262 5C250 5 247 7 246 16C245 24 239 24 238 16C237 8 232 5 214 5C196 5 194 6 193 9C192 12 188 12 187 9C186 6 180 5 156 5C140 5 137 8 136 20C135 26 129 26 128 20C127 9 122 5 104 5C86 5 83 7 82 11C81 14 77 14 76 11C75 7 70 5 56 5C44 5 41 8 40 14C39 20 33 20 32 14C31 7 26 4 0 4Z" fill="#9e1328"/><path d="M0 0H300V2H0Z" fill="#c8243c"/></svg>`;
@@ -744,7 +749,7 @@ html.mxplaying.mxmini{overflow:auto!important}
       <p>La notte prima dell'esame i concetti che fanno paura prendono vita e attaccano Mumù, la mucca astronauta, nella sua navicella.<br>Più vai avanti, più sono veloci, e dalla terza ondata lanciano gaussiane.<br>
       ← → per muoverti, Spazio per sparare.<br>Con mouse o dito la mucca ti segue e spara da sola.</p><button id="gGo">Inizia</button></div>`;
     over.querySelector(".mxintro p").insertAdjacentHTML("afterend", `<div class="legend"><div class="lt">Aiuti per l'esame (cadono dagli alieni colpiti)</div>${HELPS.map(h => `<div class="li">${helpSvg(h, 22)}<b style="color:${h.col}">${h.name}</b><span>${h.desc}</span></div>`).join("")}</div>`);
-    over.querySelector("#gGo").onclick = () => { clearInterval(clockT); newGame(); };
+    over.querySelector("#gGo").onclick = () => { clearInterval(clockT); newGame(); window.MX_MUSIC("nightmare-musica", true); };
     const tick = () => { const c = over.querySelector("#gClock"); if (!c) return clearInterval(clockT); const d = new Date(); c.textContent = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
     clearInterval(clockT); clockT = setInterval(tick, 1000); tick();
   }
