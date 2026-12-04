@@ -1,6 +1,6 @@
 /* MILKeX — Nightmare before the exam (solo tema scuro, nella home).
    La mucca astronauta difende MILKeX dagli alieni dei concetti che fanno paura (Fourier, Jacobiano, tensori…).
-   Clic sull'icona in basso a destra: si apre a tutto schermo; un nuovo clic torna alla home.
+   Clic sull'icona in basso a destra: si apre a tutto schermo; si torna alla home con la casetta in alto a sinistra.
    Comandi: ← → o A D per muoversi, Spazio per sparare; con mouse o dito la mucca segue il puntatore e spara da sola.
    Record personale salvato sul computer; classifica di tutti gli utenti di MILKeX su GitHub. */
 (() => {
@@ -44,6 +44,26 @@ html.mxplaying #offline{display:none!important}
 @media (max-width:699px){.gamebtn{right:12px;bottom:calc(12px + env(safe-area-inset-bottom));width:48px;height:44px;border-radius:14px}.gamebtn svg{width:32px;height:28px}}
 .mxgame{position:fixed;inset:0;z-index:8000;background:#0b0814;touch-action:none;cursor:crosshair}
 .mxgame[hidden]{display:none}
+/* domanda vero/falso della seconda possibilità */
+.mxquiz{text-align:center;max-width:440px;margin:0 auto}
+.mxquiz .k{font:500 11px "Geist Mono",ui-monospace,monospace;letter-spacing:.16em;text-transform:uppercase;color:#ff6f7a}
+.mxquiz h3{font-family:"UnifrakturMaguntia","Old English Text MT",serif;font-weight:400;font-size:38px;margin:4px 0 6px;color:#f3e7d8}
+.mxquiz .q{font:italic 19px/1.45 "Latin Modern","CMU Serif",Georgia,serif;color:#efeaf8!important;margin:6px 0 16px!important}
+.mxquiz .b{display:flex;gap:12px;justify-content:center}
+.mxquiz .b button{min-width:120px;font-size:18px!important}
+.mxquiz .b button.alt{background:transparent!important;color:#efeaf8!important;border:1px solid rgba(239,234,248,.35)!important}
+.mxquiz .tm{position:relative;height:6px;border-radius:3px;background:rgba(239,234,248,.12);margin:0 auto 16px;max-width:320px}
+.mxquiz .tm i{position:absolute;left:0;top:0;bottom:0;width:100%;border-radius:3px;background:#f2914f}
+.mxquiz .tm span{position:absolute;right:-30px;top:-8px;font:600 14px "Geist Mono",ui-monospace,monospace;color:#f2914f}
+.mxquiz .tm.hurry i{background:#ff5a6e}.mxquiz .tm.hurry span{color:#ff5a6e;animation:mxBlink .5s steps(2) infinite}
+.mxquiz .b button.yes{background:#3fae6a!important;color:#fff!important;border-color:transparent!important}
+.mxquiz .b button.no{background:#c8243c!important;color:#fff!important;border-color:transparent!important}
+.mxquiz .r{font:15px/1.45 "Latin Modern",serif;margin:14px 0 0!important;color:#d9cfe8!important}
+.mxquiz .r b{font-weight:600}
+.mxfl .mxquiz .k{color:var(--q-vio)}.mxfl .mxquiz h3{font-family:"Latin Modern",serif;color:var(--q-ink);font-size:34px}
+.mxfl .mxquiz .q{color:var(--q-ink)!important}.mxfl .mxquiz .r{color:var(--q-mut)!important}
+.mxfl .mxquiz .b button.alt{color:var(--q-ink)!important;border-color:var(--q-line)!important}
+.mxfl .mxquiz .tm{background:var(--q-line)}
 #mxchoose{position:fixed;inset:0;z-index:8300;display:grid;place-items:center;background:rgba(29,23,38,.35);padding:16px;box-sizing:border-box;animation:mxcIn .2s ease}
 @keyframes mxcIn{from{opacity:0}}
 #mxchoose .mxc{width:min(440px,100%);background:#fffcf6;border:1px solid rgba(42,34,54,.12);border-radius:22px;padding:22px;box-shadow:0 24px 60px -20px rgba(42,34,54,.5);
@@ -386,7 +406,7 @@ html.mxplaying.mxmini{overflow:auto!important}
         if (Math.abs(b.x - G.ship.x) < (b.big ? 36 : 24) && b.y > BY - 84 && b.y < BY - 36) {
           G.bombs.splice(i, 1);
           if (G.fx.form) { G.boom.push({ x: b.x, y: b.y, t, c: "#bcd4ff" }); continue; }   // il formulario para il colpo
-          G.lives--; G.boom.push({ x: G.ship.x, y: BY - 60, t, c: "#f2914f" }); hud(); if (G.lives <= 0) gameOver(); continue; }
+          G.lives--; G.boom.push({ x: G.ship.x, y: BY - 60, t, c: "#f2914f" }); hud(); if (G.lives <= 0) lose("vite"); continue; }
         if (b.y > H) G.bombs.splice(i, 1);
       }
       // aiuti che cadono
@@ -402,7 +422,7 @@ html.mxplaying.mxmini{overflow:auto!important}
         }
         if (d.y > H) G.drops.splice(i, 1);
       }
-      if (G.aliens.some(a => a.y > BY - 110)) gameOver();
+      if (!G.over && G.aliens.some(a => a.y > BY - 110)) lose("alieni");
       if (!G.aliens.length) nextWave();
     }
     // disegno
@@ -439,6 +459,108 @@ html.mxplaying.mxmini{overflow:auto!important}
       ctx.globalAlpha = 1; return true;
     });
   }
+  // ---------- seconda possibilità: una domanda vero/falso di scienze di base ----------
+  // [affermazione, vera?, spiegazione breve]. Una sola seconda possibilità per partita.
+  const QUIZ = [
+    ["La luce nel vuoto viaggia a circa 300 000 km al secondo.", true, "c ≈ 3·10⁸ m/s."],
+    ["Il suono si propaga anche nel vuoto.", false, "Il suono ha bisogno di un mezzo (aria, acqua, solidi)."],
+    ["L'acqua pura bolle a 100 °C al livello del mare.", true, "A 1 atm l'acqua bolle a 100 °C."],
+    ["Lo zero assoluto corrisponde a 0 °C.", false, "Lo zero assoluto è 0 K, cioè −273,15 °C."],
+    ["La formula chimica dell'acqua è H₂O.", true, "Due atomi di idrogeno e uno di ossigeno."],
+    ["Il simbolo chimico dell'oro è Ag.", false, "L'oro è Au; Ag è l'argento."],
+    ["Un protone ha carica elettrica positiva.", true, "Protone +e, elettrone −e, neutrone 0."],
+    ["L'elettrone è più pesante del protone.", false, "Il protone è circa 1836 volte più pesante."],
+    ["In assenza di aria una piuma e un martello cadono insieme.", true, "Senza attrito l'accelerazione di gravità è uguale per tutti i corpi."],
+    ["Sulla Luna l'accelerazione di gravità è maggiore che sulla Terra.", false, "È circa 1/6 di quella terrestre."],
+    ["L'energia si misura in joule.", true, "1 J = 1 N·m."],
+    ["La forza si misura in watt.", false, "La forza si misura in newton; il watt è una potenza."],
+    ["Un numero primo ha esattamente due divisori.", true, "1 e sé stesso."],
+    ["1 è un numero primo.", false, "Per definizione un primo ha esattamente due divisori: 1 ne ha uno solo."],
+    ["La somma degli angoli interni di un triangolo è 180°.", true, "Nella geometria euclidea sì."],
+    ["π è un numero razionale.", false, "π è irrazionale (e anche trascendente)."],
+    ["La derivata di x² è 2x.", true, "d(xⁿ)/dx = n xⁿ⁻¹."],
+    ["L'integrale di 1/x è x².", false, "È log|x| + costante."],
+    ["√2 è circa 1,414.", true, "√2 ≈ 1,41421."],
+    ["0,999… (periodico) è uguale a 1.", true, "Sono due scritture dello stesso numero."],
+    ["Il pH di una soluzione acida è maggiore di 7.", false, "Acida: pH < 7; basica: pH > 7."],
+    ["L'ossigeno è il gas più abbondante nell'aria.", false, "È l'azoto (circa il 78%); l'ossigeno è circa il 21%."],
+    ["Il diamante e la grafite sono fatti entrambi di carbonio.", true, "Sono due forme diverse dello stesso elemento."],
+    ["Il ferro è attratto da una calamita.", true, "Il ferro è ferromagnetico."],
+    ["L'alluminio è fortemente attratto da una calamita.", false, "L'alluminio è paramagnetico: l'effetto è debolissimo."],
+    ["La Terra impiega circa 24 ore a ruotare su sé stessa.", true, "Il giorno siderale è di circa 23 h 56 min."],
+    ["Il Sole è un pianeta.", false, "Il Sole è una stella."],
+    ["La luce del Sole impiega circa 8 minuti ad arrivare sulla Terra.", true, "Circa 8 minuti e 20 secondi."],
+    ["Giove è il pianeta più grande del Sistema solare.", true, "Ha una massa circa 318 volte quella terrestre."],
+    ["Mercurio è il pianeta più lontano dal Sole.", false, "È il più vicino; il più lontano è Nettuno."],
+    ["Il DNA si trova nel nucleo delle cellule eucariote.", true, "Anche nei mitocondri, in piccola parte."],
+    ["Le piante assorbono ossigeno per fare la fotosintesi.", false, "Assorbono CO₂ e liberano ossigeno."],
+    ["Il cuore umano ha quattro cavità.", true, "Due atri e due ventricoli."],
+    ["Il tempo di dimezzamento di un nucleo radioattivo dipende dalla temperatura.", false, "Non dipende dalle condizioni esterne."],
+    ["E = mc² lega massa ed energia.", true, "Massa ed energia sono equivalenti (Einstein, 1905)."],
+    ["In un circuito la corrente si misura in volt.", false, "La corrente si misura in ampere; la tensione in volt."],
+    ["La legge di Ohm dice che V = R·I.", true, "Tensione = resistenza × corrente."],
+    ["Un oggetto in moto rettilineo uniforme ha accelerazione nulla.", true, "Velocità costante: accelerazione zero."],
+    ["Se la somma delle forze è zero un corpo deve per forza essere fermo.", false, "Può muoversi di moto rettilineo uniforme (primo principio)."],
+    ["Il ghiaccio galleggia sull'acqua perché è meno denso.", true, "L'acqua solida è circa il 9% meno densa di quella liquida."],
+    ["Il mercurio è un metallo liquido a temperatura ambiente.", true, "Fonde a circa −39 °C."],
+    ["Gli atomi di uno stesso elemento hanno tutti lo stesso numero di neutroni.", false, "Possono differire: sono gli isotopi."],
+    ["Il numero atomico è il numero di protoni nel nucleo.", true, "Identifica l'elemento."],
+    ["Il logaritmo naturale di e vale 1.", true, "ln e = 1."],
+    ["Il seno di 90° vale 0.", false, "sin 90° = 1; è il coseno di 90° a valere 0."],
+    ["Due rette parallele nel piano non si incontrano mai.", true, "Nella geometria euclidea."],
+    ["Il volume di una sfera è 4/3 π r³.", true, "E la superficie è 4 π r²."],
+    ["Un anno luce è un'unità di tempo.", false, "È una distanza: quella percorsa dalla luce in un anno."],
+    ["L'arcobaleno nasce dalla dispersione della luce nelle gocce d'acqua.", true, "Rifrazione e riflessione separano i colori."],
+    ["Il colore del cielo è blu perché riflette il mare.", false, "È la diffusione di Rayleigh: la luce blu viene diffusa di più."],
+    ["L'atomo è per lo più spazio vuoto.", true, "Il nucleo è circa 100 000 volte più piccolo dell'atomo."],
+    ["Il sale da cucina è cloruro di sodio.", true, "NaCl."],
+    ["La velocità del suono in aria è circa 340 m/s.", true, "A temperatura ambiente."],
+    ["Un elettronvolt è più grande di un joule.", false, "1 eV ≈ 1,6·10⁻¹⁹ J."],
+    ["Il calore passa spontaneamente da un corpo freddo a uno caldo.", false, "Va dal caldo al freddo (secondo principio della termodinamica)."],
+  ];
+  let quizOrder = [];
+  const nextQuiz = () => { if (!quizOrder.length) quizOrder = QUIZ.map((_, i) => i).sort(() => Math.random() - .5); return QUIZ[quizOrder.pop()]; };
+  // host: il pannello in cui mostrarla. Prima si sceglie: rispondere a una domanda (7 secondi) o ricominciare da zero.
+  // done(true): risposta giusta, si riprende · done(false): sbagliata o tempo scaduto · done("restart"): nuova partita
+  const QUIZ_SECONDS = 7;
+  window.MX_QUIZ = (host, done) => {
+    const stop = e => e.stopPropagation();
+    const el = document.createElement("div"); el.className = "mxquiz";
+    el.innerHTML = `<div class="k">Eliminato</div><h3>Seconda possibilità</h3>
+      <p class="q">Rispondi a una domanda vero/falso di scienze in ${QUIZ_SECONDS} secondi: se indovini riprendi da dove eri.</p>
+      <div class="b"><button type="button" data-c="quiz">Rispondi</button><button type="button" data-c="restart" class="alt">Ricomincia da zero</button></div>`;
+    host.replaceChildren(el);
+    el.querySelectorAll("button").forEach(b => b.addEventListener("pointerdown", stop));
+    el.querySelector('[data-c="restart"]').onclick = e => { stop(e); done("restart"); };
+    el.querySelector('[data-c="quiz"]').onclick = e => { stop(e); ask(); };
+    function ask() {
+      const [q, ok, why] = nextQuiz();
+      el.innerHTML = `<div class="k">Seconda possibilità</div><h3>Vero o falso?</h3><p class="q">${q}</p>
+        <div class="tm"><i></i><span>${QUIZ_SECONDS}</span></div>
+        <div class="b"><button type="button" data-a="1">Vero</button><button type="button" data-a="0" class="alt">Falso</button></div><p class="r" hidden></p>`;
+      const bar = el.querySelector(".tm i"), num = el.querySelector(".tm span"), t0 = performance.now();
+      let answered = false;
+      const tick = () => {   // conto alla rovescia: la barra si svuota in 7 secondi
+        if (answered || !el.isConnected) return;
+        const left = Math.max(0, QUIZ_SECONDS * 1000 - (performance.now() - t0));
+        bar.style.width = (left / (QUIZ_SECONDS * 10)) + "%"; num.textContent = Math.ceil(left / 1000);
+        el.querySelector(".tm").classList.toggle("hurry", left < 3000);
+        if (left <= 0) return answer(null);
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+      function answer(b) {
+        if (answered) return; answered = true;
+        const right = !!b && (b.dataset.a === "1") === ok;
+        if (b) b.classList.add(right ? "yes" : "no");
+        if (!right) el.querySelector(`[data-a="${ok ? 1 : 0}"]`).classList.add("yes");
+        const r = el.querySelector(".r"); r.hidden = false;
+        r.innerHTML = (right ? "<b>Giusto!</b> Si riparte da dove eri. " : b ? "<b>Sbagliato.</b> " : "<b>Tempo scaduto.</b> ") + why;
+        setTimeout(() => done(right), right ? 1600 : 2600);
+      }
+      el.querySelectorAll("[data-a]").forEach(b => { b.addEventListener("pointerdown", stop); b.onclick = e => { stop(e); answer(b); }; });
+    }
+  };
   // ---------- classifica unica dei giochi (MILKeX, MILKeX Mobile, MILKeX Games) ----------
   // Sta nel Worker di Cloudflare. Chi usa MILKeX compare con il suo account GitHub (verificato, con la μ accanto);
   // su MILKeX Games si gioca senza account e si sceglie un nome la prima volta.
@@ -491,6 +613,23 @@ html.mxplaying.mxmini{overflow:auto!important}
       EXAM = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); }
     return EXAM;
   }
+  // eliminati: la prima volta nella partita c'è una domanda vero/falso per ripartire
+  function lose(why) {
+    if (G.over) return;
+    if (G.revived) return gameOver();
+    G.over = true; G.revived = true;
+    setTimeout(() => {
+      const host = document.createElement("div"); host.className = "mxintro nm"; over.replaceChildren(host);
+      window.MX_QUIZ(host, ok => {
+        if (ok === "restart") { gameOver(); return newGame(); }   // record e classifica come sempre, poi nuova partita
+        if (!ok) return gameOver();
+        over.innerHTML = ""; G.over = false; G.lives = 1; G.bombs = []; G.last = 0;
+        if (why === "alieni") for (const a of G.aliens) a.y -= 170;
+        G.fx.form = performance.now() + 3000;   // qualche secondo di scudo per ripartire tranquilli
+        hud();
+      });
+    }, 650);
+  }
   async function gameOver() {
     G.over = true;
     const best = rec(), isRec = G.score > best;
@@ -504,9 +643,9 @@ html.mxplaying.mxmini{overflow:auto!important}
       <h2 class="goth">${isRec ? "Nuovo record" : "Bocciato"}</h2>${DRIP}
       <div class="sub">${isRec ? "l'esame forse si passa" : "ci rivediamo al prossimo appello (con l'orale obbligatorio)"}</div>
       <p><b style="font-family:'Latin Modern',serif;font-size:30px;color:#f2914f;font-weight:400">${G.score}</b> punti · ondata ${G.wave}<br>record personale ${Math.max(best, G.score)}</p>
-      <ol id="gTop"><li>classifica in arrivo…</li></ol><button id="gAgain">Gioca ancora</button><small>Clic sull'icona in basso a destra per tornare alla home</small></div>`;
+      <ol id="gTop"><li>classifica in arrivo…</li></ol><button id="gAgain">Gioca ancora</button><small>${mini ? "Premi la casetta in alto a sinistra per chiudere il gioco" : "Premi la casetta in alto a sinistra per tornare alla home"}</small></div>`;
     over.querySelector("#gAgain").onclick = () => newGame();
-    window.MX_SCORE_UI(over.querySelector("#gTop"), "nightmare", isRec || !best ? Math.max(best, G.score) : 0);
+    window.MX_SCORE_UI(over.querySelector("#gTop"), "nightmare", Math.max(best, G.score));   // sempre il record: anche quelli fatti prima della classifica unica
   }
   const DRIP = `<svg class="drip" viewBox="0 0 300 26" preserveAspectRatio="none"><path d="M0 0H300V4C292 4 290 6 288 12C286 18 282 18 281 12C280 6 276 5 262 5C250 5 247 7 246 16C245 24 239 24 238 16C237 8 232 5 214 5C196 5 194 6 193 9C192 12 188 12 187 9C186 6 180 5 156 5C140 5 137 8 136 20C135 26 129 26 128 20C127 9 122 5 104 5C86 5 83 7 82 11C81 14 77 14 76 11C75 7 70 5 56 5C44 5 41 8 40 14C39 20 33 20 32 14C31 7 26 4 0 4Z" fill="#9e1328"/><path d="M0 0H300V2H0Z" fill="#c8243c"/></svg>`;
   let clockT = 0;

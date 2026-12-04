@@ -339,9 +339,35 @@ html.mxflappy .gamebtn{display:none!important}
     if (window.MX_SCORE_UI) window.MX_SCORE_UI(el, "mimi", score);
     else el.outerHTML = '<p class="nolb">Classifica non disponibile.</p>';
   }
+  // la prima volta nella partita: una domanda vero/falso (milk-game.js) per ripartire da dove si era
   function die(t, why) {
-    G.over = true; G.vy = -.25; G.deadT = t;
+    if (G.revived || !window.MX_QUIZ) return finish(t, why);
+    G.over = true; G.revived = true; G.vy = -.25; G.deadT = t;
     G.boom.push({ x: G.x, y: G.y - 24 * CS, t, c: "#ff9a5c" });
+    setTimeout(() => {
+      if (!G || !G.over) return;
+      const host = document.createElement("div"); over.replaceChildren(host);
+      window.MX_QUIZ(host, ok => {
+        if (ok === "restart") {   // si salva il record, lo si manda in classifica e si riparte subito
+          const best = rec(), b = Math.max(best, G.score);
+          if (G.score > best) { try { localStorage.setItem("milkex.flappy", G.score); } catch { } }
+          if (b > 0 && window.MX_SCORE_UI) window.MX_SCORE_UI(document.createElement("ol"), "mimi", b);
+          over.innerHTML = ""; return startScreen(true);
+        }
+        if (!ok) { over.innerHTML = ""; return finish(performance.now(), why, true); }
+        over.innerHTML = "";
+        const now = performance.now();
+        // si riparte a metà altezza, con un attimo di tunnel per non sbattere subito
+        G.over = false; G.y = H * .45; G.vy = 0; G.boost = null; G.fogK = 0; G.last = 0; G.trail = [];
+        G.tunnel = Math.max(G.tunnel, now + 2200);
+        G.aliens = G.aliens.filter(a => a.x > G.x + 260);
+        hud();
+      });
+    }, 650);
+  }
+  function finish(t, why, again) {
+    G.over = true; G.vy = -.25; G.deadT = t;
+    if (!again) G.boom.push({ x: G.x, y: G.y - 24 * CS, t, c: "#ff9a5c" });
     const best = rec(), isRec = G.score > best;
     if (isRec) { try { localStorage.setItem("milkex.flappy", G.score); } catch { } }
     hud();
@@ -353,7 +379,7 @@ html.mxflappy .gamebtn{display:none!important}
         <ol class="top" id="flTop"><li>classifica in arrivo…</li></ol>
         <button id="flAgain">Gioca ancora</button></div>`;
       over.querySelector("#flAgain").onclick = e => { e.stopPropagation(); startScreen(true); };
-      leaderboard(isRec || !best ? Math.max(best, G.score) : 0);
+      leaderboard(Math.max(best, G.score));   // sempre il record: il Worker tiene solo il migliore
     }, 700);
   }
   function startScreen(quick) {

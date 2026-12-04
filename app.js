@@ -1222,6 +1222,27 @@ function simsButton() {
   const url = /github\.io$/.test(location.hostname) ? location.origin + "/milkex-simulazioni/" : "https://gabrytucci.github.io/milkex-simulazioni/";
   return h("button", { class: "round", "aria-label": "Simulazioni", title: "Simulazioni", onclick: () => { const w = window.open(url, "_blank"); if (w) w.opener = null; else location.href = url; } }, s.firstChild);
 }
+// classifica unica di Nightmare e Quantum Mimì, consultabile in qualunque momento
+function trophyButton() {   // coppa (il percorso è qui dentro: la schermata dei giochi può nascere prima che il resto del file sia letto)
+  return h("button", { class: "round", "aria-label": "Classifica", title: "Classifica", onclick: () => leaderboardSheet() }, icSvg("M8 4h8v3a4 4 0 0 1-8 0zM8 5H5a3 3 0 0 0 3 4M16 5h3a3 3 0 0 1-3 4M12 11v4M9 20h6M10 15h4l1 5H9z"));
+}
+function leaderboardSheet(game = "nightmare") {
+  const list = h("ol", { class: "lbl" }, h("li", {}, "classifica in arrivo…"));
+  const tabs = h("div", { class: "seg" }, [["nightmare", "Nightmare"], ["mimi", "Quantum Mimì"]].map(([g, l]) =>
+    h("button", { class: g === game ? "on" : "", onclick: e => { tabs.querySelectorAll("button").forEach(b => b.classList.toggle("on", b === e.currentTarget)); load(g); } }, l)));
+  const load = g => {
+    const ol = h("ol", { class: "lbl" }, h("li", {}, "classifica in arrivo…"));
+    box.querySelector("ol, small")?.replaceWith(ol);
+    if (!window.MX_SCORE_UI) { ol.innerHTML = "<li>classifica non disponibile</li>"; return; }
+    Promise.resolve(window.MX_SCORE_UI(ol, g, 0)).then(() => {
+      if (ol.isConnected && ol.textContent.trim() === "sei il primo!") ol.innerHTML = '<li class="none">Ancora nessun punteggio: gioca una partita per entrare in classifica.</li>';
+    });
+  };
+  const box = h("div", { class: "lbbox" }, tabs, list,
+    h("p", {}, "I migliori 10 di tutti: utenti di MILKeX (con la μ) e giocatori di MILKeX Games. Entri in classifica a fine partita."));
+  setTimeout(() => load(game), 0);
+  sheet("Classifica", box, [{ label: "Chiudi", ghost: true }]);
+}
 // MILKeX Games: nome per la classifica ed effetti
 async function gamesSettings() {
   let cur = ""; try { cur = localStorage.getItem("milkex.games.name") || ""; } catch { }
@@ -1237,8 +1258,8 @@ function gamesScreen() {
   // MILKeX Games: la schermata dei giochi è la home (logo, tema, impostazioni); in MILKeX Mobile si torna indietro
   const bar = window.MX_GAMES
     ? h("div", { class: "bar" }, logo("mini"), h("h1", {}, h("span", { html: 'MIL<span class="lxk">K</span><span class="lxe">e</span>X Games' }), h("small", {}, "giochi di fisica per le pause")),
-        themeButton(), h("button", { class: "round", "aria-label": "Impostazioni", title: "Impostazioni", onclick: () => gamesSettings() }, icon("settings")))
-    : h("div", { class: "bar" }, h("button", { class: "round", "aria-label": "Indietro", onclick: () => history.back() }, backIcon()), h("h1", {}, "Giochi", h("small", {}, "per le pause dallo studio")));
+        trophyButton(), themeButton(), h("button", { class: "round", "aria-label": "Impostazioni", title: "Impostazioni", onclick: () => gamesSettings() }, icon("settings")))
+    : h("div", { class: "bar" }, h("button", { class: "round", "aria-label": "Indietro", onclick: () => history.back() }, backIcon()), h("h1", {}, "Giochi", h("small", {}, "per le pause dallo studio")), trophyButton());
   return h("div", { class: "screen s-games" },
     bar,
     h("div", { class: "scroll" }, h("div", { class: "wrapc gwrap" },

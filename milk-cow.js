@@ -82,7 +82,7 @@
   function tailPts(t, x0, y0, s) {
     const pts = [], sw = Math.sin(t * .0021) * .35 + Math.sin(t * .0057) * .12;
     if (s.float) {                                   // nello spazio la coda galleggia ondulando all'indietro
-      for (let k = 0; k <= 10; k++) { const u = k / 10; pts.push([x0 - 2 - u * 13, y0 - u * 4 + Math.sin(u * 5 + t * .004) * 2.6 * u]); }
+      for (let k = 0; k <= 10; k++) { const u = k / 10; pts.push([x0 + 4 - u * 19, y0 + 1 - u * 5 + Math.sin(u * 5 + t * .004) * 2.6 * u]); }
       return pts;
     }
     for (let k = 0; k <= 10; k++) { const u = k / 10; pts.push([x0 - 2 - u * 3 + Math.sin(u * 2.4) * sw * 9 * (1 - s.lie * .6) - s.lie * u * 6, y0 + u * (14 - s.lie * 8)]); }
