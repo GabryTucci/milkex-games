@@ -640,11 +640,11 @@ function viewerScreen(p) {
   const fb = findBar("Cerca nel PDF", fRun, d => { if (!hits.length) return; hi = (hi + d + hits.length) % hits.length; fGo(); }, () => { hits = []; hi = -1; paintAll(); });
   const findBtn = h("button", { class: "round", "aria-label": "Cerca nel PDF", title: "Cerca nel PDF", onclick: () => { if (!doc) return toast("Il PDF non è ancora aperto"); fb.toggle(); } }, icon("search"));
   const scr = h("div", { class: "screen s-view" },
-    h("div", { class: "bar" }, h("button", { class: "round", "aria-label": "Indietro", onclick: () => history.back() }, sum ? backIcon() : icon("home")), title, findBtn, shareBtn, riep, dl),
+    h("div", { class: "bar" }, h("button", { class: "round", "aria-label": "Indietro", onclick: () => history.back() }, sum || p.jumpTo ? backIcon() : icon("home")), title, findBtn, shareBtn, riep, dl),
     fb.el, view, num,
     h("div", { class: "dock" },
       h("button", { class: sum ? "main" : "", onclick: () => scr.toc() }, icon("list"), "Indice"),
-      sum ? null : h("button", { onclick: () => go(() => quizScreen(p)) }, icon("chi"), "Test χ²"),
+      sum ? null : h("button", { class: "ico", "aria-label": "Test del χ²", title: "Test del χ²", onclick: () => go(() => quizScreen(p)) }, icon("chi")),
       sum ? null : h("button", { onclick: () => go(() => filesScreen(p)) }, icon("code"), "Modifica"),
       sum ? null : h("button", { class: "main", onclick: () => compile(p, scr) }, icon("recompile"), "Compila")));
   scr.reload = async (fresh = true) => {
@@ -661,7 +661,8 @@ function viewerScreen(p) {
       scr.data = r.data;
       doc = await pdfjsLib.getDocument({ data: new Uint8Array(r.data.slice(0)), isEvalSupported: false }).promise;
       ftexts = null;
-      layout();
+      await layout();
+      if (p.jumpTo) { const j = p.jumpTo; p.jumpTo = null; scr.jumpTo = j; jumpToSection(j); }
     } catch (e) {
       pages.replaceChildren(h("div", { class: "empty" }, icon("close"), h("div", {}, "Non riesco ad aprire il PDF: " + e.message)));
     }
@@ -789,6 +790,22 @@ function viewerScreen(p) {
     document.body.append(back, sh);
   }
   scr.toc = goToc;
+  // dai consigli del Test del χ²: va al paragrafo (segnalibri del PDF, poi indice stampato), altrimenti al capitolo
+  async function jumpToSection(j) {
+    const norm = s => String(s || "").toLowerCase().replace(/^[\d.\s]+/, "").replace(/[^a-z0-9à-ÿ]/g, "");
+    const want = [norm(j.title), norm(j.chapter)];
+    const flat = [];
+    const walk = (items, lvl) => (items || []).forEach(o => { flat.push({ ...o, lvl }); walk(o.items, lvl + 1); });
+    walk(await doc.getOutline().catch(() => null), 0);
+    if (!flat.length && tocPage == null) { tocPage = 0; for (let i = 1; i <= Math.min(doc.numPages, 20) && !tocPage; i++) { const ls = await pageLines(i); if (ls.some(l => /^(indice( generale)?|sommario|contents)$/i.test(l.s))) tocPage = i; } }
+    if (!flat.length && tocPage) (await printedToc(tocPage)).forEach(o => flat.push({ ...o, title: o.name }));
+    const find = (w, from) => w && flat.slice(from).findIndex(o => { const k = norm(o.title); return k && (k === w || (w.length > 12 && (k.startsWith(w) || w.startsWith(k)))); });
+    let ci = j.isChapter ? -1 : find(want[1], 0), at = -1;
+    if (!j.isChapter) { const k = find(want[0], Math.max(0, ci)); at = k >= 0 ? Math.max(0, ci) + k : find(want[0], 0); }
+    if (at < 0) at = ci >= 0 ? ci : find(want[0], 0);
+    if (at == null || at < 0) return toast("Non trovo il paragrafo nel PDF: usa l'Indice");
+    setTimeout(() => jump(flat[at].dest), 150);
+  }
   // numero di pagina mentre si scorre
   view.addEventListener("scroll", () => {
     if (!doc) return;
@@ -1170,7 +1187,21 @@ function quizScreen(p) {
   const scr = h("div", { class: "screen" },
     h("div", { class: "bar" }, h("button", { class: "round", "aria-label": "Indietro", onclick: () => history.back() }, backIcon()),
       h("h1", {}, "Test del χ²", h("small", {}, p.info?.name || p.name))), body);
-  const run = () => window.MX_QUIZ ? MX_QUIZ(body, { load, saveResult }) : body.replaceChildren(h("div", { class: "empty" }, "Aggiorna MILKeX Mobile per usare il Test."));
+  // sezione Domande: riscrive quiz/domande.json su GitHub (con lo sha del momento, riprovando se nel frattempo è cambiato)
+  async function saveQuestions(list) {
+    if (await isViewer(p)) throw new Error("hai solo il permesso di lettura su questo progetto");
+    for (let tries = 0; tries < 3; tries++) {
+      let sha;
+      try { sha = (await gh(`/repos/${p.full}/contents/quiz/domande.json?ref=${ref}`)).sha; } catch (e) { if (e.status !== 404) throw e; }
+      try {
+        await gh(`/repos/${p.full}/contents/quiz/domande.json`, { method: "PUT", body: { message: "MILKeX Mobile: domande del Test del χ²", content: b64utf8(JSON.stringify({ version: 1, questions: list }, null, 1)), sha, branch: p.branch } });
+        return { questions: list };
+      } catch (e) { if (e.status !== 409 && e.status !== 422) throw e; }
+    }
+    throw new Error("salvataggio non riuscito");
+  }
+  const openSection = x => go(() => viewerScreen({ ...p, jumpTo: x }));
+  const run = () => window.MX_QUIZ ? MX_QUIZ(body, { load, saveResult, saveQuestions, key: p.full + "#" + p.branch, openSection }) : body.replaceChildren(h("div", { class: "empty" }, "Aggiorna MILKeX Mobile per usare il Test."));
   setTimeout(run, 0);
   return scr;
 }

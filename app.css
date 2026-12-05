@@ -103,6 +103,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;-webki
 @keyframes dockIn{from{transform:translate(-50%,140%)}to{transform:translate(-50%,0)}}
 .dock button{display:flex;align-items:center;gap:.45rem;padding:.65rem 1rem;border-radius:1.6rem;font-weight:600;font-size:.92rem;transition:transform .15s,background .2s}
 .dock button:active{transform:scale(.94)}
+.dock button.ico{padding:.65rem .8rem}.dock button.ico svg{width:1.35rem;height:1.35rem}
 .dock button.main{background:var(--grad);color:#fff;box-shadow:0 6px 16px rgba(240,136,74,.35)}
 .dock button:not(.main){background:var(--glass)}
 
