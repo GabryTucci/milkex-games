@@ -82,6 +82,10 @@ html.mxflappy .gamebtn{display:none!important}
     light: { bg0: "#ffffff", bg1: "#e6e2f7", grid: "rgba(106,63,208,", dot: [106, 63, 208], wall: [122, 79, 208], edge: "#4b2a9e", plasma: [224, 98, 42], text: "rgba(31,24,48,.8)", orb: "rgba(106,63,208,", label: "rgba(31,24,48,.78)" } };
   const P = () => PAL[dark() ? "dark" : "light"];
 
+  // suoni (milk-game.js): altoparlante per gli effetti, nota per la musica; sul telefono l'altoparlante apre i due interruttori
+  const SFX = (n, v) => window.MX_SFX && window.MX_SFX(n, v);
+  const MUSIC = on => window.MX_MUSIC && window.MX_MUSIC("mimi-musica", on);
+  if (window.MX_SOUND_BTN) { const hb = box.querySelector(".mxhome"); hb.parentNode.classList.add("mxleft"); hb.after(window.MX_SOUND_BTN(), window.MX_SOUND_BTN("music"), window.MX_SOUND_POP()); }
   let G = null, raf = 0;
   const POSE = { p: 0, walk: 0, crouch: 0, lie: 0, graze: 0, chew: 0, closed: 0, moo: 0, air: -1, tilt: 0 };
   function newGame() {
@@ -98,6 +102,7 @@ html.mxflappy .gamebtn{display:none!important}
     if (!G.started) { G.started = true; over.innerHTML = ""; }
     // la spinta non è istantanea: la velocità raggiunge il valore voluto in pochi centesimi di secondo
     G.boost = -.38 * Math.sqrt(H / 700); G.flapT = performance.now();   // salto più contenuto
+    SFX("mimi-salto", .8); MUSIC(true);
   }
   function addWall(t) {
     const gh = gapH(), m = 80, top = m + Math.random() * Math.max(10, H - 2 * m - gh);
@@ -196,7 +201,7 @@ html.mxflappy .gamebtn{display:none!important}
         if (!w.done && w.x + w.w < cx - r) { w.done = true; G.score += w.tun ? 2 : 1; hud(); }
       }
       for (const a of G.aliens) if (Math.hypot(a.x - cx, a.y - cy) < r + 18) return die(t, "alieno");
-      for (const p of G.psi) if (Math.hypot(p.x - cx, p.y - cy) < r + 20) { p.got = true; G.tunnel = Math.max(G.tunnel, t) + 6500; G.boom.push({ x: p.x, y: p.y, t, c: "#b18cff", n: "effetto tunnel" }); }
+      for (const p of G.psi) if (Math.hypot(p.x - cx, p.y - cy) < r + 20) { p.got = true; SFX("mimi-tunnel"); G.tunnel = Math.max(G.tunnel, t) + 6500; G.boom.push({ x: p.x, y: p.y, t, c: "#b18cff", n: "effetto tunnel" }); }
       if (G.y > H - 6) return die(t, "terra");
       G.fogK += ((inWall ? 1 : 0) - G.fogK) * Math.min(1, dt / 90);
       // scia luminosa di Mimì
@@ -348,13 +353,7 @@ html.mxflappy .gamebtn{display:none!important}
       if (!G || !G.over) return;
       const host = document.createElement("div"); over.replaceChildren(host);
       window.MX_QUIZ(host, ok => {
-        if (ok === "restart") {   // si salva il record, lo si manda in classifica e si riparte subito
-          const best = rec(), b = Math.max(best, G.score);
-          if (G.score > best) { try { localStorage.setItem("milkex.flappy", G.score); } catch { } }
-          if (b > 0 && window.MX_SCORE_UI) window.MX_SCORE_UI(document.createElement("ol"), "mimi", b);
-          over.innerHTML = ""; return startScreen(true);
-        }
-        if (!ok) { over.innerHTML = ""; return finish(performance.now(), why, true); }
+        if (ok === "restart" || !ok) { over.innerHTML = ""; return finish(performance.now(), why, true); }   // schermata di fine (bocciato o record)
         over.innerHTML = "";
         const now = performance.now();
         // si riparte a metà altezza, con un attimo di tunnel per non sbattere subito
@@ -370,7 +369,7 @@ html.mxflappy .gamebtn{display:none!important}
     if (!again) G.boom.push({ x: G.x, y: G.y - 24 * CS, t, c: "#ff9a5c" });
     const best = rec(), isRec = G.score > best;
     if (isRec) { try { localStorage.setItem("milkex.flappy", G.score); } catch { } }
-    hud();
+    hud(); MUSIC(false); SFX(isRec ? "record" : "mimi-fine");
     const msg = { muro: "Mimì ha urtato una barriera di potenziale.", alieno: "Un concetto che fa paura ha catturato Mimì.", terra: "La funzione d'onda di Mimì è collassata." }[why];
     setTimeout(() => {
       if (!G || !G.over) return;
@@ -378,7 +377,7 @@ html.mxflappy .gamebtn{display:none!important}
         <div class="sub">${msg}</div><div class="big">${G.score}</div><p>record personale ${Math.max(best, G.score)}</p>
         <ol class="top" id="flTop"><li>classifica in arrivo…</li></ol>
         <button id="flAgain">Gioca ancora</button></div>`;
-      over.querySelector("#flAgain").onclick = e => { e.stopPropagation(); startScreen(true); };
+      over.querySelector("#flAgain").onclick = e => { e.stopPropagation(); SFX("clic"); startScreen(true); };
       leaderboard(Math.max(best, G.score));   // sempre il record: il Worker tiene solo il migliore
     }, 700);
   }
@@ -390,7 +389,7 @@ html.mxflappy .gamebtn{display:none!important}
       <div class="gq"><span>Grafica</span><button type="button" data-q="0" class="${LITE ? "" : "on"}">Qualità</button><button type="button" data-q="1" class="${LITE ? "on" : ""}">Fluida</button></div>
       <button id="flGo">Inizia</button></div>`;
     if (!quick) {
-      over.querySelector("#flGo").onclick = e => { e.stopPropagation(); over.innerHTML = ""; flap(); };
+      over.querySelector("#flGo").onclick = e => { e.stopPropagation(); over.innerHTML = ""; flap(); };   // flap: salto e musica
       over.querySelectorAll(".gq button").forEach(b => b.onclick = e => { e.stopPropagation(); setLite(b.dataset.q === "1"); over.querySelectorAll(".gq button").forEach(x => x.classList.toggle("on", x === b)); });
     }
   }
@@ -406,7 +405,7 @@ html.mxflappy .gamebtn{display:none!important}
   function close() {
     if (box.hidden) return;
     withVeil(() => {
-      cancelAnimationFrame(raf); box.hidden = true; box.classList.remove("mini");
+      cancelAnimationFrame(raf); box.hidden = true; box.classList.remove("mini"); MUSIC(false);
       document.documentElement.classList.remove("mxplaying", "mxmini", "mxflappy"); document.documentElement.style.overflow = "";
     });
   }

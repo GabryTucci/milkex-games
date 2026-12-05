@@ -1201,7 +1201,7 @@ function quizScreen(p) {
     throw new Error("salvataggio non riuscito");
   }
   const openSection = x => go(() => viewerScreen({ ...p, jumpTo: x }));
-  const run = () => window.MX_QUIZ ? MX_QUIZ(body, { load, saveResult, saveQuestions, key: p.full + "#" + p.branch, openSection }) : body.replaceChildren(h("div", { class: "empty" }, "Aggiorna MILKeX Mobile per usare il Test."));
+  const run = () => window.MX_CHI ? MX_CHI(body, { load, saveResult, saveQuestions, key: p.full + "#" + p.branch, openSection }) : body.replaceChildren(h("div", { class: "empty" }, "Aggiorna MILKeX Mobile per usare il Test."));
   setTimeout(run, 0);
   return scr;
 }

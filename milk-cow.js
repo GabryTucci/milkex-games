@@ -6,6 +6,7 @@
    Sta sopra a tutto, ma non intercetta i clic. Ogni posa è fatta di parametri che si interpolano piano,
    così i passaggi (sdraiata → in piedi → salto) sono continui. */
 (() => {
+  const SFX = (n, v) => window.MX_SFX && window.MX_SFX(n, v);   // suoni del laboratorio (milk-game.js)
   // MX_COW_LIB: caricata solo per disegnare Mimì altrove (es. Quantum Mimì nell'editor): niente mucca a spasso sulla pagina
   const LIB = !!window.MX_COW_LIB && !window.MX_COW_LIB_DONE;
   if (window.MX_COW && LIB) return;
@@ -452,7 +453,7 @@ ${open ? '<path d="M8 30l18-10h46l-18 10z" fill="#3a2c22"/><path d="M8 30L1 15h4
     boxEl.style.left = BOX.x + "px"; boxEl.style.top = BOX.y + "px";
   }
   function boxClose() {
-    BOX.state = "boxed"; BOX.measured = null; saveBox();
+    BOX.state = "boxed"; BOX.measured = null; saveBox(); SFX("lab-scatola");
     boxEl.innerHTML = boxSvg(false) + XR; paintTools();
     boxEl.classList.remove("shut"); void boxEl.offsetWidth; boxEl.classList.add("shut");
   }
@@ -610,7 +611,7 @@ html.ucanon,html.ucanon body{cursor:crosshair}
     const now = performance.now(); if (now - lastShot < 260) return; lastShot = now;
     aim(e.clientX, e.clientY);
     const lk = lock(), a = lk ? lk.a : AIM.a, m = muzzle(), vx = Math.cos(a), vy = Math.sin(a);
-    RAYS.push({ x: m.x, y: m.y, vx, vy, sp: 1.15, t0: now, kind: "gamma", homing: !!lk });
+    RAYS.push({ x: m.x, y: m.y, vx, vy, sp: 1.15, t0: now, kind: "gamma", homing: !!lk }); SFX("lab-cannone");
     FLASH.t0 = now; FLASH.x = m.x; FLASH.y = m.y;
     big.classList.remove("fire"); void big.offsetWidth; big.classList.add("fire");
   }, true);
@@ -708,8 +709,10 @@ html.ucanon,html.ucanon body{cursor:crosshair}
       if (sp > MAX) { AST.vx *= MAX / sp; AST.vy *= MAX / sp; }
       AST.x += AST.vx * dt; AST.y += AST.vy * dt; AST.a += AST.va * dt;
       // rimbalzo morbido sui bordi
-      if (AST.x < 40 && AST.vx < 0 || AST.x > W - 40 && AST.vx > 0) AST.vx *= -.8;
-      if (AST.y < 50 && AST.vy < 0 || AST.y > H - 20 && AST.vy > 0) AST.vy *= -.8;
+      const hitX = AST.x < 40 && AST.vx < 0 || AST.x > W - 40 && AST.vx > 0, hitY = AST.y < 50 && AST.vy < 0 || AST.y > H - 20 && AST.vy > 0;
+      if ((hitX || hitY) && Math.hypot(AST.vx, AST.vy) > .12) SFX("lab-rimbalzo", Math.min(1, Math.hypot(AST.vx, AST.vy) * 2));   // più piano se va lenta
+      if (hitX) AST.vx *= -.8;
+      if (hitY) AST.vy *= -.8;
     }
     AST.trail.push(AST.x, AST.y); if (AST.trail.length > 40) AST.trail.splice(0, 2);
     ctx.save(); ctx.fillStyle = "rgba(196,168,255,.35)";
@@ -730,6 +733,7 @@ html.ucanon,html.ucanon body{cursor:crosshair}
       removeEventListener("pointermove", move, true); removeEventListener("pointerup", up, true);
       const h = AST.drag.hist, a = h[0], b = h[h.length - 1], dtm = Math.max(16, b[2] - a[2]);
       AST.vx = (b[0] - a[0]) / dtm * .8; AST.vy = (b[1] - a[1]) / dtm * .8; AST.va = (Math.random() - .5) * .002;
+      if (Math.hypot(AST.vx, AST.vy) > .15) SFX("lab-lancio");
       AST.drag = null;
     };
     addEventListener("pointermove", move, true); addEventListener("pointerup", up, true);

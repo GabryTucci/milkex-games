@@ -11,7 +11,7 @@
   const dark = () => document.documentElement.dataset.theme === "dark";
   const css = document.createElement("style");
   css.textContent = `
-.gamebtn{position:fixed;right:22px;bottom:calc(22px + env(safe-area-inset-bottom,0px));z-index:8100;width:64px;height:58px;box-sizing:border-box;border-radius:18px;display:grid;place-items:center;cursor:pointer;
+.gamebtn{position:fixed;right:22px;bottom:calc(22px + env(safe-area-inset-bottom,0px));z-index:3500;width:64px;height:58px;box-sizing:border-box;border-radius:18px;display:grid;place-items:center;cursor:pointer;
   background:#1a1529;border:1px solid rgba(239,234,248,.12);box-shadow:0 6px 18px rgba(0,0,0,.4);transition:transform .15s}
 .gamebtn:hover{transform:translateY(-2px)}.gamebtn svg{width:42px;height:36px;display:block}
 .gamebtn.on{background:#f2914f}
@@ -193,47 +193,73 @@ html.mxplaying.mxmini{overflow:auto!important}
   const placeQ = () => { const d = document.querySelector(".cowdock"); if (d && d.offsetWidth) qbtn.style.setProperty("--qmr", (innerWidth - d.getBoundingClientRect().left + 10) + "px"); };
   setInterval(placeQ, 1500); addEventListener("resize", placeQ);
   // ---------- suoni dei giochi (file in static/sounds, fatti dall'autore; quelli non elencati qui restano muti) ----------
-  const SOUNDS = ["nightmare-sparo", "nightmare-colpito", "nightmare-raccolto", "nightmare-danno", "nightmare-fine", "nightmare-musica", "record"];
+  // tutti i file hanno lo stesso volume (normalizzati a −16 LUFS, la musica a −20): qui non si corregge niente a mano
+  const SOUNDS = ["nightmare-sparo", "nightmare-colpito", "nightmare-raccolto", "nightmare-danno", "nightmare-fine", "record",
+    "mimi-salto", "mimi-tunnel", "mimi-fine", "mimi-musica", "lab-lancio", "lab-rimbalzo", "lab-cannone", "lab-scatola", "giusto", "sbagliato", "clic"];
   const sndBase = (window.ROOT || "/") + "sounds/";
+  // due interruttori indipendenti: i suoni (effetti) e la musica
   const soundOn = () => { try { return localStorage.getItem("milkex.sound") !== "0"; } catch { return true; } };
   const musicOn = () => { try { return localStorage.getItem("milkex.music") !== "0"; } catch { return true; } };
-  const sndCache = {};
-  window.MX_SFX = (name, vol = .8) => {
-    if (!soundOn() || !SOUNDS.includes(name)) return;
-    try {
-      const base = sndCache[name] || (sndCache[name] = new Audio(sndBase + name + ".mp3"));
-      const a = base.paused || base.ended ? base : base.cloneNode();   // più colpi insieme: una copia per ognuno
-      a.volume = vol; a.currentTime = 0; a.play().catch(() => { });
-    } catch { }
+  const PHONE = () => matchMedia("(max-width:699px), (pointer:coarse) and (max-width:1024px)").matches;
+  // sul telefono si spara di continuo: suoni più corti e poche voci insieme, così non si accavallano
+  const LIMIT = { "nightmare-sparo": { phone: .12, voices: 2, gap: 70 }, "nightmare-colpito": { phone: .2, voices: 3, gap: 40 }, "lab-rimbalzo": { voices: 3, gap: 60 } };
+  let AC = null, master = null; const bufs = {}, live = {}, lastT = {};
+  const ac = () => { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); master = AC.createGain(); master.gain.value = .8; master.connect(AC.destination); } catch { AC = null; } } return AC; };
+  const loadSnd = name => bufs[name] || (bufs[name] = fetch(sndBase + name + ".mp3").then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => new Promise((ok, ko) => ac().decodeAudioData(b, ok, ko))).catch(() => null));
+  window.MX_SFX = (name, vol = 1) => {
+    if (!soundOn() || !SOUNDS.includes(name) || !ac()) return;
+    if (AC.state === "suspended") AC.resume().catch(() => { });
+    const L = LIMIT[name] || {}, now = performance.now();
+    if (L.gap && now - (lastT[name] || 0) < L.gap) return;
+    live[name] = (live[name] || []).filter(s => s.on);
+    if (L.voices && live[name].length >= L.voices) { const o = live[name].shift(); try { o.g.gain.setTargetAtTime(0, AC.currentTime, .015); o.src.stop(AC.currentTime + .06); } catch { } }
+    lastT[name] = now;
+    loadSnd(name).then(buf => {
+      if (!buf) return;
+      const src = AC.createBufferSource(), g = AC.createGain(), t = AC.currentTime, s = { src, g, on: true };
+      src.buffer = buf; g.gain.value = vol; src.connect(g); g.connect(master);
+      const max = PHONE() && L.phone ? Math.min(L.phone, buf.duration) : buf.duration;
+      src.onended = () => { s.on = false; };
+      live[name].push(s); src.start(t);
+      if (max < buf.duration) { g.gain.setValueAtTime(vol, t + max - .04); g.gain.linearRampToValueAtTime(0, t + max); src.stop(t + max + .01); }
+    });
   };
+  // si caricano subito, così il primo colpo non arriva in ritardo
+  window.MX_SFX_PRELOAD = (...names) => { if (soundOn() && ac()) names.forEach(loadSnd); };
   let music = null;
   window.MX_MUSIC = (name, on) => {   // musica di sottofondo a ripetizione
-    if (!on || !soundOn() || !musicOn() || !SOUNDS.includes(name)) { if (music) music.pause(); return; }
+    if (!on || !SOUNDS.includes(name)) { musicWanted = false; if (music) music.pause(); return; }
+    if (!musicOn()) { musicWanted = true; if (music && music.dataset.n === name) music.pause(); else { if (music) music.pause(); music = new Audio(sndBase + name + ".mp3"); music.dataset.n = name; music.loop = true; music.volume = .7; } return; }
     if (!music || music.dataset.n !== name) { if (music) music.pause(); music = new Audio(sndBase + name + ".mp3"); music.dataset.n = name; music.loop = true; music.volume = .7; }
     musicWanted = true;
     if (music.paused && !musicTry) { musicTry = true; music.play().then(() => { musicTry = false; }, () => { musicTry = false; musicBlocked = true; }); }
   };
   // il browser (soprattutto sul telefono) lascia partire la musica solo dentro un tocco o un tasto: se era stata bloccata, riparte al primo
   let musicWanted = false, musicTry = false, musicBlocked = false;
-  const unlock = () => { if (musicBlocked && music && music.paused && soundOn() && musicOn() && document.documentElement.classList.contains("mxplaying")) { musicBlocked = false; music.play().catch(() => { musicBlocked = true; }); } };
+  const unlock = () => { if (musicBlocked && music && music.paused && musicOn() && document.documentElement.classList.contains("mxplaying")) { musicBlocked = false; music.play().catch(() => { musicBlocked = true; }); } };
   for (const ev of ["pointerdown", "touchend", "keydown", "click"]) addEventListener(ev, unlock, true);
+  // riaccesa la musica col suo interruttore: riparte subito se un gioco la stava chiedendo
+  const unlockMusic = () => { if (music && musicWanted && music.paused && document.documentElement.classList.contains("mxplaying")) music.play().catch(() => { musicBlocked = true; }); };
   const SPK = on => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>${on ? '<path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>' : '<path d="M16 9.5l5 5M21 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>'}</svg>`;
   const NOTE = on => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17.5V6l10-2v11.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="6.5" cy="17.5" r="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="16.5" cy="15.5" r="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/>${on ? "" : '<path d="M3.5 3.5l17 17" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>'}</svg>`;
-  // due interruttori nella barra in alto dei giochi, accanto alla casetta: tutti i suoni / solo la musica
-  const paintSnd = () => document.querySelectorAll(".mxsnd").forEach(b => {
-    const m = b.dataset.k === "music", on = m ? musicOn() && soundOn() : soundOn();
-    b.innerHTML = m ? NOTE(on) : SPK(on); b.classList.toggle("off", !on);
-    b.title = m ? (on ? "Togli la musica" : "Attiva la musica") : (on ? "Togli tutti i suoni" : "Attiva i suoni"); b.setAttribute("aria-label", b.title);
-  }) || document.querySelectorAll(".mxsndpop").forEach(p => {
-    const sb = p.querySelector('[data-k="sound"]'), mb = p.querySelector('[data-k="music"]');
-    sb.classList.toggle("on", soundOn()); mb.classList.toggle("on", musicOn() && soundOn()); mb.disabled = !soundOn();
-  });
+  // interruttori nella barra in alto dei giochi, accanto alla casetta: l'altoparlante per i suoni, la nota per la musica (indipendenti).
+  // Sul telefono, dove c'è anche la musica, l'altoparlante apre un riquadro con i due interruttori; senza musica (Nightmare) accende e spegne e basta.
+  const flip = key => { try { localStorage.setItem(key, localStorage.getItem(key) === "0" ? "1" : "0"); } catch { } if (music && !musicOn()) music.pause(); if (musicOn()) unlockMusic(); paintSnd(); };
+  const paintSnd = () => {
+    document.querySelectorAll(".mxsnd").forEach(b => {
+      const m = b.dataset.k === "music", on = m ? musicOn() : soundOn();
+      b.innerHTML = m ? NOTE(on) : SPK(on); b.classList.toggle("off", !on);
+      b.title = m ? (on ? "Togli la musica" : "Attiva la musica") : (on ? "Togli i suoni" : "Attiva i suoni"); b.setAttribute("aria-label", b.title);
+    });
+    document.querySelectorAll(".mxsndpop").forEach(p => {
+      p.querySelector('[data-k="sound"]').classList.toggle("on", soundOn()); p.querySelector('[data-k="music"]').classList.toggle("on", musicOn());
+    });
+  };
   window.MX_SOUND_POP = () => {   // telefono: riquadro con Suoni e Musica, aperto dall'altoparlante
     const pop = document.createElement("div"); pop.className = "mxsndpop";
     pop.innerHTML = '<button type="button" data-k="sound">Suoni<i></i></button><button type="button" data-k="music">Musica<i></i></button>';
     pop.querySelectorAll("button").forEach(x => {
-      x.onclick = e => { e.stopPropagation(); const key = x.dataset.k === "music" ? "milkex.music" : "milkex.sound", on = x.dataset.k === "music" ? musicOn() : soundOn();
-        try { localStorage.setItem(key, on ? "0" : "1"); } catch { } if (music && (!soundOn() || !musicOn())) music.pause(); paintSnd(); };
+      x.onclick = e => { e.stopPropagation(); flip(x.dataset.k === "music" ? "milkex.music" : "milkex.sound"); };
       x.addEventListener("pointerdown", e => e.stopPropagation());
     });
     pop.addEventListener("pointerdown", e => e.stopPropagation());
@@ -241,15 +267,11 @@ html.mxplaying.mxmini{overflow:auto!important}
     return pop;
   };
   window.MX_SOUND_BTN = kind => {
-    const b = document.createElement("button"); b.type = "button"; b.className = "mxhome mxsnd"; b.dataset.k = kind || "all";
+    const b = document.createElement("button"); b.type = "button"; b.className = "mxhome mxsnd"; b.dataset.k = kind || "sound";
     b.onclick = e => {
       e.stopPropagation();
-      if (b.dataset.k === "all" && matchMedia("(max-width:699px)").matches) { const pop = b.parentNode.querySelector(".mxsndpop"); if (pop) { pop.classList.toggle("on"); paintSnd(); return; } }
-      const key = b.dataset.k === "music" ? "milkex.music" : "milkex.sound", m = b.dataset.k === "music";
-      const on = m ? musicOn() && soundOn() : soundOn();
-      try { localStorage.setItem(key, on ? "0" : "1"); if (m && !on) localStorage.setItem("milkex.sound", "1"); } catch { }
-      if (music && (!soundOn() || !musicOn())) music.pause();
-      paintSnd();
+      if (b.dataset.k !== "music" && PHONE()) { const pop = b.parentNode.querySelector(".mxsndpop"); if (pop) { pop.classList.toggle("on"); paintSnd(); return; } }
+      flip(b.dataset.k === "music" ? "milkex.music" : "milkex.sound");
     };
     b.addEventListener("pointerdown", e => e.stopPropagation());
     setTimeout(paintSnd); return b;
@@ -258,7 +280,7 @@ html.mxplaying.mxmini{overflow:auto!important}
   box.innerHTML = '<canvas></canvas><div class="mxhud"><span><button type="button" class="mxhome" aria-label="Torna alla home" title="Torna alla home (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11.2L12 4l8.5 7.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 10v9a1 1 0 0 0 1 1h3.5v-5.5h3V20H17a1 1 0 0 0 1-1v-9" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg><span>Home</span></button></span><span class="hc"><span id="gL" class="lives"></span><span class="sc">Punti <b id="gS">0</b></span></span><span>Record <b id="gR">0</b></span></div><div class="mxover" id="gO"></div>';
   document.body.append(box);
   const cv = box.querySelector("canvas"), ctx = cv.getContext("2d"), over = box.querySelector("#gO");
-  box.querySelector(".mxhome").parentNode.classList.add("mxleft"); box.querySelector(".mxhome").after(window.MX_SOUND_BTN(), window.MX_SOUND_BTN("music"), window.MX_SOUND_POP());
+  box.querySelector(".mxhome").parentNode.classList.add("mxleft"); box.querySelector(".mxhome").after(window.MX_SOUND_BTN());   // Nightmare: niente musica, solo suoni sì/no
   box.querySelector(".mxhome").addEventListener("click", e => { e.stopPropagation(); if (!box.hidden) btn.click(); });
   box.querySelector(".mxhome").addEventListener("pointerdown", e => e.stopPropagation());
   window.MX_HOME_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11.2L12 4l8.5 7.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 10v9a1 1 0 0 0 1 1h3.5v-5.5h3V20H17a1 1 0 0 0 1-1v-9" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>`;
@@ -446,7 +468,6 @@ html.mxplaying.mxmini{overflow:auto!important}
     if (G.ptr == null && !G.over) { ctx.fillStyle = "rgba(239,234,248,.45)"; ctx.font = "italic 13px 'Latin Modern',serif"; ctx.textAlign = "center"; ctx.fillText("trascina il dito qui sotto", W * .42, H - LIFT * .12); }
   }
   function frame(t) {
-    window.MX_MUSIC("nightmare-musica", !box.hidden && !G.over);
     if (box.hidden) return;
     requestAnimationFrame(frame);
     const dt = Math.min(40, t - (G.last || t)); G.last = t;
@@ -613,7 +634,7 @@ html.mxplaying.mxmini{overflow:auto!important}
     const fin = done; done = v => { if (back) back.classList.remove("mxdim"); fin(v); };
     el.querySelectorAll("button").forEach(b => b.addEventListener("pointerdown", stop));
     el.querySelector('[data-c="restart"]').onclick = e => { stop(e); done("restart"); };
-    el.querySelector('[data-c="quiz"]').onclick = e => { stop(e); ask(); };
+    el.querySelector('[data-c="quiz"]').onclick = e => { stop(e); window.MX_SFX("clic"); ask(); };
     function ask() {
       const [q, ok, why] = nextQuiz();
       el.innerHTML = `<div class="k">Seconda possibilità</div><h3>Vero o falso?</h3><p class="q">${q}</p>
@@ -637,6 +658,7 @@ html.mxplaying.mxmini{overflow:auto!important}
         if (!right) el.querySelector(`[data-a="${ok ? 1 : 0}"]`).classList.add("yes");
         const r = el.querySelector(".r"); r.hidden = false;
         r.innerHTML = (right ? "<b>Giusto!</b> Si riparte da dove eri. " : b ? "<b>Sbagliato.</b> " : "<b>Tempo scaduto.</b> ") + why;
+        window.MX_SFX(right ? "giusto" : "sbagliato");
         setTimeout(() => done(right), right ? 1600 : 2600);
       }
       el.querySelectorAll("[data-a]").forEach(b => { b.addEventListener("pointerdown", stop); b.onclick = e => { stop(e); answer(b); }; });
@@ -710,7 +732,7 @@ html.mxplaying.mxmini{overflow:auto!important}
     setTimeout(() => {
       const host = document.createElement("div"); host.className = "mxintro nm"; over.replaceChildren(host);
       window.MX_QUIZ(host, ok => {
-        if (ok === "restart") { gameOver(); return newGame(); }   // record e classifica come sempre, poi nuova partita
+        if (ok === "restart") return gameOver();   // niente domanda: schermata di fine (bocciato o record) come sempre
         if (!ok) return gameOver();
         over.innerHTML = ""; G.over = false; G.lives = 1; G.bombs = []; G.last = 0;
         if (why === "alieni") for (const a of G.aliens) a.y -= 170;
@@ -734,7 +756,7 @@ html.mxplaying.mxmini{overflow:auto!important}
       <div class="sub">${isRec ? "l'esame forse si passa" : "ci rivediamo al prossimo appello (con l'orale obbligatorio)"}</div>
       <p><b style="font-family:'Latin Modern',serif;font-size:30px;color:#f2914f;font-weight:400">${G.score}</b> punti · ondata ${G.wave}<br>record personale ${Math.max(best, G.score)}</p>
       <ol id="gTop"><li>classifica in arrivo…</li></ol><button id="gAgain">Gioca ancora</button><small>${mini ? "Premi la casetta in alto a sinistra per chiudere il gioco" : "Premi la casetta in alto a sinistra per tornare alla home"}</small></div>`;
-    over.querySelector("#gAgain").onclick = () => { newGame(); window.MX_MUSIC("nightmare-musica", true); };
+    over.querySelector("#gAgain").onclick = () => { newGame(); };
     window.MX_SCORE_UI(over.querySelector("#gTop"), "nightmare", Math.max(best, G.score));   // sempre il record: anche quelli fatti prima della classifica unica
   }
   const DRIP = `<svg class="drip" viewBox="0 0 300 26" preserveAspectRatio="none"><path d="M0 0H300V4C292 4 290 6 288 12C286 18 282 18 281 12C280 6 276 5 262 5C250 5 247 7 246 16C245 24 239 24 238 16C237 8 232 5 214 5C196 5 194 6 193 9C192 12 188 12 187 9C186 6 180 5 156 5C140 5 137 8 136 20C135 26 129 26 128 20C127 9 122 5 104 5C86 5 83 7 82 11C81 14 77 14 76 11C75 7 70 5 56 5C44 5 41 8 40 14C39 20 33 20 32 14C31 7 26 4 0 4Z" fill="#9e1328"/><path d="M0 0H300V2H0Z" fill="#c8243c"/></svg>`;
@@ -749,7 +771,7 @@ html.mxplaying.mxmini{overflow:auto!important}
       <p>La notte prima dell'esame i concetti che fanno paura prendono vita e attaccano Mumù, la mucca astronauta, nella sua navicella.<br>Più vai avanti, più sono veloci, e dalla terza ondata lanciano gaussiane.<br>
       ← → per muoverti, Spazio per sparare.<br>Con mouse o dito la mucca ti segue e spara da sola.</p><button id="gGo">Inizia</button></div>`;
     over.querySelector(".mxintro p").insertAdjacentHTML("afterend", `<div class="legend"><div class="lt">Aiuti per l'esame (cadono dagli alieni colpiti)</div>${HELPS.map(h => `<div class="li">${helpSvg(h, 22)}<b style="color:${h.col}">${h.name}</b><span>${h.desc}</span></div>`).join("")}</div>`);
-    over.querySelector("#gGo").onclick = () => { clearInterval(clockT); newGame(); window.MX_MUSIC("nightmare-musica", true); };
+    over.querySelector("#gGo").onclick = () => { clearInterval(clockT); newGame(); };
     const tick = () => { const c = over.querySelector("#gClock"); if (!c) return clearInterval(clockT); const d = new Date(); c.textContent = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
     clearInterval(clockT); clockT = setInterval(tick, 1000); tick();
   }
