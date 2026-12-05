@@ -1282,7 +1282,7 @@ html.mxsid .gamebtn{display:none!important}
 @keyframes sdBob{50%{transform:translateY(-6px)}}
 .sid .sd-cow:focus-visible{outline:2px solid var(--acc);outline-offset:6px;border-radius:20px}
 .sid .sd-cow{aspect-ratio:96/66}
-.sid .sd-cowcv{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visible}
+.sid .sd-cowcv{position:absolute;inset:-140px;width:calc(100% + 280px);height:calc(100% + 280px);display:block;pointer-events:none}   /* margine attorno alla mucca: il bagliore della fiaccola e del fuoco non viene tagliato */
 .sid .sd-cowcv{filter:drop-shadow(0 10px 12px rgba(30,15,50,.25))}
 .sid .sd-cow.hit{animation:sdSquash .22s cubic-bezier(.3,1.6,.5,1)}
 @keyframes sdSquash{40%{scale:1.06 .93}}
@@ -1538,28 +1538,12 @@ html.mxsid .gamebtn{display:none!important}
 .sid .sd-btn.sd-danger{background:var(--ko,#d9534f)}
 .sid .sd-in{width:100%;box-sizing:border-box;margin:2px 0 4px;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--paper2,transparent);color:var(--ink);font:500 15px "Geist Mono",ui-monospace,monospace;letter-spacing:.06em}
 .sid .sd-in:focus{outline:2px solid var(--ko,#d9534f);outline-offset:1px}
-/* risposta al tocco dei pulsanti */
-.sid .sd-press{position:fixed;z-index:9;pointer-events:none;overflow:hidden;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--acc) 80%,transparent);animation:sdPrB .6s ease-out forwards}
-.sid .sd-press::after{content:"";position:absolute;left:var(--x);top:var(--y);width:calc(var(--r) * 2);height:calc(var(--r) * 2);margin:calc(var(--r) * -1) 0 0 calc(var(--r) * -1);border-radius:50%;background:color-mix(in srgb,var(--acc) 30%,transparent);transform:scale(0);animation:sdPrW .55s cubic-bezier(.2,.8,.2,1) forwards}
-.sid .sd-press.no{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--mut) 60%,transparent)}
-.sid .sd-press.no::after{background:color-mix(in srgb,var(--mut) 22%,transparent)}
-@keyframes sdPrW{to{transform:scale(1);opacity:0}}
-@keyframes sdPrB{0%,40%{opacity:1}100%{opacity:0}}
-.sid .sd-nope{animation:sdNo .35s ease}
-@keyframes sdNo{20%{transform:translateX(-5px)}45%{transform:translateX(4px)}70%{transform:translateX(-2px)}100%{transform:none}}
-.sid.fx0 .sd-press::after{animation:none;transform:scale(1);opacity:.5}
-.sid.fx0 .sd-press{animation:sdPrB .3s steps(1) forwards}
-/* classifica */
-.sid .sd-lb{margin-top:14px;padding:14px;border-radius:18px;border:1px solid var(--line)}
-.sid .sd-lb .k{font:500 11px "Geist Mono",ui-monospace,monospace;color:var(--vio);margin-bottom:8px}
-.sid .sd-lb ol{margin:0;padding-left:26px;font:500 12.5px "Geist Mono",ui-monospace,monospace;color:var(--ink)}
-.sid .sd-lb li{padding:5px 0;border-bottom:1px solid var(--line)}.sid .sd-lb li:last-child{border:0}
-.sid .sd-lb li.me{color:var(--acc)}
-.sid .sd-lb .mxu{color:var(--vio);font-style:normal}
-.sid .sd-lb small{color:var(--mut);font-size:12px}
-.sid .sd-lb .mxname label{display:block;font-size:13px;margin-bottom:6px}.sid .sd-lb .mxname div{display:flex;gap:8px}
-.sid .sd-lb .mxname input{flex:1;min-width:0;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:none;color:var(--ink);font:inherit}
-.sid .sd-lb .mxname button{padding:8px 14px;border-radius:10px;border:0;background:var(--acc);color:#fff;font:inherit;cursor:pointer}`;
+/* risposta al tocco dei pulsanti: un piccolo rimbalzo del pulsante stesso */
+.sid .sd-tapd{animation:sdTap .32s cubic-bezier(.3,.7,.4,1.4)!important}
+@keyframes sdTap{0%{transform:scale(1)}35%{transform:scale(.94)}100%{transform:scale(1)}}
+.sid .sd-nope{animation:sdNo .35s ease!important}
+@keyframes sdNo{20%{transform:translateX(-4px)}45%{transform:translateX(3px)}70%{transform:translateX(-2px)}100%{transform:none}}
+.sid.fx0 .sd-tapd,.sid.fx0 .sd-nope{animation:none!important}`;
   document.head.append(css);
 
   // ---------------------------------------------------------------- interfaccia
@@ -1650,8 +1634,8 @@ html.mxsid .gamebtn{display:none!important}
     POSE.graze = ease(POSE.graze, moving ? 0 : AI.st === "graze" ? 1 : using ? .4 : 0, dt, 450);
     POSE.chew = !moving && AI.st === "graze" ? 1 : 0;
     AI.use = ease(AI.use, using ? 1 : 0, dt, 400);
-    const c = cowCv.getContext("2d"), k = w / 96;
-    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, w, h); c.setTransform(k, 0, 0, k, 48 * k, 60 * k);
+    const E = 140 * r.width / (cowCv.offsetWidth || r.width) * dpr, c = cowCv.getContext("2d"), k = (w - 2 * E) / 96;
+    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, w, h); c.setTransform(k, 0, 0, k, E + 48 * k, E + 60 * k);
     moo = Math.max(0, moo - .06); POSE.moo = Math.sin(Math.min(1, moo) * Math.PI);
     c.save(); c.translate(AI.x, 0); if (AI.dir < 0) c.scale(-1, 1);
     window.MX_COW.draw(c, t, POSE, false, FITS_COW[S.era]);
@@ -1750,18 +1734,19 @@ html.mxsid .gamebtn{display:none!important}
   // pointerdown invece di click: conta subito al tocco (senza aspettare che il dito si alzi) e ogni dito conta a sé, così si può tamburellare veloce
   $("#sdStage").addEventListener("pointerdown", e => { if (e.button > 0 || e.target.closest(".sd-count,.sd-time")) return; e.preventDefault(); tap(e); });
   $("#sdStage").addEventListener("click", e => { if (e.detail === 0 && !e.target.closest(".sd-count,.sd-time")) tap(e); });   // tastiera (Invio sulla mucca)
-  // ogni pulsante del gioco risponde al tocco: un'onda dal punto premuto; grigia e con un piccolo "no" se il pulsante è spento (es. intuizioni insufficienti)
+  // ogni pulsante del gioco risponde al tocco con un piccolo rimbalzo; se è spento (es. intuizioni insufficienti) fa un breve "no"
   box.addEventListener("pointerdown", e => {
     if (e.button > 0) return;
     let b = e.target.closest("button,[role=button]");
     if (!b) b = document.elementsFromPoint(e.clientX, e.clientY).find(x => x.matches?.("button:disabled") && box.contains(x));
-    if (!b || !box.contains(b) || b.classList.contains("sd-eureka")) return;
-    const r = b.getBoundingClientRect(), no = b.disabled || b.classList.contains("next");
-    const w = document.createElement("i"); w.className = "sd-press" + (no ? " no" : "");
-    const R = Math.hypot(Math.max(e.clientX - r.left, r.right - e.clientX), Math.max(e.clientY - r.top, r.bottom - e.clientY));
-    w.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;border-radius:${getComputedStyle(b).borderRadius};--x:${e.clientX - r.left}px;--y:${e.clientY - r.top}px;--r:${R}px`;
-    box.append(w); setTimeout(() => w.remove(), 650);
-    if (no) { b.classList.remove("sd-nope"); void b.offsetWidth; b.classList.add("sd-nope"); setTimeout(() => b.classList.remove("sd-nope"), 400); }
+    if (!b || !box.contains(b) || b.closest(".sd-eureka,.sd-cow")) return;   // la mucca ha già il suo bagliore
+    // un piccolo rimbalzo del pulsante stesso (niente riquadri); se è spento, un breve "no" col capo
+    const no = b.disabled || b.classList.contains("next"), cl = no ? "sd-nope" : "sd-tapd";
+    const anim = el => { el.classList.remove("sd-nope", "sd-tapd"); void el.offsetWidth; el.classList.add(cl); setTimeout(() => el.classList.remove(cl), 420); };
+    anim(b);
+    // dopo un acquisto l'elenco si ridisegna: il rimbalzo continua sul pulsante nuovo nello stesso punto
+    const r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+    box.addEventListener("click", () => setTimeout(() => { if (b.isConnected) return; const nb = document.elementFromPoint(x, y)?.closest("button"); if (nb && box.contains(nb)) anim(nb); }, 0), { once: true });
   }, true);
 
   function tap(e) {
