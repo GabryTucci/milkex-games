@@ -67,6 +67,7 @@
     ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(kx, ky); ctx.stroke();
     ctx.lineWidth = w * .8; ctx.beginPath(); ctx.moveTo(kx, ky); ctx.lineTo(fx, fy); ctx.stroke();
     ctx.fillStyle = hoof; ctx.beginPath(); ctx.roundRect(fx - 2.6, fy - 2.2, 5.2, 3.2, 1); ctx.fill();
+    return [x, y, kx, ky, fx, fy, w];
   }
   // ossa (per la mucca scheletro)
   const BONE = "#f1eadb", BONE_D = "#cfc5b2", OUT = "#3a3346";
@@ -91,6 +92,7 @@
     return pts;
   }
 
+  let FIT = null;
   function drawCow(t, s, dead) {
     const bob = s.air ? 0 : Math.abs(Math.sin(s.p)) * .9 * (s.walk || 0);
     const by = -24 + s.lie * 11 + s.crouch * 3 - bob;            // centro del corpo
@@ -98,8 +100,9 @@
     const legTop = by + 7;
     // zampe lontane
     let [a1, a2] = legAng(s.p, Math.PI, s, false); ctx.globalAlpha *= .85;
-    leg(-12, legTop, a1, a2, 7.5, 4.2, MILK_S, "#5b4d47", dead);
-    [a1, a2] = legAng(s.p, 0, s, true); leg(12, legTop, a1, a2, 7.5, 4, MILK_S, "#5b4d47", dead); ctx.globalAlpha /= .85;
+    const far = [leg(-12, legTop, a1, a2, 7.5, 4.2, MILK_S, "#5b4d47", dead)];
+    [a1, a2] = legAng(s.p, 0, s, true); far.push(leg(12, legTop, a1, a2, 7.5, 4, MILK_S, "#5b4d47", dead)); ctx.globalAlpha /= .85;
+    if (FIT && FIT.legs && !dead) { ctx.save(); FIT.legs(ctx, t, far, true); ctx.restore(); }   // vestiti sulle zampe lontane (in ombra)
     // coda con il ciuffo
     const tp = tailPts(t, -19, by - 5, s);
     if (dead) tp.forEach(([x, y], k) => vert(x, y, 1.5 - k * .08, k));
@@ -126,26 +129,34 @@
       ctx.fillStyle = g; ctx.fill(body);
       ctx.save(); ctx.clip(body);
       for (const [x, y, rx, ry, r, c] of SPOTS_BODY) { ctx.fillStyle = c; ctx.globalAlpha *= .92; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, r, 0, 6.283); ctx.fill(); ctx.globalAlpha /= .92; }
+      if (FIT && FIT.body) { ctx.save(); FIT.body(ctx, t); ctx.restore(); }   // vestiti: tagliati sul corpo, poi presi dall'ombra
       const sh = ctx.createLinearGradient(0, -11, 0, 11); sh.addColorStop(0, "rgba(255,255,255,.35)"); sh.addColorStop(.5, "rgba(255,255,255,0)"); sh.addColorStop(1, "rgba(60,40,70,.18)");
       ctx.fillStyle = sh; ctx.fill(body);
       ctx.restore();
       ctx.strokeStyle = "rgba(42,34,54,.35)"; ctx.lineWidth = .9; ctx.stroke(body);
+      if (FIT && FIT.over) { ctx.save(); FIT.over(ctx, t); ctx.restore(); }
       if (s.lie < .5) { ctx.fillStyle = PINK; ctx.beginPath(); ctx.ellipse(-5, 9.5, 3.4, 2 * (1 - s.lie * 2), 0, 0, Math.PI); ctx.fill(); }   // mammella
     }
     ctx.restore();
     // zampe vicine
-    [a1, a2] = legAng(s.p, 0, s, false); leg(-14, legTop, a1, a2, 7.5, 4.6, MILK, "#4a3d38", dead);
-    [a1, a2] = legAng(s.p, Math.PI, s, true); leg(10, legTop, a1, a2, 7.5, 4.4, MILK, "#4a3d38", dead);
+    [a1, a2] = legAng(s.p, 0, s, false); const near = [leg(-14, legTop, a1, a2, 7.5, 4.6, MILK, "#4a3d38", dead)];
+    [a1, a2] = legAng(s.p, Math.PI, s, true); near.push(leg(10, legTop, a1, a2, 7.5, 4.4, MILK, "#4a3d38", dead));
+    if (FIT && FIT.legs && !dead) { ctx.save(); FIT.legs(ctx, t, near, false); ctx.restore(); }
     // collo e testa: si abbassa per brucare, si alza per muggire
     const hx = 22 - s.graze * 1.5, hy = by - 6 + s.graze * 10 - s.moo * 3, hr = -.15 + s.graze * 1.05 - s.moo * .45;
     if (dead) { for (let k = 0; k <= 4; k++) { const u = k / 4; vert(lerp(14, hx - 4, u), lerp(by - 6, hy, u), 1.7, k); } }
     else {
+      if (FIT && FIT.neckBack) { ctx.save(); FIT.neckBack(ctx, t, 12, by - 3, hx - 4, hy); ctx.restore(); }   // la parte dietro al collo
       ctx.strokeStyle = MILK; ctx.lineWidth = 9; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(12, by - 3); ctx.lineTo(hx - 4, hy); ctx.stroke();
       ctx.strokeStyle = "rgba(42,34,54,.25)"; ctx.lineWidth = .8; ctx.beginPath(); ctx.moveTo(13, by - 8); ctx.lineTo(hx - 5, hy - 4.5); ctx.stroke();
     }
+    if (FIT && FIT.neck && !dead) { ctx.save(); FIT.neck(ctx, t, 12, by - 3, hx - 4, hy); ctx.restore(); }
     ctx.save(); ctx.translate(hx, hy); ctx.rotate(hr);
+    if (FIT && FIT.headBack && !dead && !s.float) { ctx.save(); FIT.headBack(ctx, t); ctx.restore(); }   // la parte dietro alla testa
     (dead ? skull : head)(t, s);
+    if (FIT && FIT.head && !dead && !s.float) { ctx.save(); FIT.head(ctx, t); ctx.restore(); }
     ctx.restore();
+    if (FIT && FIT.prop && !dead) { ctx.save(); if (s.float) { ctx.translate(36, 0); ctx.scale(.8, .8); ctx.translate(-31, 0); } FIT.prop(ctx, t, by); ctx.restore(); }   // col casco: più in là e più piccolo
     ctx.restore();
   }
   function head(t, s) {
@@ -247,8 +258,11 @@
 
   // disegno di Mimì e della nuvola quantistica su un'altra tela (usato da Quantum Mimì)
   window.MX_COW = {
-    draw(c, t, s, dead) { const k = ctx; ctx = c; try { drawCow(t, s, dead); } finally { ctx = k; } },
+    // fit (facoltativo): vestiti disegnati nelle coordinate della mucca: body (tagliato sul corpo), over, neck, head, prop
+    draw(c, t, s, dead, fit) { const k = ctx; ctx = c; FIT = fit || null; try { drawCow(t, s, dead); } finally { ctx = k; FIT = null; } },
     fog(c, t, x, y, k, dir, hot) { const kk = ctx; ctx = c; try { drawFog(t, x, y, k, dir, hot); } finally { ctx = kk; } },
+    // Mumù astronauta (usato da Sidereus): la stessa del tema scuro, con il casco
+    astro(c, t, x, y, ang, fit) { const kk = ctx; ctx = c; FIT = fit || null; try { drawAstro(t, x, y, ang); } finally { ctx = kk; FIT = null; } },
   };
   if (LIB) return;
   // ---------- comportamento ----------

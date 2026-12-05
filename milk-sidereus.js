@@ -1,0 +1,1579 @@
+/* MILKeX — Sidereus: gioco incrementale sulla storia della scienza, dalla preistoria a oggi.
+   Si accumulano Idee (clic sulla mucca e produttori automatici) e si spendono in Scoperte.
+   Ogni scoperta si ottiene solo rispondendo alla sua domanda (parte obbligatoria);
+   ogni tanto arriva un lampo di Eureka: una domanda facoltativa che, se giusta, moltiplica la produzione per un minuto.
+   Il salvataggio è nel browser (localStorage) e il gioco va avanti anche a finestra chiusa (fino a 48 ore).
+   Fase 1 (prototipo): Preistoria e Antichità. Le ere successive si aggiungono in DATA senza toccare il motore. */
+(() => {
+  if (window.MX_SIDEREUS_OPEN) return;
+
+  // ---------------------------------------------------------------- dati
+  // effetti: {click: ×k} clic · {prod: id, x: k} un produttore · {all: k} tutta la produzione · {clickPct: p} il clic vale anche p×(idee/s)
+  const ERAS = [
+    { id: "prei", name: "Preistoria", when: "fino al 3000 a.C." },
+    { id: "anti", name: "Antichità", when: "3000 a.C. – 500 d.C." },
+    { id: "medi", name: "Medioevo", when: "500 – 1450" },
+    { id: "rivo", name: "Rivoluzione scientifica", when: "1450 – 1800" },
+    { id: "otto", name: "Ottocento", when: "1800 – 1900" },
+    { id: "nove", name: "Novecento", when: "1900 – 1990" },
+    { id: "oggi", name: "Oggi", when: "dal 1990" },
+  ];
+  const PRODUCERS = [
+    { id: "racc", era: 0, name: "Raccoglitrice", desc: "osserva piante e animali", base: 15, rate: .1 },
+    { id: "osse", era: 0, name: "Osservatore del cielo", desc: "segue Luna, Sole e stelle", base: 110, rate: 1 },
+    { id: "arti", era: 0, name: "Artigiano", desc: "scheggia, intreccia, cuoce l'argilla", base: 1200, rate: 8 },
+    { id: "scri", era: 1, name: "Scriba", desc: "conta, misura e annota su tavolette", base: 13e3, rate: 47 },
+    { id: "filo", era: 1, name: "Filosofo naturale", desc: "si chiede di che cosa è fatto il mondo", base: 14e4, rate: 260 },
+    { id: "bibl", era: 1, name: "Biblioteca di Alessandria", desc: "raccoglie tutto il sapere del Mediterraneo", base: 2e6, rate: 1400 },
+    { id: "copi", era: 2, name: "Monaco copista", desc: "salva i libri antichi copiandoli a mano" },
+    { id: "alch", era: 2, name: "Alchimista", desc: "distilla, scalda e pesa: la chimica prima della chimica" },
+    { id: "univ", era: 2, name: "Università", desc: "Bologna, Parigi, Oxford: maestri e studenti" },
+    { id: "acca", era: 3, name: "Accademia scientifica", desc: "dei Lincei, del Cimento, la Royal Society" },
+    { id: "osso", era: 3, name: "Osservatorio", desc: "cannocchiali puntati sul cielo ogni notte" },
+    { id: "labo", era: 3, name: "Gabinetto di fisica", desc: "pompe a vuoto, pendoli e bilance di precisione" },
+    { id: "soci", era: 4, name: "Società scientifica", desc: "riviste, congressi e dibattiti" },
+    { id: "poli", era: 4, name: "Politecnico", desc: "forma ingegneri e chimici" },
+    { id: "indu", era: 4, name: "Laboratorio industriale", desc: "elettricità, coloranti, motori" },
+    { id: "isti", era: 5, name: "Istituto di ricerca", desc: "fisici e biologi lavorano in squadra" },
+    { id: "acce", era: 5, name: "Acceleratore di particelle", desc: "rompe la materia per guardarci dentro" },
+    { id: "calc", era: 5, name: "Calcolatore elettronico", desc: "milioni di operazioni al secondo" },
+    { id: "rete", era: 6, name: "Rete di ricerca globale", desc: "migliaia di scienziati collegati" },
+    { id: "tele", era: 6, name: "Telescopio spaziale", desc: "osserva sopra l'atmosfera" },
+    { id: "ia", era: 6, name: "Intelligenza artificiale", desc: "cerca schemi nei dati di tutta la scienza" },
+  ];
+  // studiosi dalla settima in poi: ogni livello costa circa ×14 e produce circa ×5,5 del precedente
+  PRODUCERS.forEach((p, i) => { if (p.base == null) { p.base = Math.round(2e6 * Math.pow(14, i - 5) / 1e3) * 1e3; p.rate = Math.round(1400 * Math.pow(5.5, i - 5)); } });
+  // q: [domanda, [risposta giusta, sbagliate…], spiegazione]
+  const DISC = [
+    { id: "fuoco", era: 0, name: "Il fuoco", year: "~ 400 000 a.C.", cost: 10, req: [], eff: { click: 2 },
+      card: "Controllare il fuoco permette di cuocere il cibo, scaldarsi e allungare il giorno. È la prima tecnologia che trasforma la materia.",
+      q: ["Che cosa succede chimicamente quando il legno brucia?", ["Il carbonio si combina con l'ossigeno dell'aria", "Il legno si trasforma in ossigeno", "L'aria si trasforma in fumo senza reazioni", "Il legno perde il suo calore interno"], "La combustione è un'ossidazione: carbonio e idrogeno del legno reagiscono con l'O₂ e liberano energia, CO₂ e acqua."] },
+    { id: "pietra", era: 0, name: "Utensili di pietra", year: "~ 2,6 milioni di anni fa", cost: 50, req: [], eff: { prod: "racc", x: 2 },
+      card: "Le prime schegge di selce (industria olduvaiana) sono anche il primo segno di un'idea trasmessa: un gesto imparato e ripetuto.",
+      q: ["Perché la selce era la pietra preferita per gli utensili?", ["Si spezza in schegge con bordi molto taglienti", "È la pietra più leggera", "È magnetica", "Si scioglie facilmente col fuoco"], "La selce ha una frattura concoide: colpita bene si stacca in lame sottili e affilate."] },
+    { id: "luna", era: 0, name: "Il calendario lunare", year: "~ 30 000 a.C.", cost: 250, req: ["fuoco"], eff: { prod: "osse", x: 2 },
+      card: "Tacche incise su ossa (come l'osso di Ishango) sembrano contare i giorni del ciclo lunare: la prima misura del tempo.",
+      q: ["Quanto dura circa un ciclo completo delle fasi lunari?", ["29,5 giorni", "7 giorni", "365 giorni", "12 giorni"], "Il mese sinodico, da luna nuova a luna nuova, dura circa 29,5 giorni."] },
+    { id: "agri", era: 0, name: "L'agricoltura", year: "~ 10 000 a.C.", cost: 1000, req: ["pietra"], eff: { all: 1.5 },
+      card: "Nella Mezzaluna Fertile si seminano grano e orzo e si addomesticano animali: nascono i villaggi e il tempo libero per osservare.",
+      q: ["In quale regione è nata per prima l'agricoltura, secondo le prove archeologiche?", ["La Mezzaluna Fertile, in Medio Oriente", "La Scandinavia", "L'Australia", "L'Antartide"], "Tra Mesopotamia e Levante, circa 12 000 anni fa, compaiono i primi cereali coltivati."] },
+    { id: "ruota", era: 0, name: "La ruota", year: "~ 3500 a.C.", cost: 4000, req: ["agri"], eff: { prod: "arti", x: 2 },
+      card: "Prima del carro la ruota serve al vasaio: il tornio. Il punto difficile non è il cerchio ma l'asse che gira nel mozzo.",
+      q: ["Perché una ruota rende più facile spostare un carico?", ["Sostituisce lo strisciamento con il rotolamento, che ha molto meno attrito", "Rende il carico più leggero", "Annulla la forza di gravità", "Aumenta la massa del carro"], "L'attrito volvente è molto minore di quello radente: serve molta meno forza per muovere lo stesso peso."] },
+    { id: "scrittura", era: 0, name: "La scrittura", year: "~ 3200 a.C.", cost: 15000, req: ["luna", "ruota"], eff: { clickPct: .05 }, next: 1,
+      card: "In Mesopotamia i segni cuneiformi su argilla nascono per contare grano e bestiame. Da qui in poi il sapere non si perde più con chi lo possiede.",
+      q: ["Come si chiama la scrittura dei Sumeri, fatta premendo uno stilo sull'argilla?", ["Cuneiforme", "Geroglifica", "Alfabetica", "Runica"], "Lo stilo di canna lascia segni a forma di cuneo: da qui il nome cuneiforme."] },
+
+    { id: "babi", era: 1, name: "I numeri babilonesi", year: "~ 1800 a.C.", cost: 6e4, req: [], eff: { prod: "scri", x: 2 },
+      card: "I Babilonesi contano in base 60 con la notazione posizionale. La tavoletta YBC 7289 dà √2 con sei cifre decimali esatte.",
+      q: ["Che cosa ci resta oggi della base 60 babilonese?", ["I 60 minuti dell'ora e i 360° dell'angolo giro", "Il sistema metrico decimale", "I numeri romani", "Il codice binario"], "Minuti, secondi e gradi seguono ancora la base sessagesimale."] },
+    { id: "ippo", era: 1, name: "Ippocrate e la medicina", year: "~ 400 a.C.", cost: 2e5, req: [], eff: { all: 1.5 },
+      card: "Ippocrate cerca le cause delle malattie nella natura e non negli dèi, e osserva i pazienti con metodo: nasce la medicina come scienza.",
+      q: ["Quale novità porta Ippocrate nella medicina?", ["Cerca cause naturali delle malattie osservando i pazienti", "Scopre i batteri", "Inventa il vaccino", "Scopre la circolazione del sangue"], "I batteri, i vaccini e la circolazione arriveranno molti secoli dopo; Ippocrate porta il metodo dell'osservazione."] },
+    { id: "pita", era: 1, name: "Il teorema di Pitagora", year: "~ 530 a.C.", cost: 7e5, req: ["babi"], eff: { prod: "filo", x: 2 },
+      card: "I Pitagorici dimostrano che in un triangolo rettangolo a² + b² = c², e scoprono che la diagonale del quadrato non è una frazione: √2 è irrazionale.",
+      q: ["In un triangolo rettangolo con cateti 3 e 4, quanto vale l'ipotenusa?", ["5", "7", "12", "√7"], "3² + 4² = 9 + 16 = 25, quindi l'ipotenusa è 5."] },
+    { id: "atomi", era: 1, name: "L'atomismo di Democrito", year: "~ 420 a.C.", cost: 2.5e6, req: ["pita"], eff: { click: 3 },
+      card: "Per Leucippo e Democrito la materia è fatta di particelle indivisibili, gli àtomoi, che si muovono nel vuoto. Un'intuizione che aspetterà 2300 anni.",
+      q: ["Che cosa significa la parola greca «àtomos»?", ["Indivisibile", "Piccolissimo", "Invisibile", "Elettrico"], "a-tomos: che non si può tagliare. Oggi sappiamo che l'atomo è divisibile, ma il nome è rimasto."] },
+    { id: "euclide", era: 1, name: "Gli Elementi di Euclide", year: "~ 300 a.C.", cost: 8e6, req: ["pita"], eff: { prod: "bibl", x: 2 },
+      card: "Euclide ricava tutta la geometria da cinque postulati: è il modello di ogni teoria scientifica costruita per dimostrazioni.",
+      q: ["Che cosa dimostra Euclide sui numeri primi?", ["Che sono infiniti", "Che sono tutti dispari", "Che sono esattamente 100", "Che finiscono dopo 1000"], "Se fossero finiti, il loro prodotto più 1 non sarebbe divisibile per nessuno di loro: contraddizione."] },
+    { id: "archi", era: 1, name: "Archimede", year: "~ 250 a.C.", cost: 2.5e7, req: ["euclide"], eff: { all: 2 },
+      card: "Leva, galleggiamento, l'area del cerchio e una stima di π tra 3 10/71 e 3 1/7: Archimede unisce matematica e fisica come nessuno prima.",
+      q: ["Secondo il principio di Archimede, un corpo immerso in un fluido riceve una spinta verso l'alto pari", ["al peso del fluido spostato", "al proprio peso", "al volume del recipiente", "alla densità del corpo"], "La spinta è il peso del fluido spostato: se supera il peso del corpo, il corpo galleggia."] },
+    { id: "erato", era: 1, name: "Eratostene misura la Terra", year: "~ 240 a.C.", cost: 8e7, req: ["euclide"], eff: { prod: "osse", x: 4 },
+      card: "A Siene il Sole a mezzogiorno è allo zenit, ad Alessandria forma un angolo di 1/50 di giro: la circonferenza terrestre è 50 volte la distanza tra le città.",
+      q: ["Che cosa usò Eratostene per misurare la circonferenza della Terra?", ["Le ombre del Sole in due città a distanza nota", "Un viaggio intorno al mondo", "La durata delle eclissi di Luna", "Il peso dell'aria"], "L'angolo delle ombre (circa 7,2°) e la distanza Siene–Alessandria danno il raggio terrestre con un errore di pochi punti percentuali."] },
+    { id: "tolomeo", era: 1, name: "L'Almagesto di Tolomeo", year: "~ 150 d.C.", cost: 2.5e8, req: ["erato", "archi"], eff: { clickPct: .05 }, next: 2,
+      card: "Tolomeo raccoglie l'astronomia greca in un modello geocentrico con epicicli che prevede bene i moti dei pianeti. Resterà lo standard per 1400 anni.",
+      q: ["Nel modello di Tolomeo, al centro dell'universo c'è", ["la Terra", "il Sole", "la Luna", "Giove"], "È un modello geocentrico: i pianeti girano su epicicli intorno alla Terra. Copernico rimetterà il Sole al centro nel 1543."] },
+
+    // ---------- Medioevo
+    { id: "zero", era: 2, name: "Lo zero e le cifre indiane", year: "628", req: [], eff: { prod: "copi", x: 2 },
+      card: "Brahmagupta tratta lo zero come un numero, con le sue regole di calcolo. Le cifre indiane, passate per il mondo arabo, arriveranno in Europa come «numeri arabi».",
+      q: ["Quale regola su zero scrive Brahmagupta?", ["Un numero meno sé stesso fa zero", "Zero diviso zero fa uno", "Zero è un numero negativo", "Zero non si può sommare"], "Brahmagupta scrive a − a = 0 e a + 0 = a; sul quoziente 0/0 sbaglia, ed è ancora oggi indefinito."] },
+    { id: "sapienza", era: 2, name: "La Casa della Sapienza", year: "~ 830", req: [], eff: { all: 1.5 },
+      card: "A Baghdad il califfo al-Ma'mun riunisce traduttori e studiosi: le opere greche, persiane e indiane vengono tradotte in arabo e studiate di nuovo.",
+      q: ["In quale città si trovava la Casa della Sapienza?", ["Baghdad", "Roma", "Parigi", "Pechino"], "Era a Baghdad, capitale del califfato abbaside e centro delle traduzioni scientifiche."] },
+    { id: "algebra", era: 2, name: "L'algebra di al-Khwarizmi", year: "~ 820", req: ["zero"], eff: { prod: "alch", x: 2 },
+      card: "Nel suo trattato al-Khwarizmi risolve le equazioni di secondo grado con metodi generali. «Al-jabr» dà il nome all'algebra, e il suo nome all'algoritmo.",
+      q: ["Quale parola deriva dal nome di al-Khwarizmi?", ["Algoritmo", "Alchimia", "Alcool", "Almanacco"], "Algoritmo viene dalla forma latina del suo nome, Algoritmi; algebra viene invece dal titolo del libro, al-jabr."] },
+    { id: "ottica", era: 2, name: "L'ottica di Alhazen", year: "1021", req: ["sapienza"], eff: { click: 3 },
+      card: "Ibn al-Haytham dimostra con esperimenti che vediamo perché la luce entra nell'occhio, non perché l'occhio emette raggi. Studia la camera oscura e la rifrazione.",
+      q: ["Secondo Alhazen, come vediamo gli oggetti?", ["La luce riflessa dagli oggetti entra nell'occhio", "L'occhio emette raggi che toccano gli oggetti", "Gli oggetti emettono piccole copie di sé stessi", "La vista dipende solo dal cervello"], "Alhazen confuta la teoria dell'emissione: è la luce che arriva all'occhio. E lo verifica con esperimenti, un passo verso il metodo scientifico."] },
+    { id: "canone", era: 2, name: "Il Canone di Avicenna", year: "1025", req: ["sapienza"], eff: { prod: "univ", x: 2 },
+      card: "Ibn Sina raccoglie tutta la medicina del tempo in un'opera che sarà studiata nelle università europee per sei secoli. Parla di contagio e di quarantena.",
+      q: ["Per quanto tempo il Canone di Avicenna fu un testo di riferimento nelle università europee?", ["Circa sei secoli", "Circa dieci anni", "Mai: era vietato", "Solo durante la sua vita"], "Fu usato fino al XVII secolo: uno dei testi di medicina più longevi della storia."] },
+    { id: "bussola", era: 2, name: "La bussola", year: "~ 1100", req: [], eff: { prod: "copi", x: 3 },
+      card: "In Cina un ago magnetizzato che galleggia indica il sud. Arrivata in Europa, la bussola renderà possibili i viaggi in mare aperto.",
+      q: ["Perché l'ago della bussola si orienta in direzione nord-sud?", ["Si allinea al campo magnetico terrestre", "È attratto dalla stella polare", "Segue la rotazione della Terra", "È spinto dal vento"], "L'ago è un piccolo magnete che si allinea alle linee del campo magnetico terrestre."] },
+    { id: "fibonacci", era: 2, name: "Il Liber Abaci", year: "1202", req: ["algebra"], eff: { all: 1.5 },
+      card: "Leonardo Pisano, detto Fibonacci, porta in Europa le cifre indo-arabiche e il calcolo posizionale. Nel libro compare la famosa sequenza dei conigli.",
+      q: ["Qual è il numero che segue nella successione di Fibonacci 1, 1, 2, 3, 5, 8, …?", ["13", "11", "16", "10"], "Ogni termine è la somma dei due precedenti: 5 + 8 = 13."] },
+    { id: "occhiali", era: 2, name: "Gli occhiali", year: "~ 1286", req: ["ottica"], eff: { prod: "copi", x: 2 },
+      card: "In Italia, probabilmente a Pisa o a Venezia, si montano due lenti convergenti su una montatura. I copisti anziani possono continuare a leggere e scrivere.",
+      q: ["Quale tipo di lente corregge la presbiopia?", ["Lente convergente", "Lente divergente", "Lente piana", "Specchio concavo"], "La presbiopia rende difficile mettere a fuoco da vicino: una lente convergente aiuta il cristallino."] },
+    { id: "orologio", era: 2, name: "L'orologio meccanico", year: "~ 1300", req: ["bussola"], eff: { prod: "alch", x: 3 },
+      card: "Lo scappamento a verga permette di scandire il tempo con ingranaggi e pesi. Le città si riempiono di torri con l'orologio: il tempo diventa misurabile per tutti.",
+      q: ["A che cosa serve lo scappamento in un orologio meccanico?", ["Libera l'energia a piccoli scatti regolari", "Fa suonare le campane", "Ricarica il peso", "Indica le fasi lunari"], "Lo scappamento ferma e libera gli ingranaggi a intervalli regolari: senza, il peso cadrebbe tutto in una volta."] },
+    { id: "impeto", era: 2, name: "La teoria dell'impeto", year: "~ 1340", req: ["fibonacci"], eff: { clickPct: .05 },
+      card: "Giovanni Buridano spiega che un corpo lanciato continua a muoversi perché ha ricevuto un «impeto». È un passo verso il concetto di quantità di moto e di inerzia.",
+      q: ["Quale concetto della fisica moderna anticipa l'impeto di Buridano?", ["La quantità di moto", "L'entropia", "La carica elettrica", "La temperatura"], "Buridano lega l'impeto alla velocità e alla quantità di materia: un'idea vicina a p = m·v."] },
+    { id: "polvere", era: 2, name: "La polvere da sparo", year: "~ 850", req: [], eff: { click: 2 },
+      card: "Gli alchimisti cinesi, cercando l'elisir dell'immortalità, mescolano salnitro, zolfo e carbone. Ne esce invece la prima esplosione chimica controllata.",
+      q: ["Quali sono i tre ingredienti della polvere nera?", ["Salnitro, zolfo e carbone", "Sale, pepe e farina", "Ferro, rame e stagno", "Acqua, olio e cera"], "Il salnitro (nitrato di potassio) fornisce l'ossigeno che fa bruciare rapidamente zolfo e carbone."] },
+    { id: "stampa", era: 2, name: "La stampa a caratteri mobili", year: "~ 1450", req: ["occhiali", "impeto", "canone"], eff: { all: 2 }, next: 3,
+      card: "Gutenberg combina caratteri metallici, inchiostro a olio e torchio. In pochi decenni in Europa circolano milioni di libri: le idee viaggiano più veloci che mai.",
+      q: ["Qual è il primo grande libro stampato da Gutenberg?", ["La Bibbia", "L'Almagesto", "La Divina Commedia", "Gli Elementi di Euclide"], "La Bibbia di Gutenberg, stampata a Magonza intorno al 1455."] },
+
+    // ---------- Rivoluzione scientifica
+    { id: "copernico", era: 3, name: "Copernico rimette il Sole al centro", year: "1543", req: [], eff: { prod: "acca", x: 2 },
+      card: "Nel De revolutionibus Copernico propone che la Terra e i pianeti girino intorno al Sole. Il modello spiega in modo naturale il moto retrogrado dei pianeti.",
+      q: ["Che cosa spiega in modo semplice il modello di Copernico?", ["Il moto retrogrado apparente dei pianeti", "Le maree", "Il colore del cielo", "Le eclissi di Luna"], "Il moto retrogrado appare quando la Terra «sorpassa» un pianeta esterno: non servono epicicli."] },
+    { id: "vesalio", era: 3, name: "L'anatomia di Vesalio", year: "1543", req: [], eff: { all: 1.5 },
+      card: "Andrea Vesalio seziona corpi umani e corregge centinaia di errori di Galeno, che aveva studiato soprattutto animali. Le sue tavole anatomiche sono capolavori.",
+      q: ["Perché Galeno aveva commesso errori sull'anatomia umana?", ["Aveva sezionato soprattutto animali", "Non sapeva leggere", "Usava un microscopio difettoso", "Copiava dai Babilonesi"], "A Roma la dissezione umana era vietata: Galeno studiava scimmie e maiali e trasferiva i risultati all'uomo."] },
+    { id: "tycho", era: 3, name: "Le osservazioni di Tycho Brahe", year: "1572", req: ["copernico"], eff: { prod: "osso", x: 2 },
+      card: "Senza cannocchiale, Tycho misura le posizioni dei pianeti con una precisione mai vista. Osserva una nuova stella e dimostra che il cielo non è immutabile.",
+      q: ["Che cosa osservò Tycho Brahe nel 1572?", ["Una supernova, una «stella nuova»", "Gli anelli di Saturno", "Le lune di Giove", "La galassia di Andromeda"], "La «stella nuova» del 1572 era una supernova: il cielo delle stelle fisse poteva cambiare."] },
+    { id: "keplero", era: 3, name: "Le leggi di Keplero", year: "1609", req: ["tycho"], eff: { clickPct: .05 },
+      card: "Dai dati di Tycho, Keplero scopre che i pianeti si muovono su ellissi con il Sole in un fuoco, e più veloci quando sono vicini al Sole.",
+      q: ["Secondo la prima legge di Keplero, le orbite dei pianeti sono", ["ellissi con il Sole in uno dei fuochi", "cerchi perfetti con il Sole al centro", "spirali", "parabole"], "Keplero abbandona i cerchi: l'orbita di Marte si spiega solo con un'ellisse."] },
+    { id: "galileo", era: 3, name: "Il Sidereus Nuncius", year: "1610", req: ["copernico"], eff: { click: 3 },
+      card: "Galileo punta il cannocchiale verso il cielo: montagne sulla Luna, migliaia di stelle nella Via Lattea, quattro lune intorno a Giove. Lo racconta nel Sidereus Nuncius, il libro che dà il nome a questo gioco.",
+      q: ["Quali scoperte racconta Galileo nel Sidereus Nuncius?", ["Le lune di Giove e i monti della Luna", "Gli anelli di Urano", "La gravitazione universale", "Le leggi del pendolo"], "Nel 1610 Galileo descrive i satelliti di Giove (le «stelle medicee») e i rilievi lunari."] },
+    { id: "harvey", era: 3, name: "La circolazione del sangue", year: "1628", req: ["vesalio"], eff: { prod: "labo", x: 2 },
+      card: "William Harvey calcola quanto sangue pompa il cuore: troppo per essere prodotto di continuo. Ne deduce che il sangue circola in un circuito chiuso.",
+      q: ["Quale ragionamento convinse Harvey che il sangue circola?", ["Il cuore ne pompa troppo per essere prodotto di continuo dal cibo", "Il sangue cambia colore", "Il cuore batte una volta al giorno", "Il sangue è più pesante dell'acqua"], "Moltiplicando il volume pompato per i battiti, si ottengono chili di sangue all'ora: deve essere lo stesso che torna."] },
+    { id: "cartesio", era: 3, name: "La geometria di Cartesio", year: "1637", req: [], eff: { prod: "acca", x: 2 },
+      card: "Con gli assi cartesiani ogni curva diventa un'equazione e ogni equazione una curva: geometria e algebra si uniscono.",
+      q: ["Nel piano cartesiano, l'equazione x² + y² = 1 descrive", ["una circonferenza di raggio 1", "una retta", "una parabola", "un'iperbole"], "I punti a distanza 1 dall'origine soddisfano x² + y² = 1."] },
+    { id: "torricelli", era: 3, name: "Il barometro di Torricelli", year: "1643", req: ["galileo"], eff: { prod: "osso", x: 2 },
+      card: "Un tubo pieno di mercurio capovolto in una vaschetta si svuota fino a 76 cm: sopra resta il vuoto. L'aria ha un peso, e la pressione atmosferica si può misurare.",
+      q: ["A che altezza si ferma la colonna di mercurio di Torricelli al livello del mare?", ["Circa 76 cm", "Circa 10 m", "Circa 1 cm", "Arriva sempre in cima al tubo"], "La pressione atmosferica regge 760 mm di mercurio; con l'acqua servirebbero più di 10 m."] },
+    { id: "calcolo", era: 3, name: "Il calcolo infinitesimale", year: "1684", req: ["cartesio"], eff: { all: 2 },
+      card: "Newton e Leibniz, indipendentemente, inventano derivate e integrali. La notazione di Leibniz, dy/dx e ∫, è quella che usiamo ancora oggi.",
+      q: ["Che cosa rappresenta geometricamente la derivata di una funzione in un punto?", ["La pendenza della retta tangente", "L'area sotto la curva", "Il valore massimo della funzione", "La lunghezza della curva"], "La derivata è il coefficiente angolare della tangente; l'area sotto la curva è l'integrale."] },
+    { id: "newton", era: 3, name: "I Principia di Newton", year: "1687", req: ["keplero", "galileo"], eff: { prod: "labo", x: 3 },
+      card: "Tre leggi del moto e la gravitazione universale: la stessa forza che fa cadere una mela tiene la Luna in orbita. Le leggi di Keplero diventano conseguenze.",
+      q: ["Secondo la legge di gravitazione di Newton, se la distanza tra due corpi raddoppia, la forza", ["diventa un quarto", "si dimezza", "raddoppia", "resta uguale"], "F ∝ 1/r²: raddoppiando r la forza si divide per 4."] },
+    { id: "linneo", era: 3, name: "La classificazione di Linneo", year: "1735", req: ["harvey"], eff: { click: 2 },
+      card: "Linneo dà a ogni specie un nome di due parole, genere e specie, e la ordina in una gerarchia. Noi siamo Homo sapiens.",
+      q: ["Nel nome scientifico Homo sapiens, «Homo» indica", ["il genere", "la specie", "la famiglia", "il regno"], "La nomenclatura binomiale scrive prima il genere (con la maiuscola) e poi l'epiteto della specie."] },
+    { id: "lavoisier", era: 3, name: "La conservazione della massa", year: "1789", req: ["newton", "torricelli", "calcolo"], eff: { all: 2 }, next: 4,
+      card: "Lavoisier pesa con cura reagenti e prodotti in recipienti chiusi: la massa totale non cambia. Nasce la chimica moderna, e il flogisto viene abbandonato.",
+      q: ["Che cosa afferma la legge di Lavoisier?", ["In una reazione chimica la massa totale si conserva", "Il calore è un fluido", "L'aria è un elemento", "La massa aumenta bruciando"], "«Nulla si crea, nulla si distrugge, tutto si trasforma»: la massa dei prodotti è uguale a quella dei reagenti."] },
+
+    // ---------- Ottocento
+    { id: "volta", era: 4, name: "La pila di Volta", year: "1800", req: [], eff: { prod: "soci", x: 2 },
+      card: "Dischi di zinco e rame separati da panno imbevuto di salamoia: la prima sorgente di corrente continua. Da qui parte tutta l'elettrotecnica.",
+      q: ["Che cosa produce una pila?", ["Una corrente elettrica continua da una reazione chimica", "Un campo magnetico costante senza corrente", "Luce dal calore", "Elettricità statica per strofinio"], "La pila converte energia chimica in energia elettrica, con una differenza di potenziale costante."] },
+    { id: "dalton", era: 4, name: "La teoria atomica di Dalton", year: "1808", req: [], eff: { prod: "poli", x: 2 },
+      card: "Dalton riprende l'idea di Democrito con i dati della chimica: ogni elemento è fatto di atomi tutti uguali, che si combinano in rapporti di numeri interi.",
+      q: ["Quale legge sperimentale sostiene la teoria atomica di Dalton?", ["Le proporzioni multiple: gli elementi si combinano in rapporti interi", "La legge di Ohm", "La legge di gravitazione", "Il principio di Archimede"], "Due elementi che formano più composti lo fanno in rapporti di massa semplici: segno di unità indivisibili."] },
+    { id: "carnot", era: 4, name: "Il ciclo di Carnot", year: "1824", req: [], eff: { prod: "indu", x: 2 },
+      card: "Sadi Carnot studia le macchine a vapore e trova il limite massimo di rendimento di qualunque motore termico: dipende solo dalle temperature.",
+      q: ["Il rendimento massimo di una macchina termica tra le temperature T₁ > T₂ è", ["1 − T₂/T₁", "T₂/T₁", "1", "T₁ − T₂"], "η = 1 − T₂/T₁ (temperature assolute): nessun motore può superarlo."] },
+    { id: "faraday", era: 4, name: "L'induzione di Faraday", year: "1831", req: ["volta"], eff: { click: 3 },
+      card: "Muovendo un magnete dentro una bobina nasce una corrente. È il principio di ogni generatore elettrico e di ogni trasformatore.",
+      q: ["Quando si genera una corrente indotta in una spira?", ["Quando varia il flusso magnetico che la attraversa", "Quando il magnete è fermo dentro la spira", "Solo con correnti alternate già presenti", "Quando la spira è di plastica"], "Legge di Faraday: la forza elettromotrice è proporzionale alla variazione del flusso magnetico."] },
+    { id: "pasteur", era: 4, name: "La teoria dei germi", year: "1862", req: [], eff: { all: 1.5 },
+      card: "Con i suoi flaconi a collo di cigno Pasteur dimostra che i microrganismi non nascono spontaneamente. Le malattie infettive hanno una causa: i germi.",
+      q: ["Che cosa dimostrò l'esperimento dei flaconi a collo di cigno?", ["La vita microbica non nasce spontaneamente nel brodo sterile", "I batteri sono fatti di cellule", "I virus sono più piccoli dei batteri", "Il brodo bollito si guasta prima"], "Il collo curvo blocca i microbi dell'aria: il brodo resta limpido finché il collo non viene rotto."] },
+    { id: "darwin", era: 4, name: "L'origine delle specie", year: "1859", req: [], eff: { prod: "soci", x: 2 },
+      card: "Darwin spiega la varietà dei viventi con la selezione naturale: chi ha caratteri più adatti lascia più discendenti, e le specie cambiano nel tempo.",
+      q: ["Che cosa dice la selezione naturale?", ["Gli individui più adatti all'ambiente lasciano in media più discendenti", "Gli organismi cambiano per volontà propria", "Le specie non cambiano mai", "Solo gli animali più grandi sopravvivono"], "Variazione ereditabile più riproduzione differenziale: i caratteri vantaggiosi si diffondono."] },
+    { id: "maxwell", era: 4, name: "Le equazioni di Maxwell", year: "1865", req: ["faraday"], eff: { all: 2 },
+      card: "Quattro equazioni unificano elettricità e magnetismo, e prevedono onde elettromagnetiche che viaggiano alla velocità della luce: la luce è un'onda elettromagnetica.",
+      q: ["Quale conclusione trasse Maxwell dalle sue equazioni?", ["La luce è un'onda elettromagnetica", "La luce è fatta di particelle pesanti", "Il magnetismo non esiste senza ferro", "Le cariche si muovono più veloci della luce"], "La velocità delle onde previste, 1/√(ε₀μ₀), coincide con quella della luce."] },
+    { id: "mendel", era: 4, name: "Le leggi di Mendel", year: "1866", req: ["darwin"], eff: { prod: "poli", x: 2 },
+      card: "Incrociando piselli, il monaco Gregor Mendel scopre che i caratteri si ereditano come unità discrete, i futuri geni. Il suo lavoro resterà ignorato per 35 anni.",
+      q: ["Incrociando due piante eterozigoti Aa, che frazione della prole mostra il carattere recessivo?", ["Un quarto", "La metà", "Tre quarti", "Nessuna"], "Solo aa mostra il carattere recessivo: 1 su 4 combinazioni (AA, Aa, aA, aa)."] },
+    { id: "mendeleev", era: 4, name: "La tavola periodica", year: "1869", req: ["dalton"], eff: { prod: "indu", x: 3 },
+      card: "Mendeleev ordina gli elementi per massa e proprietà, lascia caselle vuote e prevede elementi non ancora scoperti, come il gallio e il germanio.",
+      q: ["Perché la tavola di Mendeleev fu così convincente?", ["Prevedeva elementi ancora sconosciuti con le loro proprietà", "Era in ordine alfabetico", "Conteneva solo i metalli", "Era stata votata dagli scienziati"], "Il gallio, scoperto nel 1875, aveva le proprietà previste per l'«eka-alluminio»."] },
+    { id: "boltzmann", era: 4, name: "L'entropia di Boltzmann", year: "1877", req: ["carnot"], eff: { clickPct: .05 },
+      card: "Boltzmann lega l'entropia al numero di modi microscopici di realizzare uno stato: S = k log W. Il secondo principio diventa una legge statistica.",
+      q: ["Nella formula S = k log W, che cosa conta W?", ["Il numero di microstati compatibili con lo stato macroscopico", "Il lavoro compiuto", "Il peso del sistema", "Il numero di particelle"], "W è la molteplicità: più modi microscopici, più entropia."] },
+    { id: "michelson", era: 4, name: "L'esperimento di Michelson e Morley", year: "1887", req: ["maxwell"], eff: { prod: "soci", x: 3 },
+      card: "Un interferometro cerca il «vento d'etere» dovuto al moto della Terra. Non trova nulla: la velocità della luce è la stessa in tutte le direzioni.",
+      q: ["Qual è stato il risultato dell'esperimento di Michelson e Morley?", ["Nessuna differenza nella velocità della luce nelle due direzioni", "La luce è più lenta nel verso del moto terrestre", "L'etere si muove con la Terra a velocità c", "La luce non interferisce"], "Il risultato nullo metterà in crisi l'etere e preparerà la relatività ristretta."] },
+    { id: "raggix", era: 4, name: "I raggi X di Röntgen", year: "1895", req: ["maxwell"], eff: { all: 1.5 },
+      card: "Un tubo a raggi catodici fa brillare uno schermo lontano: una radiazione sconosciuta attraversa la carta e la mano, ma non le ossa. La prima radiografia è della mano della moglie.",
+      q: ["Perché nelle radiografie le ossa appaiono chiare?", ["Assorbono i raggi X più dei tessuti molli", "Emettono luce propria", "Riflettono i raggi X verso la sorgente", "Sono più calde"], "Le ossa contengono calcio, che assorbe molto i raggi X: la lastra dietro resta meno esposta."] },
+    { id: "elettrone", era: 4, name: "La scoperta dell'elettrone", year: "1897", req: ["raggix", "mendeleev", "michelson"], eff: { all: 2 }, next: 5,
+      card: "J.J. Thomson misura il rapporto carica/massa dei raggi catodici: sono particelle molto più leggere dell'atomo. L'atomo non è indivisibile.",
+      q: ["Che cosa misurò J.J. Thomson per i raggi catodici?", ["Il rapporto tra carica e massa delle particelle", "La loro temperatura", "La massa del protone", "La velocità del suono nel tubo"], "Deviando i raggi con campi elettrici e magnetici ricavò e/m, circa 1800 volte quello dell'idrogeno ionizzato."] },
+
+    // ---------- Novecento
+    { id: "planck", era: 5, name: "I quanti di Planck", year: "1900", req: [], eff: { prod: "isti", x: 2 },
+      card: "Per spiegare lo spettro del corpo nero Planck ipotizza che l'energia sia scambiata a pacchetti, E = hν. È l'inizio della fisica quantistica.",
+      q: ["Secondo Planck, l'energia di un quanto di frequenza ν è", ["E = hν", "E = mc²", "E = ½ m v²", "E = kT"], "h è la costante di Planck, circa 6,6·10⁻³⁴ J·s."] },
+    { id: "ristretta", era: 5, name: "La relatività ristretta", year: "1905", req: [], eff: { click: 3 },
+      card: "Einstein parte da due postulati: le leggi fisiche e la velocità della luce sono le stesse in tutti i sistemi inerziali. Il tempo si dilata, le lunghezze si contraggono, E = mc².",
+      q: ["Un orologio in moto rispetto a te", ["va più lento del tuo", "va più veloce del tuo", "va alla stessa velocità del tuo", "si ferma"], "Dilatazione dei tempi: Δt = γΔτ, con γ > 1."] },
+    { id: "rutherford", era: 5, name: "Il nucleo atomico", year: "1911", req: [], eff: { prod: "acce", x: 2 },
+      card: "Particelle alfa sparate su una lamina d'oro: quasi tutte passano, poche rimbalzano. Rutherford capisce che la massa dell'atomo è concentrata in un nucleo minuscolo.",
+      q: ["Che cosa rivelò l'esperimento della lamina d'oro?", ["L'atomo ha un nucleo piccolo e denso", "L'atomo è una sfera piena di carica uniforme", "Gli elettroni sono nel nucleo", "L'oro è radioattivo"], "Le rare deflessioni a grande angolo erano spiegabili solo con una carica positiva concentrata."] },
+    { id: "bohr", era: 5, name: "L'atomo di Bohr", year: "1913", req: ["planck", "rutherford"], eff: { prod: "isti", x: 2 },
+      card: "Bohr fa girare gli elettroni solo su orbite permesse, e quando saltano tra un'orbita e l'altra emettono un fotone. Spiega le righe dello spettro dell'idrogeno.",
+      q: ["Nel modello di Bohr, perché l'idrogeno emette luce solo a certe frequenze?", ["L'elettrone salta tra livelli di energia discreti", "Il nucleo vibra", "L'elettrone si avvicina a spirale al nucleo", "La luce viene filtrata dall'aria"], "hν = E_n − E_m: solo le differenze tra livelli permessi."] },
+    { id: "generale", era: 5, name: "La relatività generale", year: "1915", req: ["ristretta"], eff: { all: 2 },
+      card: "La gravità non è una forza ma la curvatura dello spazio-tempo prodotta da massa ed energia. Spiega l'orbita di Mercurio e prevede la deflessione della luce.",
+      q: ["Quale fenomeno confermò la relatività generale nell'eclisse del 1919?", ["La deflessione della luce delle stelle vicino al Sole", "Le macchie solari", "La rotazione della Luna", "La velocità del suono nel vuoto"], "Eddington misurò lo spostamento delle stelle vicino al bordo del Sole: il valore previsto da Einstein."] },
+    { id: "quantistica", era: 5, name: "La meccanica quantistica", year: "1926", req: ["bohr"], eff: { clickPct: .05 },
+      card: "Heisenberg, Schrödinger, Born, Dirac: le particelle sono descritte da una funzione d'onda, e la teoria dà solo probabilità. Nasce il principio di indeterminazione.",
+      q: ["Nell'interpretazione di Born, |ψ(x)|² rappresenta", ["la densità di probabilità di trovare la particella in x", "l'energia della particella", "la carica elettrica", "la velocità della particella"], "Il modulo quadro della funzione d'onda è una densità di probabilità."] },
+    { id: "penicillina", era: 5, name: "La penicillina", year: "1928", req: [], eff: { prod: "calc", x: 2 },
+      card: "Fleming nota che una muffa uccide i batteri nella piastra dimenticata. Prodotta in massa negli anni '40, la penicillina è il primo antibiotico.",
+      q: ["Su che cosa agiscono gli antibiotici come la penicillina?", ["Sui batteri", "Sui virus", "Sui funghi della pelle", "Sulle cellule del sangue"], "Gli antibiotici colpiscono strutture dei batteri (la penicillina la parete cellulare); contro i virus non funzionano."] },
+    { id: "hubble", era: 5, name: "L'universo in espansione", year: "1929", req: ["generale"], eff: { prod: "acce", x: 3 },
+      card: "Hubble misura distanze e velocità delle galassie: più sono lontane, più velocemente si allontanano. L'universo si espande.",
+      q: ["Che cosa dice la legge di Hubble?", ["La velocità di allontanamento di una galassia è proporzionale alla sua distanza", "Tutte le galassie si avvicinano", "Le galassie più lontane sono più lente", "Le galassie sono ferme"], "v = H₀ d: il segno di un universo in espansione uniforme."] },
+    { id: "turing", era: 5, name: "La macchina di Turing", year: "1936", req: [], eff: { prod: "calc", x: 2 },
+      card: "Turing definisce che cosa significa «calcolare» con una macchina ideale fatta di un nastro e di regole. Dimostra anche che alcuni problemi non si possono risolvere con un algoritmo.",
+      q: ["Quale problema Turing dimostrò essere indecidibile?", ["Stabilire se un programma qualsiasi si fermerà", "Sommare due numeri", "Ordinare una lista", "Trovare il massimo di un elenco"], "Il problema dell'arresto: nessun algoritmo può deciderlo per ogni programma."] },
+    { id: "fissione", era: 5, name: "La fissione nucleare", year: "1938", req: ["rutherford"], eff: { all: 1.5 },
+      card: "Hahn e Strassmann trovano bario dopo aver bombardato l'uranio con neutroni; Meitner e Frisch capiscono che il nucleo si è spezzato liberando un'enorme energia.",
+      q: ["Da dove viene l'energia liberata nella fissione?", ["Dalla differenza di massa tra il nucleo iniziale e i prodotti", "Dalla combustione dell'uranio", "Dagli elettroni che cambiano orbita", "Dal calore dei neutroni"], "I prodotti hanno meno massa del nucleo iniziale: la differenza diventa energia, E = Δm c²."] },
+    { id: "transistor", era: 5, name: "Il transistor", year: "1947", req: ["quantistica"], eff: { prod: "calc", x: 3 },
+      card: "Ai Bell Labs Bardeen, Brattain e Shockley costruiscono un amplificatore a semiconduttore. Piccolissimo e affidabile, rende possibili i computer moderni.",
+      q: ["Di che materiale sono fatti di solito i transistor?", ["Semiconduttori come il silicio", "Rame puro", "Vetro", "Plastica isolante"], "Il silicio drogato permette di controllare la corrente con piccole tensioni."] },
+    { id: "dna", era: 5, name: "La doppia elica del DNA", year: "1953", req: ["penicillina"], eff: { prod: "isti", x: 3 },
+      card: "Dalle immagini di diffrazione di Rosalind Franklin, Watson e Crick ricavano la struttura del DNA: due filamenti che si appaiano A con T e C con G.",
+      q: ["Nel DNA, l'adenina (A) si appaia con", ["la timina (T)", "la citosina (C)", "la guanina (G)", "un'altra adenina"], "Le coppie sono A–T e C–G, tenute insieme da legami a idrogeno."] },
+    { id: "apollo", era: 5, name: "L'uomo sulla Luna", year: "1969", req: ["transistor", "hubble"], eff: { click: 3 },
+      card: "L'Apollo 11 porta Armstrong e Aldrin sulla Luna. Il computer di bordo aveva meno memoria di una calcolatrice tascabile di oggi.",
+      q: ["Quanto impiega la luce a viaggiare dalla Luna alla Terra?", ["Poco più di un secondo", "Circa 8 minuti", "Circa un'ora", "Circa un giorno"], "La Luna è a circa 384 000 km: la luce impiega circa 1,3 secondi."] },
+    { id: "web", era: 5, name: "Il World Wide Web", year: "1989", req: ["turing", "apollo", "dna", "fissione"], eff: { all: 2 }, next: 6,
+      card: "Al CERN Tim Berners-Lee propone un sistema di documenti collegati da link, per condividere le informazioni tra i fisici. In pochi anni cambia il mondo.",
+      q: ["In quale laboratorio è nato il World Wide Web?", ["Il CERN di Ginevra", "La NASA", "Il MIT", "La Silicon Valley"], "Tim Berners-Lee lo propose al CERN nel 1989; il primo sito web era del CERN."] },
+
+    // ---------- Oggi
+    { id: "esopianeti", era: 6, name: "Il primo esopianeta", year: "1995", req: [], eff: { prod: "rete", x: 2 },
+      card: "Mayor e Queloz trovano un pianeta gigante attorno alla stella 51 Pegasi, misurando il dondolio della stella. Oggi se ne conoscono migliaia.",
+      q: ["Con quale metodo fu scoperto il primo esopianeta attorno a una stella simile al Sole?", ["La variazione di velocità radiale della stella", "Una fotografia diretta del pianeta", "Un'eclisse di Luna", "Una sonda spaziale"], "Il pianeta fa oscillare la stella: l'effetto Doppler nella sua luce rivela il compagno."] },
+    { id: "oscura", era: 6, name: "L'espansione accelerata", year: "1998", req: [], eff: { prod: "tele", x: 2 },
+      card: "Le supernove lontane sono più deboli del previsto: l'espansione dell'universo accelera. La causa, chiamata energia oscura, è ancora un mistero.",
+      q: ["Quale tipo di oggetti fu usato come «candela standard» per scoprire l'accelerazione?", ["Le supernove di tipo Ia", "I pianeti", "Le comete", "Le nebulose planetarie"], "Le supernove Ia hanno una luminosità massima quasi uguale: dalla luminosità apparente si ricava la distanza."] },
+    { id: "genoma", era: 6, name: "Il genoma umano", year: "2003", req: [], eff: { prod: "ia", x: 2 },
+      card: "Dopo 13 anni il Progetto Genoma Umano legge quasi tutti i 3 miliardi di basi del nostro DNA. Oggi un genoma si legge in un giorno.",
+      q: ["Circa quanti geni che codificano proteine ha l'essere umano?", ["Circa 20 000", "Circa 200", "Circa 2 milioni", "Circa 3 miliardi"], "Sono circa 20 000: molti meno di quanto si pensava. 3 miliardi è il numero di basi."] },
+    { id: "higgs", era: 6, name: "Il bosone di Higgs", year: "2012", req: ["esopianeti"], eff: { click: 3 },
+      card: "A LHC, al CERN, gli esperimenti ATLAS e CMS osservano una nuova particella di circa 125 GeV: è il bosone previsto da Higgs nel 1964, l'ultimo tassello del Modello Standard.",
+      q: ["A che cosa è legato il campo di Higgs?", ["Alla massa delle particelle elementari", "Alla carica elettrica", "Alla gravità dei pianeti", "Al colore della luce"], "Le particelle che interagiscono col campo di Higgs acquistano massa."] },
+    { id: "crispr", era: 6, name: "CRISPR", year: "2012", req: ["genoma"], eff: { prod: "rete", x: 3 },
+      card: "Doudna e Charpentier trasformano un sistema di difesa dei batteri in uno strumento per modificare il DNA in un punto preciso, come un «taglia e incolla» genetico.",
+      q: ["Da dove viene il sistema CRISPR-Cas9?", ["Dal sistema immunitario dei batteri contro i virus", "Dai globuli bianchi umani", "Dalle piante carnivore", "È stato progettato al computer da zero"], "I batteri conservano pezzi di DNA dei virus e usano Cas9 per tagliarli se tornano."] },
+    { id: "onde", era: 6, name: "Le onde gravitazionali", year: "2015", req: ["oscura"], eff: { all: 2 },
+      card: "LIGO registra un'increspatura dello spazio-tempo prodotta dalla fusione di due buchi neri a 1,3 miliardi di anni luce. Einstein le aveva previste cent'anni prima.",
+      q: ["Di quanto cambiò la lunghezza dei bracci di LIGO (4 km) al passaggio dell'onda?", ["Meno di un millesimo del diametro di un protone", "Circa un millimetro", "Circa un metro", "Circa un centimetro"], "Una variazione relativa di circa 10⁻²¹: lo strumento più sensibile mai costruito."] },
+    { id: "quantico", era: 6, name: "Il vantaggio quantistico", year: "2019", req: ["higgs"], eff: { prod: "ia", x: 2 },
+      card: "Un processore a qubit superconduttori esegue in pochi minuti un calcolo che richiederebbe moltissimo tempo a un supercomputer classico. Il calcolo quantistico è iniziato.",
+      q: ["Che cosa ha di speciale un qubit rispetto a un bit?", ["Può trovarsi in una sovrapposizione di 0 e 1", "Vale sempre 1", "Può valere da 0 a 10", "È più grande"], "Un qubit è α|0⟩ + β|1⟩: con molti qubit entangled si esplorano molti stati insieme."] },
+    { id: "buconero", era: 6, name: "L'immagine di un buco nero", year: "2019", req: ["onde"], eff: { prod: "tele", x: 3 },
+      card: "L'Event Horizon Telescope, una rete di radiotelescopi grande come la Terra, fotografa l'ombra del buco nero al centro della galassia M87.",
+      q: ["Perché per fotografare il buco nero servì una rete di telescopi su tutta la Terra?", ["Per avere un'apertura grande quanto il pianeta e quindi una risoluzione altissima", "Per vederlo di giorno e di notte", "Perché il buco nero si muove velocemente", "Per avere più luce visibile"], "La risoluzione è circa λ/D: con D pari al diametro terrestre si distinguono dettagli piccolissimi."] },
+    { id: "alphafold", era: 6, name: "AlphaFold", year: "2020", req: ["crispr", "quantico"], eff: { clickPct: .05 },
+      card: "Una rete neurale prevede la forma tridimensionale delle proteine dalla loro sequenza con precisione vicina a quella sperimentale: un problema aperto da cinquant'anni.",
+      q: ["Che cosa prevede AlphaFold?", ["La struttura 3D di una proteina dalla sequenza di amminoacidi", "Il meteo", "Le orbite dei pianeti", "Il prezzo delle azioni"], "Il «ripiegamento» della catena di amminoacidi ne determina la funzione."] },
+    { id: "mrna", era: 6, name: "I vaccini a mRNA", year: "2020", req: ["crispr"], eff: { all: 1.5 },
+      card: "Decenni di ricerca di Karikó e Weissman permettono vaccini che insegnano alle cellule a produrre una proteina del virus, sviluppati in meno di un anno.",
+      q: ["Che cosa contiene un vaccino a mRNA?", ["Le istruzioni per far produrre alle cellule una proteina del virus", "Il virus vivo", "DNA che modifica il genoma", "Anticorpi già pronti"], "L'mRNA viene letto dai ribosomi e poi degradato; non entra nel nucleo e non modifica il DNA."] },
+    { id: "webb", era: 6, name: "Il telescopio James Webb", year: "2021", req: ["buconero"], eff: { prod: "tele", x: 2 },
+      card: "Uno specchio di 6,5 metri, dorato e pieghevole, osserva nell'infrarosso a 1,5 milioni di km dalla Terra: vede le prime galassie dell'universo.",
+      q: ["Perché il James Webb osserva soprattutto nell'infrarosso?", ["La luce delle galassie più lontane è spostata verso il rosso dall'espansione", "L'infrarosso è più luminoso", "Lo specchio d'oro non riflette il visibile", "Per non disturbare la Terra"], "Il redshift cosmologico sposta la luce ultravioletta e visibile delle prime galassie nell'infrarosso."] },
+    { id: "prossimo", era: 6, name: "Il prossimo passo", year: "domani", req: ["alphafold", "mrna", "webb"], eff: { all: 3 }, next: 7,
+      card: "La storia della scienza non finisce: materia oscura, gravità quantistica, l'origine della vita. Le prossime scoperte toccano a chi studia oggi.",
+      q: ["Quale di queste è ancora una domanda aperta della fisica?", ["Come unire relatività generale e meccanica quantistica", "Se la Terra gira intorno al Sole", "Se esistono gli atomi", "Quanto vale la velocità della luce"], "Una teoria quantistica della gravità coerente non esiste ancora."] },
+  ];
+  // dal Medioevo in poi il costo cresce in ogni era di circa ×1000, scoperta dopo scoperta
+  { const k = {}; DISC.forEach(d => { if (d.cost != null) return; const i = k[d.era] = (k[d.era] ?? -1) + 1; d.cost = Math.round(6e8 * Math.pow(1000, d.era - 2) * Math.pow(1.78, i) / Math.pow(10, Math.floor(Math.log10(6e8 * Math.pow(1000, d.era - 2) * Math.pow(1.78, i))) - 2)) * Math.pow(10, Math.floor(Math.log10(6e8 * Math.pow(1000, d.era - 2) * Math.pow(1.78, i))) - 2); }); }
+  const PBY = Object.fromEntries(PRODUCERS.map(p => [p.id, p])), DBY = Object.fromEntries(DISC.map(d => [d.id, d]));
+
+  // ---------------------------------------------------------------- stato e salvataggio
+  const KEY = "milkex.sidereus", OFFLINE_MAX = 48 * 3600;
+  // nobel, past (idee delle storie precedenti), runs, seen (enciclopedia), quiz e clic restano anche dopo la rinascita
+  const fresh = () => ({ v: 1, ideas: 0, total: 0, clicks: 0, era: 0, own: {}, disc: {}, wait: {}, boost: 0, last: Date.now(), quiz: { ok: 0, ko: 0 },
+    nobel: 0, past: 0, runs: 0, seen: {}, start: Date.now(), done: 0 });
+  let S = (() => { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 1) return Object.assign(fresh(), s); } catch { } return fresh(); })();
+  for (const k in S.disc) S.seen[k] = 1;   // salvataggi della prima versione
+  // Premi Nobel: dipendono da tutte le idee avute in tutte le storie; ognuno dà +10% a tutta la produzione
+  const NOBEL_UNIT = 1.5e22;   // prima storia completa (circa 2,5·10²⁴ idee): circa 12 Nobel
+  const nobelFor = () => Math.floor(Math.sqrt((S.past + S.total) / NOBEL_UNIT));
+  const nobelGain = () => Math.max(0, nobelFor() - S.nobel);
+  const save = () => { S.last = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { } };
+
+  const cost = p => Math.ceil(p.base * Math.pow(1.15, S.own[p.id] || 0));
+  const mult = () => { const m = { click: 1, all: 1 + .1 * S.nobel, pct: 0 }; for (const d of DISC) if (S.disc[d.id]) { const e = d.eff;
+    if (e.click) m.click *= e.click; if (e.all) m.all *= e.all; if (e.clickPct) m.pct += e.clickPct; if (e.prod) m[e.prod] = (m[e.prod] || 1) * e.x; } return m; };
+  const boostOn = () => S.boost > Date.now();
+  const rate = () => { const m = mult(); let r = 0; for (const p of PRODUCERS) r += (S.own[p.id] || 0) * p.rate * (m[p.id] || 1); return r * m.all * (boostOn() ? 3 : 1); };
+  const clickVal = () => { const m = mult(); return (1 * m.click + m.pct * rate()) * (boostOn() ? 3 : 1); };
+  const add = n => { S.ideas += n; S.total += n; };
+
+  // numeri: 1 234 · 12,3 mila · 4,56 mln · 7,89 mld · poi 1,23·10¹⁵
+  const SUP = { "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴", "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹", "-": "⁻" };
+  const fmt = n => {
+    if (!isFinite(n)) return "∞";
+    if (n < 1000) return n < 10 && n % 1 ? n.toFixed(1).replace(".", ",") : Math.floor(n).toLocaleString("it-IT");
+    if (n < 1e4) return Math.floor(n).toLocaleString("it-IT");
+    const u = [[1e21, "trd"], [1e18, "trl"], [1e15, "bld"], [1e12, "bln"], [1e9, "mld"], [1e6, "mln"], [1e3, "mila"]];
+    if (n < 1e24) { const [d, s] = u.find(([d]) => n >= d); return (n / d).toLocaleString("it-IT", { maximumFractionDigits: n / d < 100 ? 2 : 1 }) + " " + s; }
+    const e = Math.floor(Math.log10(n)); return (n / 10 ** e).toFixed(2).replace(".", ",") + "·10" + String(e).replace(/./g, c => SUP[c]);
+  };
+
+  // ---------------------------------------------------------------- mucca e scenari delle ere
+  const dark = () => document.documentElement.dataset.theme === "dark";
+  // vestiti delle ere, disegnati da milk-cow.js nelle coordinate della mucca:
+  // body: corpo centrato in (0, 0), ellisse 19 × 10,5, tagliato sul corpo (prende ombre e volume della mucca)
+  // over: sopra il bordo del corpo · neck(x1, y1, x2, y2): il collo, dalla spalla alla testa · head: testa (occhio in 4,2 −2,6, muso in 7,5 3,4)
+  // prop: oggetto dell'era davanti alla mucca (piedi a y 0)
+  const INK = "rgba(42,34,54,.8)";
+  const P = (c, d, fill, lw = .6, stroke = INK) => { const p = typeof d === "string" ? new Path2D(d) : d; if (fill) { c.fillStyle = fill; c.fill(p); } if (lw) { c.strokeStyle = stroke; c.lineWidth = lw; c.lineJoin = "round"; c.lineCap = "round"; c.stroke(p); } return p; };
+  const E = (c, x, y, rx, ry, fill, lw = .5, rot = 0, stroke = INK) => { const p = new Path2D(); p.ellipse(x, y, Math.max(.01, rx), Math.max(.01, ry), rot, 0, 6.283); return P(c, p, fill, lw, stroke); };
+  const LG = (c, x0, y0, x1, y1, ...st) => { const g = c.createLinearGradient(x0, y0, x1, y1); st.forEach((s, i) => g.addColorStop(i / (st.length - 1), s)); return g; };
+  const RG = (c, x, y, r, ...st) => { const g = c.createRadialGradient(x - r * .35, y - r * .35, r * .05, x, y, r); st.forEach((s, i) => g.addColorStop(i / (st.length - 1), s)); return g; };
+  const glow = (c, x, y, r, rgb, a) => { const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(${rgb},${a})`); g.addColorStop(1, `rgba(${rgb},0)`); c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, 6.283); c.fill(); };
+  // piega di stoffa: un'ombra e, accanto, un filo di luce
+  const fold = (c, d, sh = "rgba(20,10,40,.3)", hi = "rgba(255,255,255,.2)", w = 1) => { const p = new Path2D(d); c.lineCap = "round"; c.strokeStyle = sh; c.lineWidth = w; c.stroke(p); c.save(); c.translate(.55, .2); c.strokeStyle = hi; c.lineWidth = w * .55; c.stroke(p); c.restore(); };
+  const spark = (c, x, y, r, col) => { c.fillStyle = col; c.beginPath(); c.moveTo(x, y - r); c.quadraticCurveTo(x, y, x + r, y); c.quadraticCurveTo(x, y, x, y + r); c.quadraticCurveTo(x, y, x - r, y); c.quadraticCurveTo(x, y, x, y - r); c.fill(); };
+  const gold = (c, x, y, r) => E(c, x, y, r, r, RG(c, x, y, r, "#fff6c8", "#e8c25a", "#9a7420"), .3);
+  const flame = (c, t, x, y, k) => {
+    c.save(); c.translate(x, y); c.scale(k, k);
+    glow(c, 0, -5, 13, "255,170,70", .45);
+    const w = Math.sin(t * .013) * .8, h = 1 + Math.sin(t * .021) * .08 + Math.sin(t * .034) * .05;
+    for (const [s, col] of [[1, "#e8542a"], [.78, "#ff9a3c"], [.55, "#ffd36b"], [.3, "#fff6d8"]]) {
+      c.fillStyle = col; c.beginPath(); c.moveTo(-4 * s, 0);
+      c.bezierCurveTo(-5 * s, -5 * s * h, (-1 + w) * s, -8 * s * h, w * 1.6 * s, -13 * s * h);
+      c.bezierCurveTo((2.4 + w) * s, -8 * s * h, 5.2 * s, -5 * s * h, 4 * s, 0);
+      c.quadraticCurveTo(0, 2.2 * s, -4 * s, 0); c.fill();
+    }
+    for (let i = 0; i < 3; i++) { const u = ((t / 1100) + i / 3) % 1; c.fillStyle = `rgba(255,${180 - u * 80 | 0},80,${1 - u})`; c.beginPath(); c.arc(Math.sin(u * 7 + i * 2) * 2.5, -12 - u * 12, .6 * (1 - u * .5), 0, 6.283); c.fill(); }
+    c.restore();
+  };
+  const neckAt = (x1, y1, x2, y2, u) => { const L = Math.hypot(x2 - x1, y2 - y1); return [x1 + (x2 - x1) * u, y1 + (y2 - y1) * u, -(y2 - y1) / L, (x2 - x1) / L, Math.atan2(y2 - y1, x2 - x1)]; };
+  // colletto: una fascia di traverso sul collo (il collo è largo 9)
+  const collar = (c, x1, y1, x2, y2, u, w, col, half = 5.4) => {
+    const [a, b, nx, ny] = neckAt(x1, y1, x2, y2, u);
+    c.lineCap = "round";
+    c.strokeStyle = INK; c.lineWidth = w + 1.1; c.beginPath(); c.moveTo(a - nx * half, b - ny * half); c.lineTo(a + nx * half, b + ny * half); c.stroke();
+    c.strokeStyle = col; c.lineWidth = w; c.stroke();
+    return [a, b, nx, ny];
+  };
+  const OLD_FITS = [   // ora servono solo per gli oggetti (prop)
+    { // Preistoria: pelle di leopardo annodata sulla spalla, collana di denti, torcia piantata tra i sassi
+      body(c) {
+        const pelt = new Path2D("M-22 -14H11C12 -9 13 -6 11 -2L9 1L7 -1L5 3L2.5 .5L0 4.5L-2.5 1.5L-5 5.5L-7.5 2.5L-10 6.5L-12.5 3.5L-15 7L-17.5 4L-20 7.5L-22 5Z");
+        P(c, pelt, LG(c, 0, -11, 0, 7, "#f2c477", "#d99c50", "#b0703a"), .6);
+        c.save(); c.clip(pelt);
+        for (const [x, y] of [[-15, -7], [-8, -4], [-1, -8], [5, -5], [-12, 1], [-4, 1], [2, -1], [-18, -1], [8, -9], [-6, -10]]) {
+          c.fillStyle = "rgba(200,130,60,.9)"; c.beginPath(); c.ellipse(x, y, 1.5, 1.1, .3, 0, 6.283); c.fill();
+          c.fillStyle = "#4a2a14"; for (let k = 0; k < 4; k++) { const a = k * 1.57 + .4 + x; c.beginPath(); c.ellipse(x + Math.cos(a) * 1.9, y + Math.sin(a) * 1.45, .75, .45, a, 0, 6.283); c.fill(); }
+        }
+        c.strokeStyle = "rgba(255,238,200,.4)"; c.lineWidth = .3;
+        for (let i = 0; i < 46; i++) { const x = -21 + (i * 7.3) % 32, y = -11 + (i * 5.1) % 16; c.beginPath(); c.moveTo(x, y); c.lineTo(x - .7, y + 1.3); c.stroke(); }
+        c.restore();
+        P(c, "M9 -4C12 -1 14 3 15.5 8", null, 2.2, "#5a3418");
+        c.setLineDash([.6, .7]); P(c, "M9 -4C12 -1 14 3 15.5 8", null, .3, "rgba(255,220,170,.7)"); c.setLineDash([]);
+      },
+      over(c) {
+        P(c, "M8.4 -5.6c1.6-2 4.2-.9 3.8 1.3c-.3 1.9-3.2 2.5-4.2.8z", LG(c, 8, -6, 12, -2, "#ecb868", "#a0652c"), .5);
+        P(c, "M10 -2.8l-1.5 3.6M11.6 -3l.7 3.8", null, 1, "#a0652c");
+      },
+      neck(c, t, x1, y1, x2, y2) {
+        const [a, b, nx, ny] = neckAt(x1, y1, x2, y2, .5);
+        c.strokeStyle = "#6a4426"; c.lineWidth = .55; c.beginPath(); c.moveTo(a - nx * 4.8, b - ny * 4.8); c.quadraticCurveTo(a + 1.4, b + 1, a + nx * 4.8, b + ny * 4.8); c.stroke();
+        for (const k of [2.2, 3.4, 4.5]) { const x = a + nx * k + .4, y = b + ny * k; P(c, `M${x - .65} ${y}L${x + .65} ${y}L${x + .2} ${y + 2}Z`, "#fffaf0", .3); }
+      },
+      prop(c, t) {
+        c.translate(31, 0);
+        c.save(); c.rotate(.16);
+        P(c, "M-1.1 -1L-1.7 -20H1.7L1.1 -1Z", LG(c, -1.7, 0, 1.7, 0, "#5a3820", "#b07a48", "#5a3820"), .55);
+        c.strokeStyle = "rgba(60,30,10,.4)"; c.lineWidth = .25; for (const x of [-.6, .5]) { c.beginPath(); c.moveTo(x, -2); c.lineTo(x * 1.3, -18); c.stroke(); }
+        for (const y of [-7, -11]) P(c, `M-1.6 ${y}L1.6 ${y - .8}L1.6 ${y + .6}L-1.6 ${y + 1.4}Z`, "#7a4a26", .35);
+        P(c, "M-2.7 -19.6h5.4l-.5 -4.2h-4.4z", LG(c, -2.7, 0, 2.7, 0, "#7a6440", "#d8c49a", "#7a6440"), .5);
+        c.strokeStyle = "rgba(80,60,30,.6)"; c.lineWidth = .3; for (const y of [-20.6, -21.8, -23]) { c.beginPath(); c.moveTo(-2.4, y); c.lineTo(2.4, y + .5); c.stroke(); }
+        flame(c, t, 0, -23.4, 1.05);
+        c.restore();
+        for (const [x, y, rx, ry, col] of [[-3.2, -.9, 2.4, 1.6, "#8f857e"], [2.8, -1, 2.6, 1.7, "#7a706a"], [-.2, -2.2, 2.1, 1.5, "#a89e96"]]) E(c, x, y, rx, ry, LG(c, x, y - ry, x, y + ry, "#c4bcb4", col), .45);
+      },
+    },
+    { // Antichità: toga con l'orlo di porpora e la fibula d'oro, corona d'alloro, sfera armillare
+      body(c) {
+        const toga = new Path2D("M-9 -14H22V14H-17C-15 6 -13 -2 -9 -14Z");
+        P(c, toga, LG(c, -10, -10, 16, 10, "#fffdf6", "#f3ecdb", "#d9cdb0"), 0);
+        for (const ex of [-14, -9.5, -5, -.5, 4, 8.5]) fold(c, `M12.6 -8.6Q${(12.6 + ex) / 2 + 3} ${-2} ${ex} 12`, "rgba(140,110,70,.32)", "rgba(255,255,255,.85)", 1);
+        P(c, "M-9 -14C-13 -2 -15 6 -17 14", null, 2.6, "#6a2a6e");
+        P(c, "M-7.8 -14C-11.8 -2 -13.8 6 -15.8 14", null, .45, "#e8c25a");
+      },
+      over(c) { gold(c, 12.6, -8.6, 2.1); E(c, 12.6, -8.6, .85, .85, RG(c, 12.6, -8.6, .85, "#ffb0c0", "#b5243e"), .25); },
+      head(c) {
+        c.save(); c.translate(2.4, -6.4); c.rotate(-.1);
+        for (const side of [-1, 1]) for (let i = 0; i < 6; i++) {
+          const a = -Math.PI / 2 + side * (.25 + i * .36), x = Math.cos(a) * 6.4, y = Math.sin(a) * 2.4 + .6;
+          c.save(); c.translate(x, y); c.rotate(Math.atan2(Math.cos(a) * 2.4, -Math.sin(a) * 6.4) * side + (i % 2 ? .55 : -.55) + (side < 0 ? Math.PI : 0));
+          P(c, "M0 0C.9 -1.5 2.9 -1.6 3.8 -.2C2.8 1.1 1 1 0 0Z", LG(c, 0, -1, 0, 1, "#8fd070", "#4f8a3a"), .35, "#2f5a26");
+          c.strokeStyle = "rgba(220,255,200,.6)"; c.lineWidth = .2; c.beginPath(); c.moveTo(.3, 0); c.lineTo(3.2, -.2); c.stroke();
+          c.restore();
+        }
+        for (const x of [-.8, .8]) gold(c, x, -1.6, .55);
+        c.restore();
+      },
+      prop(c, t) {
+        c.translate(31, 0);
+        E(c, 0, -.9, 5, 1.4, LG(c, -5, 0, 5, 0, "#6a4428", "#b5824e", "#6a4428"), .5);
+        P(c, "M-1.5 -1.6L-.7 -11.4H.7L1.5 -1.6Z", LG(c, -1.5, 0, 1.5, 0, "#9a7420", "#f6dc8a", "#9a7420"), .45);
+        const cy = -19.6, R = 7.4, sp = t * .0009;
+        const ring = (rx, ry, rot, w = 1) => { const p = new Path2D(); p.ellipse(0, cy, Math.max(.05, rx), Math.max(.05, ry), rot, 0, 6.283); c.strokeStyle = INK; c.lineWidth = 1.5 * w; c.stroke(p); c.strokeStyle = "#e8c25a"; c.lineWidth = .85 * w; c.stroke(p); c.strokeStyle = "rgba(255,250,215,.75)"; c.lineWidth = .25 * w; c.stroke(p); };
+        glow(c, 0, cy, 11, "255,220,140", .25);
+        ring(R * Math.abs(Math.cos(sp)), R, 0);
+        ring(R, R * .3, 0);
+        ring(R, R * .3, .42 + Math.sin(sp) * .1, .8);
+        E(c, 0, cy, 2.3, 2.3, RG(c, 0, cy, 2.3, "#d0ecff", "#4a7ad0", "#24407a"), .4);
+        ring(R + 1, R + 1, 0, 1.2);
+        gold(c, 0, cy - R - 1.6, .8);
+      },
+    },
+    { // Medioevo: mantello da alchimista ricamato, cappello a punta che ondeggia, alambicco sul fuoco
+      body(c) {
+        const hem = "M22 5Q17 8.5 12 5.5Q6 9.5 0 6Q-6 10 -11 6.5Q-16 9.5 -22 6";
+        const robe = new Path2D("M-22 -14H22V5Q17 8.5 12 5.5Q6 9.5 0 6Q-6 10 -11 6.5Q-16 9.5 -22 6Z");
+        P(c, robe, LG(c, 0, -11, 0, 8, "#6248b0", "#3d2a80", "#271a56"), 0);
+        c.save(); c.clip(robe);
+        for (const x of [-15, -8, -1, 6, 13]) fold(c, `M${x + 2} -11Q${x - 1} -2 ${x + .5} 9`, "rgba(10,5,30,.4)", "rgba(200,180,255,.22)", 1.2);
+        for (const [x, y, r] of [[-13, -5, 1.6], [-4, -8, 1.1], [5, -3, 1.4], [-9, 2, .9], [10, -8, 1], [-18, -1, .8], [15, 1, .9]]) spark(c, x, y, r, "#ffd36b");
+        P(c, "M-1 -1A2.3 2.3 0 1 0 0 2.2A1.8 1.8 0 0 1 -1 -1Z", "#ffe9a8", 0);
+        c.restore();
+        P(c, hem, null, 1.6, "#2a1d52"); P(c, hem, null, .7, "#e8c25a");
+        P(c, "M-21 -1Q0 2.6 21 -1", null, 1.4, INK); P(c, "M-21 -1Q0 2.6 21 -1", null, .9, "#d9b46a");
+        P(c, "M8 .9l-1.1 5.2M8 .9l1.3 4.8", null, .8, "#d9b46a"); E(c, 8, .9, 1, .8, "#e8c97a", .35);
+      },
+      neck(c, t, x1, y1, x2, y2) { collar(c, x1, y1, x2, y2, .22, 4.4, "#4a3490"); collar(c, x1, y1, x2, y2, .44, .5, "#e8c25a", 5); },
+      head(c, t) {
+        c.save(); c.translate(1.8, -7.2); c.rotate(-.16);
+        E(c, 1, .2, 8.6, 1.9, LG(c, -7, 0, 9, 0, "#2a1d56", "#5a40a8", "#2a1d56"), .55);
+        const sw = Math.sin(t * .002) * .9;
+        P(c, `M-4.6 0C-3.6 -5 -1.6 -10 1 -14C2.4 -16.4 ${5 + sw} -18 ${7.8 + sw} -16.2C${5 + sw} -15.8 3.6 -13.6 3.8 -10C4 -6.4 5.4 -3 6.6 0Z`, LG(c, -4, -8, 7, -8, "#7a5ed0", "#4a3294", "#2a1d5c"), .6);
+        P(c, "M-4.3 -1.7Q1 -.5 6.2 -1.7L6.5 -.1Q1 1.2 -4.6 -.1Z", LG(c, -4, 0, 6, 0, "#9a7420", "#f6dc8a", "#9a7420"), .35);
+        spark(c, .6, -6, 1.3, "#ffd36b"); spark(c, 2.4, -10.6, .8, "#ffe9a8"); spark(c, -1.8, -3.6, .6, "#ffe9a8");
+        spark(c, 7.8 + sw, -16.4, .9, "#ffd36b");
+        c.restore();
+      },
+      prop(c, t) {
+        c.translate(31, 0);
+        P(c, "M-5 0L-3.4 -6.2M5 0L3.4 -6.2M0 .4V-6", null, 1.4, INK); P(c, "M-5 0L-3.4 -6.2M5 0L3.4 -6.2M0 .4V-6", null, .7, "#5a5468");
+        flame(c, t, 0, -5.4, .34);
+        P(c, "M-4.8 -6.6H4.8", null, 1.1, "#3a3346");
+        const cy = -11.8;
+        glow(c, 0, cy, 9, "120,240,180", .25);
+        E(c, 0, cy, 5.2, 5, RG(c, 0, cy, 5.2, "rgba(235,255,248,.6)", "rgba(170,225,205,.45)", "rgba(110,180,160,.6)"), .55);
+        c.save(); const fl = new Path2D(); fl.ellipse(0, cy, 4.7, 4.5, 0, 0, 6.283); c.clip(fl);
+        const lv = cy + .4 + Math.sin(t * .004) * .3;
+        c.fillStyle = LG(c, 0, lv, 0, cy + 5, "#8cf6c4", "#24a070"); c.fillRect(-6, lv, 12, 9);
+        for (let i = 0; i < 5; i++) { const u = ((t / 850) + i / 5) % 1; c.fillStyle = `rgba(235,255,245,${.95 - u * .6})`; c.beginPath(); c.arc(Math.sin(i * 2.4 + u * 4) * 2.6, cy + 4 - u * 4.6, .4 + u * .35, 0, 6.283); c.fill(); }
+        c.restore();
+        P(c, `M-1.2 ${cy - 4.6}V${cy - 9}Q-1 ${cy - 11} 1.6 ${cy - 10.6}L9.4 ${cy - 6.4}L8.8 ${cy - 5.4}L1.4 ${cy - 8.8}Q1.2 ${cy - 9} 1.2 ${cy - 8}V${cy - 4.6}Z`, "rgba(215,248,238,.6)", .5);
+        E(c, 0, cy - 11.2, 1.6, .7, "#8a5a33", .4);
+        c.strokeStyle = "rgba(255,255,255,.85)"; c.lineWidth = .7; c.beginPath(); c.arc(0, cy, 3.5, 3.6, 4.5); c.stroke();
+        const d = (t / 1600) % 1; c.fillStyle = `rgba(124,240,184,${1 - d})`; c.beginPath(); c.arc(9.2, cy - 5.4 + d * 5, .5, 0, 6.283); c.fill();
+      },
+    },
+    { // Rivoluzione scientifica: farsetto trapuntato, mantello, gorgiera di pizzo, basco con la piuma, cannocchiale
+      body(c) {
+        P(c, "M-22 -14H22V14H-22Z", LG(c, 0, -11, 0, 11, "#4e3e74", "#30254f", "#1c1434"), 0);
+        for (let x = -3; x <= 16; x += 3) { c.fillStyle = LG(c, x, 0, x + 3, 0, "rgba(0,0,0,.18)", "rgba(220,200,255,.2)", "rgba(0,0,0,.18)"); c.fillRect(x, -12, 3, 24); }
+        for (const y of [-6, -2.6, .8, 4.2]) gold(c, 14.6, y, .7);
+        const cape = new Path2D("M-22 -14H-3C-5 -4 -8 4 -12 14H-22Z");
+        P(c, cape, LG(c, -20, -10, -6, 8, "#2c2444", "#120e1e"), 0);
+        fold(c, "M-8 -11Q-11 0 -16 12", "rgba(0,0,0,.45)", "rgba(200,180,255,.18)", 1.1);
+        fold(c, "M-14.5 -11Q-16.5 0 -19.5 10", "rgba(0,0,0,.45)", "rgba(200,180,255,.18)", 1.1);
+        P(c, "M-3 -14C-5 -4 -8 4 -12 14", null, 1.6, INK); P(c, "M-3 -14C-5 -4 -8 4 -12 14", null, .8, "#d9b46a");
+      },
+      neck(c, t, x1, y1, x2, y2) {
+        const [a, b, , , ang] = neckAt(x1, y1, x2, y2, .3);
+        c.save(); c.translate(a, b); c.rotate(ang);
+        for (let k = 0; k < 18; k++) { const q = k / 18 * 6.283; E(c, Math.cos(q) * 2, Math.sin(q) * 6.1, 1.5, 1.3, LG(c, 0, -7, 0, 7, "#ffffff", "#e6dccb"), .32, q); }
+        E(c, 0, 0, 2.1, 5.5, "#f8f2e6", .3);
+        c.strokeStyle = "rgba(120,100,140,.45)"; c.lineWidth = .25;
+        for (let k = 0; k < 18; k++) { const q = k / 18 * 6.283; c.beginPath(); c.moveTo(Math.cos(q) * .8, Math.sin(q) * 2.4); c.lineTo(Math.cos(q) * 2, Math.sin(q) * 6.6); c.stroke(); }
+        c.restore();
+      },
+      head(c, t) {
+        c.save(); c.translate(1.2, -7); c.rotate(-.3);
+        c.save(); c.translate(-4, -1.8); c.rotate(-.6 + Math.sin(t * .003) * .07);
+        P(c, "M0 0C-2.4 -4 -1.4 -9.4 3.2 -12.6C2.2 -8.4 3.4 -4.2 1.2 0Z", LG(c, 0, 0, 2, -12, "#fffaf0", "#dccbf6", "#b49ae6"), .4);
+        c.strokeStyle = "rgba(120,95,170,.55)"; c.lineWidth = .22;
+        for (let i = 1; i < 9; i++) { const y = -i * 1.3; c.beginPath(); c.moveTo(.4 + i * .1, y); c.lineTo(-1 + i * .25, y - 1.2); c.stroke(); }
+        c.restore();
+        P(c, "M-6.4 .6C-7 -3.6 1 -5.8 7.4 -2.4C9 -1.4 8.6 .4 7 .8C2 1.8 -3 1.6 -6.4 .6Z", LG(c, -6, -4, 6, 1, "#4a3a70", "#1e1636"), .5);
+        c.strokeStyle = "rgba(220,200,255,.25)"; c.lineWidth = .5; c.beginPath(); c.moveTo(-4.6, -1.6); c.quadraticCurveTo(0, -4, 5, -2.4); c.stroke();
+        P(c, "M-6.2 .2Q1 1.6 7.6 .2", null, .9, "#d9b46a");
+        gold(c, -3.6, -.4, .8);
+        c.restore();
+      },
+      prop(c) {
+        c.translate(30, 0);
+        for (const dx of [-5.6, 5.2, .6]) { P(c, `M0 -10.4L${dx} 0`, null, 1.6, INK); P(c, `M0 -10.4L${dx} 0`, null, .9, "#a8743e"); }
+        gold(c, 0, -10.6, 1.3);
+        c.save(); c.translate(0, -11.4); c.rotate(-.5);
+        P(c, "M-11 -1.1H-6V1.1H-11Z", LG(c, 0, -1.1, 0, 1.1, "#9a7420", "#f6dc8a", "#7a5a18"), .45);
+        P(c, "M-6 -1.7H1V1.7H-6Z", LG(c, 0, -1.7, 0, 1.7, "#9a7420", "#f6dc8a", "#7a5a18"), .45);
+        P(c, "M1 -2.4H10V2.4H1Z", LG(c, 0, -2.4, 0, 2.4, "#8a5a33", "#d0975e", "#4a2a14"), .5);
+        c.setLineDash([.5, .6]); P(c, "M1.6 -1.6H9.4M1.6 1.6H9.4", null, .2, "rgba(255,220,170,.7)"); c.setLineDash([]);
+        for (const [x, h] of [[-6, 1.9], [1, 2.6], [5.5, 2.6], [10, 2.9]]) P(c, `M${x - .5} ${-h}h1v${2 * h}h-1z`, LG(c, 0, -h, 0, h, "#c9a040", "#fff1b0", "#9a7420"), .3);
+        E(c, 10.6, 0, .6, 2.5, RG(c, 10.6, 0, 2.5, "#ffffff", "#a8d0ff", "#4a7ad0"), .3);
+        c.restore();
+      },
+    },
+    { // Ottocento: marsina col panciotto ricamato e l'orologio, colletto e papillon, cilindro e monocolo, bobina di Tesla
+      body(c) {
+        P(c, "M-22 -14H22V14H-22Z", LG(c, 0, -11, 0, 11, "#3c3e62", "#25263f", "#15162a"), 0);
+        fold(c, "M-6 -11Q-8 0 -5 11", "rgba(0,0,0,.4)", "rgba(200,200,255,.14)"); fold(c, "M-14 -10Q-15.5 0 -13 10", "rgba(0,0,0,.4)", "rgba(200,200,255,.14)");
+        const vest = new Path2D("M7 -14H22V14H9C11 6 10 -4 7 -14Z");
+        P(c, vest, LG(c, 8, -10, 20, 10, "#a8404e", "#6a2030"), 0);
+        c.save(); c.clip(vest); c.fillStyle = "rgba(255,215,170,.16)";
+        for (let y = -12, r = 0; y < 14; y += 2.2, r++) for (let x = 8 + (r % 2) * 1.2; x < 22; x += 2.4) { c.beginPath(); c.moveTo(x, y - .7); c.lineTo(x + .5, y); c.lineTo(x, y + .7); c.lineTo(x - .5, y); c.fill(); }
+        c.restore();
+        P(c, "M7 -14C10 -4 11 6 9 14", null, 2.2, INK); P(c, "M7 -14C10 -4 11 6 9 14", null, 1.4, "#4c4e78");
+        for (const y of [-5, -1, 3]) gold(c, 13.4, y, .65);
+        P(c, "M13.4 -1Q15.6 3.2 18.8 2.2", null, .55, "#e8c25a"); gold(c, 18.8, 2.2, .9);
+      },
+      over(c) { P(c, "M-15 4L-19.6 15L-17.2 14.4L-12.6 5Z", LG(c, -18, 4, -14, 15, "#2c2e4c", "#14152a"), .5); },
+      neck(c, t, x1, y1, x2, y2) {
+        const [a, b, nx, ny] = collar(c, x1, y1, x2, y2, .2, 1.8, "#fffdf6");
+        const x = a + nx * 3.4, y = b + ny * 3.4;
+        P(c, `M${x} ${y}L${x - 3.2} ${y - 2}Q${x - 3.8} ${y} ${x - 3.2} ${y + 2}ZM${x} ${y}L${x + 3.2} ${y - 2}Q${x + 3.8} ${y} ${x + 3.2} ${y + 2}Z`, LG(c, x, y - 2, x, y + 2, "#d0505a", "#8a2030"), .45);
+        E(c, x, y, .9, 1.1, "#a83040", .35);
+      },
+      head(c) {
+        c.save(); c.translate(1.8, -7.6); c.rotate(-.1);
+        P(c, "M-7 .4Q-7.6 -1.6 -6 -1.2Q1 .8 8 -1.2Q9.6 -1.6 9 .4Q1 2.6 -7 .4Z", LG(c, 0, -1.5, 0, 2, "#3e3a5a", "#14131f"), .45);
+        P(c, "M-3.8 0L-4.4 -10.6Q1 -11.8 6.4 -10.6L5.8 0Z", LG(c, -4, 0, 6, 0, "#16141f", "#46426a", "#1a1828", "#0c0b14"), .5);
+        E(c, 1, -10.9, 5.4, 1.1, "#2a2840", .45);
+        P(c, "M-4 -2.6Q1 -1.6 6 -2.6L5.9 -.6Q1 .4 -3.9 -.6Z", LG(c, -4, 0, 6, 0, "#6a1f2e", "#b5404e", "#6a1f2e"), .3);
+        c.restore();
+        E(c, 4.2, -2.6, 2.5, 2.5, "rgba(220,235,255,.25)", .75, 0, "#d9b46a");
+        c.strokeStyle = "rgba(255,255,255,.8)"; c.lineWidth = .4; c.beginPath(); c.arc(4.2, -2.6, 1.8, 3.6, 4.3); c.stroke();
+        P(c, "M5.8 -.8Q6.8 3.6 4.6 7.4", null, .3, "#e8c25a");
+      },
+      prop(c, t) {
+        c.translate(31, 0);
+        P(c, "M-5 0V-3H5V0Z", LG(c, 0, -3, 0, 0, "#a8744a", "#5a3a22"), .5);
+        P(c, "M-2 -3V-17H2V-3Z", LG(c, -2, 0, 2, 0, "#9a4c22", "#f6aa6a", "#7a3a18"), .5);
+        c.strokeStyle = "rgba(90,40,15,.55)"; c.lineWidth = .3; for (let y = -3.8; y > -17; y -= .8) { c.beginPath(); c.moveTo(-2, y); c.lineTo(2, y - .3); c.stroke(); }
+        P(c, "M-.5 -17V-19.4H.5V-17Z", "#9aa0a8", .3);
+        const ty = -21;
+        glow(c, 0, ty, 15, "190,170,255", .32 + .1 * Math.sin(t * .02));
+        E(c, 0, ty, 5.4, 2.3, LG(c, 0, ty - 2.3, 0, ty + 2.3, "#ffffff", "#c8ccd8", "#6a6f80"), .5);
+        E(c, 0, ty - .4, 2.4, .7, "#5a5f70", 0);
+        let r = Math.floor(t / 90) * 7919 % 233280; const rnd = () => (r = (r * 9301 + 49297) % 233280) / 233280;
+        for (let k = 0; k < 3; k++) {
+          const a0 = -Math.PI * (.08 + rnd() * .45); let x = Math.cos(a0) * 5, y = ty + Math.sin(a0) * 2;
+          c.beginPath(); c.moveTo(x, y);
+          for (let s = 0; s < 5; s++) { x += Math.cos(a0) * 1.9 + (rnd() - .5) * 2.4; y += Math.sin(a0) * 1.9 + (rnd() - .5) * 2.4; c.lineTo(x, y); }
+          c.lineJoin = "round"; c.strokeStyle = "rgba(190,160,255,.55)"; c.lineWidth = 1.3; c.stroke(); c.strokeStyle = "#ffffff"; c.lineWidth = .4; c.stroke();
+        }
+      },
+    },
+    { // Novecento: camice col taschino, le penne e il cartellino, cravatta, capelli alla Einstein e occhiali tondi, atomo
+      body(c) {
+        P(c, "M-22 -14H22V14H-22Z", LG(c, 0, -11, 0, 11, "#ffffff", "#eef2f8", "#cfd7e6"), 0);
+        for (const x of [-16, -9, -2]) fold(c, `M${x + 1} -11Q${x - 1.4} 0 ${x + .6} 11`, "rgba(100,115,150,.3)", "rgba(255,255,255,.95)", 1.1);
+        P(c, "M9 -12Q7 0 10 13", null, .6, "rgba(100,115,150,.7)");
+        P(c, "M9 -12L13.4 -6L10.6 -4.4Z", LG(c, 9, -12, 13, -4, "#ffffff", "#d8e0ec"), .5, "rgba(100,115,150,.7)");
+        for (const y of [1, 6]) E(c, 9.8, y, .6, .6, "#f4f7fb", .35, 0, "rgba(100,115,150,.8)");
+        P(c, "M1.8 -3.6V-6.6", null, 1, "#3a5ad0"); P(c, "M1.8 -6.6V-7.2", null, .7, "#c8ccd8");
+        P(c, "M3.8 -3.6V-6", null, 1, "#d04a3a"); P(c, "M5.2 -3.6V-5.2", null, .9, "#e8b43a");
+        P(c, "M.6 -3.8H6.4V2.4Q3.5 3.4 .6 2.4Z", "rgba(236,241,248,.95)", .5, "rgba(100,115,150,.75)");
+        P(c, "M13 -1.6h3.8v5h-3.8z", "#ffffff", .4, "rgba(100,115,150,.8)");
+        P(c, "M13.6 -1h1.6v1.8h-1.6z", "#7b4fd6", 0); P(c, "M13.6 1.8H16.2M13.6 2.8H15.6", null, .3, "rgba(100,115,150,.8)");
+        P(c, "M14.9 -1.6V-3", null, .3, "#9aa0a8");
+      },
+      neck(c, t, x1, y1, x2, y2) {
+        const [a, b, nx, ny] = collar(c, x1, y1, x2, y2, .18, 2, "#f6f9fc");
+        const x = a + nx * 3.6, y = b + ny * 3.6;
+        P(c, `M${x - .9} ${y}L${x + .9} ${y}L${x + 1.3} ${y + 4.6}L${x} ${y + 6}L${x - 1.3} ${y + 4.6}Z`, LG(c, x - 1, 0, x + 1, 0, "#3a4a9a", "#5a6ad0"), .4);
+      },
+      head(c, t) {
+        // capelli alla Einstein: una nuvola di ciuffi bianchi dietro la fronte
+        const puffs = [[-6.8, -6.4, 1.5], [-7.4, -2.2, 1.4], [-5.4, -3.8, 2.1], [-3.6, -6.4, 2], [-5, -.6, 1.8], [-1.4, -8, 1.7], [.8, -8.4, 1.2]];
+        const wob = (i) => Math.sin(t * .003 + i * 1.7) * .25;
+        for (const [i, [x, y, r]] of puffs.entries()) E(c, x + wob(i), y, r + .55, r + .5, INK, 0);
+        for (const [i, [x, y, r]] of puffs.entries()) E(c, x + wob(i), y, r, r * .95, RG(c, x + wob(i), y, r, "#ffffff", "#f1edf7", "#cfc8de"), 0);
+        c.strokeStyle = "rgba(150,140,175,.6)"; c.lineWidth = .25; c.lineCap = "round";
+        for (const [x, y, r] of puffs) { c.beginPath(); c.arc(x, y, r * .55, 3.4, 4.6); c.stroke(); }
+        E(c, 4.2, -2.6, 2.3, 2.3, "rgba(220,235,255,.22)", .65, 0, "#2a2236");
+        c.strokeStyle = "rgba(255,255,255,.8)"; c.lineWidth = .4; c.beginPath(); c.arc(4.2, -2.6, 1.6, 3.6, 4.3); c.stroke();
+        P(c, "M1.9 -2.9L-2.6 -3.8", null, .55, "#2a2236");
+      },
+      prop(c, t) {
+        c.translate(31, 0);
+        P(c, "M-4.4 0L-3.2 -2.4H3.2L4.4 0Z", LG(c, 0, -2.4, 0, 0, "#7a7090", "#3a3448"), .45);
+        E(c, 0, -2.4, 3.2, .7, "#9a90b4", .35);
+        glow(c, 0, -2.6, 5, "123,79,214", .45);
+        const cy = -14 + Math.sin(t * .002) * .8, orb = [0, 1.05, -1.05];
+        glow(c, 0, cy, 11, "160,130,255", .28);
+        for (const a of orb) { c.save(); c.translate(0, cy); c.rotate(a); c.strokeStyle = "rgba(123,79,214,.85)"; c.lineWidth = .45; c.beginPath(); c.ellipse(0, 0, 8, 2.8, 0, 0, 6.283); c.stroke(); c.restore(); }
+        for (const [x, y, col] of [[-.8, -.5, "#e0603a"], [.8, -.4, "#4a7ad0"], [0, .7, "#e0603a"], [-.7, .7, "#4a7ad0"], [.8, .6, "#e0603a"], [0, -1, "#4a7ad0"]]) E(c, x, cy + y, 1, 1, RG(c, x, cy + y, 1, "#ffffff", col), .25);
+        orb.forEach((a, i) => { const q = t * .003 * (1 + i * .25) + i * 2, ex = Math.cos(q) * 8, ey = Math.sin(q) * 2.8, x = ex * Math.cos(a) - ey * Math.sin(a), y = ex * Math.sin(a) + ey * Math.cos(a); glow(c, x, cy + y, 2.4, "255,180,120", .8); E(c, x, cy + y, .7, .7, "#fff0e0", 0); });
+      },
+    },
+    { // Oggi: felpa col cappuccio e il marsupio, cuffie, drone che vola
+      body(c) {
+        P(c, "M-22 -14H22V14H-22Z", LG(c, 0, -11, 0, 11, "#9276ea", "#6a4fc8", "#46329c"), 0);
+        for (const x of [-15, -8]) fold(c, `M${x + 1} -11Q${x - 1.2} -1 ${x + .4} 7`, "rgba(30,15,80,.35)", "rgba(230,220,255,.25)", 1.1);
+        P(c, "M-22 7.2H22V14H-22Z", LG(c, 0, 7, 0, 11, "#5a42b0", "#3a2a84"), 0);
+        c.strokeStyle = "rgba(20,10,60,.3)"; c.lineWidth = .3; for (let x = -21; x < 22; x += 1.1) { c.beginPath(); c.moveTo(x, 7.6); c.lineTo(x, 12); c.stroke(); }
+        P(c, "M-22 7.2H22", null, .5, "rgba(20,10,60,.5)");
+        P(c, "M-3 -.4H8L10 6.6H-5Z", "rgba(40,20,110,.2)", .5, "rgba(30,15,90,.5)");
+        c.fillStyle = "#ffb27a"; c.font = "italic 700 5px 'Latin Modern',Georgia,serif"; c.textAlign = "center"; c.fillText("χ²", 2.6, -3.2);
+      },
+      neck(c, t, x1, y1, x2, y2) {
+        const [a, b, nx, ny] = collar(c, x1, y1, x2, y2, .2, 4.6, "#7d60dc");
+        collar(c, x1, y1, x2, y2, .3, 1.2, "#4a35a0", 4.4);
+        for (const k of [2.2, 3.8]) { const x = a + nx * k + .6, y = b + ny * k; P(c, `M${x} ${y}q.6 2.6 -.2 5`, null, .5, "#f4f0ff"); E(c, x - .2, y + 5.4, .35, .6, "#ff9a5a", 0); }
+      },
+      head(c) {
+        for (const [col, lw] of [[INK, 2.3], ["#2a2236", 1.6], ["rgba(255,255,255,.3)", .4]]) { c.strokeStyle = col; c.lineWidth = lw; c.lineCap = "round"; c.beginPath(); c.moveTo(-3.2, -1); c.bezierCurveTo(-4.6, -11.4, 6, -13.2, 7.2, -7); c.stroke(); }
+        c.save(); c.translate(-3, -1.2); c.rotate(.25);
+        P(c, "M-2.6 -3.8h5.2a1.6 1.6 0 0 1 1.6 1.6v4.4a1.6 1.6 0 0 1 -1.6 1.6h-5.2a1.6 1.6 0 0 1 -1.6 -1.6v-4.4a1.6 1.6 0 0 1 1.6 -1.6z", LG(c, -4, -4, 4, 4, "#ffc08a", "#e0702e", "#a8481a"), .5);
+        E(c, -.4, 0, 1.8, 2.6, "rgba(255,255,255,.16)", 0);
+        E(c, 2, -2.4, .5, .5, "#7cf0b8", 0); glow(c, 2, -2.4, 1.6, "124,240,184", .6);
+        c.restore();
+      },
+      prop(c, t) {
+        const hy = -17 + Math.sin(t * .003) * 1.6, x0 = 32;
+        E(c, x0, -.5, 5 - (hy + 17) * .4, .9, "rgba(30,20,50,.18)", 0);
+        c.translate(x0, hy); c.rotate(Math.sin(t * .0021) * .07);
+        P(c, "M-8 -1.4H8", null, 1.6, INK); P(c, "M-8 -1.4H8", null, .9, "#4a4458");
+        for (const x of [-8, 8]) { P(c, `M${x} -1.4V-3.2`, null, .7, "#2a2236"); E(c, x, -3.4, 4.2, .6, "rgba(210,220,240,.5)", 0); E(c, x, -3.4, 4.2 * Math.abs(Math.sin(t * .09 + x)), .35, "rgba(50,50,70,.75)", 0); }
+        P(c, "M-4 -2.6Q0 -4.6 4 -2.6L4.6 .6Q0 2.4 -4.6 .6Z", LG(c, 0, -4, 0, 2, "#5a5470", "#1d1726"), .5);
+        c.strokeStyle = "rgba(255,255,255,.3)"; c.lineWidth = .35; c.beginPath(); c.moveTo(-2.6, -2.8); c.quadraticCurveTo(0, -3.8, 2.6, -2.8); c.stroke();
+        E(c, 0, 1.4, 1.6, 1.4, RG(c, 0, 1.4, 1.6, "#bcd4ff", "#3a5ab0", "#141e44"), .4);
+        const on = (t % 1200) < 220; E(c, 3.4, -1.4, .55, .55, on ? "#ff6a3c" : "#7a3020", 0); if (on) glow(c, 3.4, -1.4, 2, "255,106,60", .7);
+        E(c, -3.4, -1.4, .55, .55, "#5fd49a", 0);
+      },
+    },
+  ];
+  // ---- vestiti in 3D ----
+  // Il corpo è un ellissoide visto di lato (19 × 10,5): le linee che girano attorno al corpo (orli, cinture) sono
+  // "paralleli" y = k·10,5·√(1−(x/19)²), che si stringono verso le punte; i disegni sulla stoffa si schiacciano verso i bordi.
+  // Collo e testa: gli anelli (colletti, collane, corone, tese) hanno una metà dietro, disegnata prima del collo o della testa
+  // (neckBack, headBack), e una metà davanti (neck, head).
+  const RX = 19, RY = 10.5;
+  const latY = (k, x) => k * RY * Math.sqrt(Math.max(0, 1 - (x / RX) ** 2));
+  // parallelo k da x0 a x1; tuft > 0 fa i ciuffi o le smerlature (verso il basso), proporzionati alla curvatura
+  const lat = (k, x0, x1, tuft = 0, n = 10, cmd = "M") => {
+    let d = ""; const N = 40;
+    for (let i = 0; i <= N; i++) { const u = i / N, x = x0 + (x1 - x0) * u, f = Math.sqrt(Math.max(0, 1 - (x / RX) ** 2)); d += (i ? "L" : cmd) + x.toFixed(2) + " " + (latY(k, x) + Math.abs(Math.sin(u * Math.PI * n)) * tuft * f).toFixed(2) + " "; }
+    return d;
+  };
+  const onBody = (c, x, y, fn) => {
+    const fx = Math.sqrt(Math.max(.06, 1 - (x / RX) ** 2)), r = RY * fx; if (Math.abs(y) > r) return;
+    const fy = Math.sqrt(Math.max(.1, 1 - (y / r) ** 2)); c.save(); c.translate(x, y); c.scale(fx, fy); fn(c); c.restore();
+  };
+  // volume: luce in alto davanti, il bordo che gira via si scurisce
+  const vol = (c, dark = .4) => {
+    c.save(); c.scale(1, RY / RX);
+    const g = c.createRadialGradient(6, -9, 0, 2, -2, RX + 1); g.addColorStop(0, "rgba(255,255,255,.24)"); g.addColorStop(.42, "rgba(255,255,255,0)"); g.addColorStop(.78, "rgba(20,10,40,0)"); g.addColorStop(1, `rgba(20,10,40,${dark})`);
+    c.fillStyle = g; c.fillRect(-RX - 3, -RX - 3, 2 * RX + 6, 2 * RX + 6); c.restore();
+  };
+  const shadow = (c, w, x = 0) => E(c, x, -.1, w, 1, "rgba(30,20,50,.2)", 0);
+  // il collo: a frazione u fra spalla e testa; n va di traverso (verso la gola), −u verso il petto
+  const NK = (x1, y1, x2, y2, u) => { const L = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / L, uy = (y2 - y1) / L; return { a: x1 + (x2 - x1) * u, b: y1 + (y2 - y1) * u, ux, uy, nx: -uy, ny: ux, ang: Math.atan2(ux, -uy), dir: Math.atan2(uy, ux) }; };
+  const ringPt = (N, r, d, th) => [N.a + r * Math.cos(th) * Math.cos(N.ang) - d * Math.sin(th) * Math.sin(N.ang), N.b + r * Math.cos(th) * Math.sin(N.ang) + d * Math.sin(th) * Math.cos(N.ang)];
+  // mezzo anello attorno al collo: front = la metà davanti (verso il petto), altrimenti quella dietro
+  const ringArc = (c, N, r, d, front, w, col, hi = "rgba(255,255,255,.45)") => {
+    const path = () => { c.beginPath(); c.ellipse(N.a, N.b, r, d, N.ang, front ? 0 : Math.PI, front ? Math.PI : 2 * Math.PI); };
+    c.lineCap = "round"; path(); c.strokeStyle = INK; c.lineWidth = w + 1; c.stroke(); c.strokeStyle = front ? col : "rgba(0,0,0,0)"; c.lineWidth = w; c.stroke();
+    if (!front) { c.strokeStyle = col; c.globalAlpha *= .75; c.stroke(); c.globalAlpha /= .75; }
+    if (front && hi) { c.beginPath(); c.ellipse(N.a, N.b, r, Math.max(.1, d - w * .3), N.ang, .5, 2.6); c.strokeStyle = hi; c.lineWidth = w * .3; c.stroke(); }
+  };
+  // la gamba: [x, y, ginocchio x, y, piede x, y, spessore]; il corpo finisce in basso a by + latY(1, x), con by = y − 7
+  const bodyBottom = L => L[1] - 7 + latY(1, L[0]);
+  const sleeve = (c, L, far, len, w, fill, cuff, flare = 0, k = 1) => {
+    const [x, y, kx, ky, fx, fy, lw] = L, top = L[1] - 7 + latY(k, L[0]) - .6, ex = x + (kx - x) * len, ey = y + (ky - y) * len + (fy - ky) * Math.max(0, len - 1), W = lw / 2 + w;
+    const my = (top + ey) / 2, L1 = `M${x - W} ${top}Q${x - W - .3} ${my} ${ex - W - flare} ${ey}`, R1 = `M${x + W} ${top}Q${x + W + .6} ${my} ${ex + W + flare} ${ey}`;
+    const d = `M${x - W} ${top}Q${x} ${top + 1} ${x + W} ${top}Q${x + W + .6} ${my} ${ex + W + flare} ${ey}Q${ex} ${ey + 1.2} ${ex - W - flare} ${ey}Q${x - W - .3} ${my} ${x - W} ${top}Z`;
+    // l'interno della manica si vede appena sotto l'orlo
+    E(c, ex, ey, W + flare, .95, "rgba(20,10,40,.75)", .4);
+    P(c, d, fill, 0);
+    c.save(); c.clip(new Path2D(d)); c.fillStyle = LG(c, x - W - flare, 0, x + W + flare, 0, "rgba(20,10,40,.3)", "rgba(255,255,255,.2)", "rgba(255,255,255,.05)", "rgba(20,10,40,.38)"); c.fillRect(x - W - flare - 1, top - 1, 2 * (W + flare) + 2, ey - top + 3);
+    c.strokeStyle = "rgba(20,10,40,.25)"; c.lineWidth = .5; c.beginPath(); c.moveTo(x - W * .2, top + 1.4); c.quadraticCurveTo(x + .8, my, ex - W * .1, ey - .6); c.stroke(); c.restore();
+    P(c, L1, null, .55); P(c, R1, null, .55); P(c, `M${ex - W - flare} ${ey}Q${ex} ${ey + 1.2} ${ex + W + flare} ${ey}`, null, .55);
+    if (cuff) { c.beginPath(); c.ellipse(ex, ey, W + flare, .95, 0, 0, Math.PI); c.lineWidth = 1.6; c.strokeStyle = INK; c.stroke(); c.lineWidth = 1; c.strokeStyle = cuff; c.stroke(); }
+    if (far) P(c, d, "rgba(20,10,40,.22)", 0);
+    return [ex, ey, W + flare];
+  };
+  // anellini attorno a una zampa (lacci, polsini): si vede solo la metà davanti
+  const legRing = (c, x, y, r, w, col) => { c.beginPath(); c.ellipse(x, y, r, .8, 0, 0, Math.PI); c.lineCap = "round"; c.strokeStyle = INK; c.lineWidth = w + .8; c.stroke(); c.strokeStyle = col; c.lineWidth = w; c.stroke(); };
+
+  const NEW_FITS = [
+    { // Preistoria: pelle di leopardo sulla schiena con l'orlo a ciuffi, collana di denti, fasce di pelo sulle zampe
+      body(c) {
+        let d = "M-22 -14H11C12.4 -10 12.4 -6 10.4 " + latY(.2, 10.4).toFixed(2) + " ";
+        d += lat(.2, 10.4, -21, 2.4, 13, "L") + "L-22 -14Z";
+        const pelt = new Path2D(d);
+        P(c, pelt, LG(c, 0, -11, 0, 6, "#f4c87c", "#dca055", "#b0703a"), .6);
+        c.save(); c.clip(pelt);
+        for (const [x, y] of [[-15, -7], [-8, -4], [-1, -8], [5, -5], [-12, 0], [-4, 0], [2, -1], [-18, -2], [8, -9], [-6, -10], [-11, -10], [3, -11]])
+          onBody(c, x, y, c => { c.fillStyle = "rgba(196,126,56,.9)"; c.beginPath(); c.ellipse(0, 0, 1.5, 1.1, .3, 0, 6.283); c.fill(); c.fillStyle = "#4a2a14"; for (let k = 0; k < 4; k++) { const a = k * 1.57 + .4 + x; c.beginPath(); c.ellipse(Math.cos(a) * 1.9, Math.sin(a) * 1.45, .75, .45, a, 0, 6.283); c.fill(); } });
+        c.strokeStyle = "rgba(255,238,200,.4)"; c.lineWidth = .3;
+        for (let i = 0; i < 50; i++) { const x = -21 + (i * 7.3) % 32, y = -11 + (i * 5.1) % 15; c.beginPath(); c.moveTo(x, y); c.lineTo(x - .7, y + 1.3); c.stroke(); }
+        vol(c, .35);
+        c.restore();
+        // cinghia: gira attorno al petto, quindi segue un meridiano piegato
+        P(c, `M9.6 -5Q14 -1 14.6 ${latY(1, 14.6) - .4}`, null, 2.4, INK); P(c, `M9.6 -5Q14 -1 14.6 ${latY(1, 14.6) - .4}`, null, 1.6, "#6a3e1e");
+        c.setLineDash([.5, .6]); P(c, `M9.9 -4.6Q13.8 -.8 14.3 ${latY(1, 14.3) - .6}`, null, .25, "rgba(255,220,170,.8)"); c.setLineDash([]);
+      },
+      over(c) {
+        P(c, "M8 -6.4c1.4-2.4 4.6-1.4 4.2 1c-.3 2-3.4 2.8-4.6 1z", LG(c, 8, -7, 12, -3, "#f0bc6c", "#a0652c"), .5);
+        P(c, "M7.6 -5.2c-1.6-1.6-3.6-.4-3 1.2c.6 1.4 2.8 1 3.2-.2z", LG(c, 5, -6, 8, -3, "#dca055", "#8a5426"), .5);
+        P(c, "M9.6 -3.2l-1.2 4.2M11.2 -3.4l.9 4", null, 1.1, INK); P(c, "M9.6 -3.2l-1.2 4.2M11.2 -3.4l.9 4", null, .7, "#b8783a");
+      },
+      neckBack(c, t, x1, y1, x2, y2) { ringArc(c, NK(x1, y1, x2, y2, .55), 5.1, 2.2, false, .55, "#6a4426"); },
+      neck(c, t, x1, y1, x2, y2) {
+        const N = NK(x1, y1, x2, y2, .55); ringArc(c, N, 5.1, 2.2, true, .55, "#7a4e2c", null);
+        for (const [i, th] of [.25, .6, .95, 1.3, 1.65].entries()) {
+          const [x, y] = ringPt(N, 5.1, 2.2, th), f = .45 + .55 * Math.sin(th), L = i === 2 ? 2.8 : 2;
+          if (i % 2) { E(c, x, y + .2, .55 * f + .2, .55, RG(c, x, y + .2, .7, "#c98a52", "#6a3e1e"), .3); continue; }
+          c.save(); c.translate(x, y); c.scale(f, 1);
+          P(c, `M-.75 0Q-.6 ${L * .6} 0 ${L}Q.6 ${L * .6} .75 0Z`, LG(c, -.7, 0, .7, 0, "#fffdf4", "#e6dcc6"), .35);
+          c.restore();
+        }
+      },
+      legs(c, t, legs, far) {
+        for (const L of legs) {
+          const [x, y, kx, ky, fx, fy, w] = L, y0 = ky - 1, y1 = fy - 3.2, W = w * .45 + .5;
+          let d = `M${kx - W} ${y0}H${kx + W}L${fx + W} ${y1}`;
+          for (let i = 0; i <= 6; i++) d += `L${fx + W - i * 2 * W / 6} ${y1 + (i % 2 ? 1.1 : 0)}`;
+          d += "Z";
+          P(c, d, LG(c, kx - W, 0, kx + W, 0, "#b0703a", "#e8b46a", "#a0652c"), .5);
+          c.fillStyle = "#4a2a14"; c.beginPath(); c.ellipse(kx - .4, (y0 + y1) / 2, .7, .5, .3, 0, 6.283); c.fill();
+          legRing(c, (kx + fx) / 2, y0 + 1.2, W, .45, "#6a3e1e"); legRing(c, fx, y1 - 1, W, .45, "#6a3e1e");
+          if (far) P(c, d, "rgba(20,10,40,.25)", 0);
+        }
+      },
+    },
+    { // Antichità: toga col rotolo di stoffa sul petto, orlo di porpora che ricade sotto la pancia, alloro in 3D, sandali
+      body(c) {
+        const edge = "C-12.5 -3 -14.4 5 -16.6 14";
+        const toga = new Path2D("M-8.6 -14H22V14H-16.6 " + edge.replace("C-12.5 -3 -14.4 5 -16.6 14", "C-14.4 5 -12.5 -3 -8.6 -14") + "Z");
+        P(c, toga, LG(c, -10, -10, 16, 10, "#fffdf6", "#f3ecdb", "#d9cdb0"), 0);
+        c.save(); c.clip(toga);
+        for (const ex of [-13.5, -9, -4.5, 0, 4.5, 9]) fold(c, `M12.6 -8.4Q${(12.6 + ex) / 2 + 3.4} -1 ${ex} ${latY(1, ex) + 1}`, "rgba(140,110,70,.3)", "rgba(255,255,255,.85)", 1.1);
+        // il rotolo di stoffa che attraversa il petto: più spesso, con la sua luce
+        const roll = new Path2D("M13.4 -10.4Q4 -1 -11 7.6L-12.4 4.6Q2 -3.4 11 -12.2Z");
+        P(c, roll, LG(c, 0, -8, 3, 2, "#fffdf8", "#ece3cc", "#cbbd9c"), .5, "rgba(120,95,60,.6)");
+        fold(c, "M11.6 -10.6Q2.4 -1.8 -11.4 6", "rgba(140,110,70,.35)", "rgba(255,255,255,.9)", .7);
+        vol(c, .3);
+        c.restore();
+        P(c, "M-8.6 -14C-12.5 -3 -14.4 5 -16.6 14", null, 3, INK); P(c, "M-8.6 -14C-12.5 -3 -14.4 5 -16.6 14", null, 2.2, "#6a2a6e");
+        P(c, "M-7.6 -14C-11.5 -3 -13.4 5 -15.6 14", null, .4, "#e8c25a");
+      },
+      over(c) {
+        // la toga ricade sotto la pancia in un'ansa (sinus), con l'orlo di porpora
+        const y0 = latY(.93, -1), y1 = latY(.93, 12);
+        const sinus = new Path2D(lat(.93, -1, 12) + `Q10.4 ${y1 + 4.4} 5.4 ${y1 + 4}Q1 ${y0 + 4.2} -1 ${y0}Z`);
+        P(c, sinus, LG(c, 0, 7, 0, 14, "#f6efdf", "#d6c9a8"), .5);
+        c.save(); c.clip(sinus); for (const x of [1.4, 4.4, 7.4, 10]) fold(c, `M${x} ${latY(.93, x)}Q${x + 1} ${latY(.93, x) + 2} ${x + .4} ${latY(.93, x) + 5}`, "rgba(140,110,70,.35)", "rgba(255,255,255,.8)", .7); c.restore();
+        P(c, `M12 ${y1}Q10.4 ${y1 + 4.4} 5.4 ${y1 + 4}Q1 ${y0 + 4.2} -1 ${y0}`, null, 1.3, "#6a2a6e");
+        gold(c, 12.8, -8.8, 2.1); E(c, 12.8, -8.8, .85, .85, RG(c, 12.8, -8.8, .85, "#ffb0c0", "#b5243e"), .25);
+      },
+      headBack(c) { this.wreath(c, true); },
+      head(c) { this.wreath(c, false); },
+      wreath(c, back) {
+        const cx = 2.2, cy = -7, rx = 6.8, ry = 2.5;
+        c.save(); c.rotate(-.08);
+        c.beginPath(); c.ellipse(cx, cy, rx, ry, 0, back ? Math.PI : 0, back ? 2 * Math.PI : Math.PI); c.strokeStyle = "#5a3a1e"; c.lineWidth = .55; c.stroke();
+        const N = 16;
+        for (let i = 0; i < N; i++) {
+          const th = (i + .5) / N * 6.283, isBack = Math.sin(th) < 0; if (isBack !== back) continue;
+          const x = cx + Math.cos(th) * rx, y = cy + Math.sin(th) * ry, tang = Math.atan2(Math.cos(th) * ry, -Math.sin(th) * rx);
+          c.save(); c.translate(x, y); c.rotate(tang + (i % 2 ? .32 : -.32) + Math.PI); c.scale(.82, (.55 + .45 * Math.abs(Math.sin(th))) * .85);
+          P(c, "M0 0C.9 -1.5 2.9 -1.6 3.8 -.2C2.8 1.1 1 1 0 0Z", back ? LG(c, 0, -1, 0, 1, "#5f9a48", "#3a6a2c") : LG(c, 0, -1, 0, 1, "#9ad87a", "#4f8a3a"), .32, "#2f5a26");
+          c.strokeStyle = "rgba(220,255,200,.55)"; c.lineWidth = .18; c.beginPath(); c.moveTo(.3, 0); c.lineTo(3.2, -.2); c.stroke();
+          c.restore();
+        }
+        if (!back) for (const x of [-.9, .7]) gold(c, cx + x, cy + ry - .2, .55);
+        c.restore();
+      },
+      legs(c, t, legs, far) {
+        for (const L of legs) {
+          const [, , kx, ky, fx, fy, w] = L, r = w * .4 + .35, col = far ? "#6a4426" : "#8a5a33";
+          P(c, `M${fx - 3.1} ${fy + .3}h6.4v1.1h-6.4z`, "#5a3418", .35);
+          for (const k of [0, 1]) legRing(c, fx, fy - 2.6 - k * 2.6, r, .4, col);
+          c.lineCap = "round"; c.strokeStyle = col; c.lineWidth = .45;
+          c.beginPath(); for (const k of [0]) { const ya = fy - 2.6, yb = ya - 2.6; c.moveTo(fx - r, ya + .5); c.lineTo(fx + r, yb + .5); c.moveTo(fx + r, ya + .5); c.lineTo(fx - r, yb + .5); } c.stroke();
+          E(c, fx + r * .6, fy - 5.4, .45, .4, "#e8c25a", .25);
+        }
+      },
+    },
+    { // Medioevo: mantello smerlato con le stelle, cintura di corda, cappuccio sulla nuca, cappello con la tesa intera, maniche a campana
+      body(c) {
+        const hemD = lat(.55, 21, -21, 1.8, 8);
+        const robe = new Path2D(hemD + "L-22 -14L22 -14Z");
+        P(c, robe, LG(c, 0, -11, 0, 8, "#6a50b8", "#3d2a80", "#271a56"), 0);
+        c.save(); c.clip(robe);
+        for (const x of [-15, -8.5, -2, 4.5, 11]) fold(c, `M${x + 2} -11Q${x - 1} -2 ${x + .5} 9`, "rgba(10,5,30,.4)", "rgba(200,180,255,.22)", 1.2);
+        for (const [x, y, r] of [[-13, -5, 1.7], [-4, -8, 1.2], [5, -3, 1.5], [-9, 2, 1], [10, -8, 1.1], [-17, -1, .9], [15, 1, 1], [1, 3.5, .8]]) onBody(c, x, y, c => spark(c, 0, 0, r, "#ffd36b"));
+        onBody(c, -2, -1, c => P(c, "M-1 -2.2A2.4 2.4 0 1 0 1 2A1.9 1.9 0 0 1 -1 -2.2Z", "#ffe9a8", 0));
+        vol(c, .45);
+        c.restore();
+        P(c, hemD, null, 1.8, "#21164a"); P(c, hemD, null, .8, "#e8c25a");
+        const belt = lat(.08, -20.6, 20.6);
+        P(c, belt, null, 1.8, INK); P(c, belt, null, 1.2, "#d9b46a");
+        c.setLineDash([.5, .5]); P(c, belt, null, .9, "rgba(120,80,30,.6)"); c.setLineDash([]);
+      },
+      over(c) {
+        const y = latY(.08, 7);
+        E(c, 7, y, 1.2, .9, RG(c, 7, y, 1.2, "#f0d896", "#a8843a"), .4);
+        for (const [dx, len] of [[-.6, 6.6], [.7, 5.8]]) { P(c, `M${7 + dx} ${y + .6}q${dx} ${len / 2} ${dx * .4} ${len}`, null, 1.1, INK); P(c, `M${7 + dx} ${y + .6}q${dx} ${len / 2} ${dx * .4} ${len}`, null, .7, "#d9b46a"); E(c, 7 + dx * 1.4, y + len + .9, .7, 1.1, LG(c, 0, y + len, 0, y + len + 2, "#e8c25a", "#9a7420"), .35); }
+      },
+      neckBack(c, t, x1, y1, x2, y2) {
+        const N = NK(x1, y1, x2, y2, .25);
+        c.save(); c.translate(N.a - N.nx * 3.4, N.b - N.ny * 3.4); c.rotate(N.dir);
+        P(c, "M-6 1.4C-7 -3.4 -1 -5.6 3.6 -3.4C6 -2 5.6 1 4 2.4Z", LG(c, 0, -5, 0, 2, "#6a50b8", "#2e2066"), .55);
+        fold(c, "M-4.4 .4C-3.6 -2.4 0 -3.6 3 -2.2", "rgba(10,5,30,.45)", "rgba(200,180,255,.25)", .8);
+        c.restore();
+        ringArc(c, N, 5.4, 2.2, false, 2.6, "#3d2a80");
+      },
+      neck(c, t, x1, y1, x2, y2) { const N = NK(x1, y1, x2, y2, .25); ringArc(c, N, 5.4, 2.2, true, 2.6, "#4a3494"); ringArc(c, N, 5.4, 3, true, .5, "#e8c25a", null); },
+      hat: [1.8, -7.4, -.16],
+      headBack(c) {
+        c.save(); c.translate(...this.hat.slice(0, 2)); c.rotate(this.hat[2]);
+        const b = new Path2D(); b.ellipse(1, .2, 8.8, 2.3, 0, Math.PI, 2 * Math.PI); b.closePath();
+        P(c, b, LG(c, 0, -2, 0, .2, "#21164a", "#3d2a80"), .55);
+        c.restore();
+      },
+      head(c, t) {
+        c.save(); c.translate(...this.hat.slice(0, 2)); c.rotate(this.hat[2]);
+        const sw = Math.sin(t * .002) * .9;
+        P(c, `M-4.6 .2C-3.6 -5 -1.6 -10 1 -14C2.4 -16.4 ${5 + sw} -18 ${7.8 + sw} -16.2C${5 + sw} -15.8 3.6 -13.6 3.8 -10C4 -6.4 5.4 -3 6.6 .2Z`, LG(c, -4.6, 0, 6.6, 0, "#2a1d5c", "#7a5ed0", "#4a3294", "#21164a"), .6);
+        P(c, "M-4.3 -1.6Q1 -.2 6.3 -1.6L6.6 .1Q1 1.6 -4.6 .1Z", LG(c, -4, 0, 6, 0, "#9a7420", "#f6dc8a", "#9a7420"), .35);
+        spark(c, .8, -6, 1.3, "#ffd36b"); spark(c, 2.4, -10.6, .8, "#ffe9a8"); spark(c, -1.6, -3.8, .6, "#ffe9a8"); spark(c, 7.8 + sw, -16.4, .9, "#ffd36b");
+        const f = new Path2D(); f.ellipse(1, .2, 8.8, 2.3, 0, 0, Math.PI); f.closePath();
+        P(c, f, LG(c, 0, 0, 0, 2.6, "#5a40a8", "#2a1d5c"), .55);
+        c.strokeStyle = "rgba(220,200,255,.35)"; c.lineWidth = .3; c.beginPath(); c.ellipse(1, .2, 8.3, 1.8, 0, .3, 2.8); c.stroke();
+        c.restore();
+      },
+      legs(c, t, legs, far) { const L = legs[1]; const [ex, ey, W] = sleeve(c, L, far, .9, 1.2, LG(c, 0, L[1], 0, L[3], "#5a40a8", "#2e2066"), null, .9, .5); legRing(c, ex, ey, W, .7, "#e8c25a"); },
+    },
+    { // Rivoluzione scientifica: farsetto a costine, mantello, gorgiera vera (un disco attorno al collo), basco, maniche a sbuffo e calzoni
+      body(c) {
+        P(c, "M-22 -14H22V14H-22Z", LG(c, 0, -11, 0, 11, "#54447c", "#30254f", "#1c1434"), 0);
+        for (let x = -3; x <= 18; x += 2.6) { const g = LG(c, x, 0, x + 2.6, 0, "rgba(0,0,0,.22)", "rgba(225,205,255,.22)", "rgba(0,0,0,.22)"); c.fillStyle = g; c.fillRect(x, -12, 2.6, 24); }
+        const sash = new Path2D(lat(.18, -21, 21) + lat(.42, 21, -21, 0, 0, "L") + "Z");
+        P(c, sash, LG(c, 0, 2, 0, 6, "#c0485a", "#7a2030"), .45);
+        for (const y of [-7, -3.6, -.2, 3.2]) onBody(c, 15.6, y, c => gold(c, 0, 0, .75));
+        const cape = new Path2D("M-22 -14H-2C-4 -4 -7.6 4 -12.6 14H-22Z");
+        P(c, cape, LG(c, -20, -10, -6, 8, "#2e2648", "#120e1e"), 0);
+        c.save(); c.clip(cape); fold(c, "M-7.6 -11Q-10.6 0 -15.6 12", "rgba(0,0,0,.5)", "rgba(200,180,255,.2)", 1.2); fold(c, "M-14.4 -11Q-16.4 0 -19.6 10", "rgba(0,0,0,.5)", "rgba(200,180,255,.2)", 1.2); c.restore();
+        P(c, "M-2 -14C-4 -4 -7.6 4 -12.6 14", null, 1.6, INK); P(c, "M-2 -14C-4 -4 -7.6 4 -12.6 14", null, .8, "#d9b46a");
+        vol(c, .45);
+      },
+      ruff(c, N, front) {
+        const R = 7, D = 3.4;
+        c.save(); c.translate(N.a, N.b); c.rotate(N.ang);
+        if (front) { c.beginPath(); c.rect(-12, 0, 24, 12); c.clip(); }
+        for (let i = 0; i < 24; i++) { const th = i / 24 * 6.283; E(c, Math.cos(th) * R, Math.sin(th) * D, 1.5, .7 + .6 * Math.abs(Math.cos(th)), LG(c, 0, -3, 0, 3, "#ffffff", "#e8dfcf"), .3, th); }
+        E(c, 0, 0, R - .3, D - .2, LG(c, 0, -D, 0, D, "#ffffff", "#efe7d8", "#d8ccb8"), .3);
+        c.strokeStyle = "rgba(120,100,140,.45)"; c.lineWidth = .22;
+        for (let i = 0; i < 24; i++) { const th = i / 24 * 6.283; c.beginPath(); c.moveTo(Math.cos(th) * 2, Math.sin(th) * .8); c.lineTo(Math.cos(th) * (R - .4), Math.sin(th) * (D - .3)); c.stroke(); }
+        c.restore();
+      },
+      neckBack(c, t, x1, y1, x2, y2) { this.ruff(c, NK(x1, y1, x2, y2, .3), false); },
+      neck(c, t, x1, y1, x2, y2) { this.ruff(c, NK(x1, y1, x2, y2, .3), true); },
+      cap: [1.2, -7, -.3],
+      headBack(c, t) {
+        c.save(); c.translate(...this.cap.slice(0, 2)); c.rotate(this.cap[2]);
+        c.save(); c.translate(-4.4, -1.4); c.rotate(-.7 + Math.sin(t * .003) * .07);
+        P(c, "M0 0C-2.4 -4 -1.4 -9.4 3.2 -12.6C2.2 -8.4 3.4 -4.2 1.2 0Z", LG(c, 0, 0, 2, -12, "#fffaf0", "#dccbf6", "#b49ae6"), .4);
+        c.strokeStyle = "rgba(120,95,170,.55)"; c.lineWidth = .22; for (let i = 1; i < 9; i++) { const y = -i * 1.3; c.beginPath(); c.moveTo(.4 + i * .1, y); c.lineTo(-1 + i * .25, y - 1.2); c.stroke(); }
+        c.restore();
+        const b = new Path2D(); b.ellipse(.8, .2, 7, 1.6, 0, Math.PI, 2 * Math.PI); P(c, b, "#120e1e", .45);
+        c.restore();
+      },
+      head(c) {
+        c.save(); c.translate(...this.cap.slice(0, 2)); c.rotate(this.cap[2]);
+        P(c, "M-6.4 .4C-7.4 -3.8 1 -6.4 7.6 -2.6C9.4 -1.4 8.8 .6 7 .8C2 1.8 -3 1.6 -6.4 .4Z", LG(c, -6, -5, 5, 1, "#5a4884", "#2a2048", "#140f24"), .5);
+        c.strokeStyle = "rgba(225,205,255,.3)"; c.lineWidth = .5; c.beginPath(); c.moveTo(-4.6, -2); c.quadraticCurveTo(0, -4.6, 5, -2.8); c.stroke();
+        const f = new Path2D(); f.ellipse(.8, .2, 7, 1.6, 0, 0, Math.PI); c.lineCap = "round"; c.strokeStyle = INK; c.lineWidth = 1.5; c.stroke(f); c.strokeStyle = "#d9b46a"; c.lineWidth = .8; c.stroke(f);
+        gold(c, -3.8, .6, .8);
+        c.restore();
+      },
+      legs(c, t, legs, far) {
+        // sbuffo sulla zampa davanti, calzoni a sbuffo con i tagli su quella dietro
+        const F = legs[1], [ex, ey, W] = sleeve(c, F, far, .4, 1.6, LG(c, 0, F[1], 0, F[3], "#54447c", "#2a2048"), null, .6);
+        for (let i = 0; i < 8; i++) { const th = i / 8 * Math.PI; E(c, ex + Math.cos(th) * W, ey + Math.sin(th) * .7, .9, .55, "#fffaf0", .25); }
+        const H = legs[0], [x, y, , , , , w] = H, top = bodyBottom(H) - .6, r = w / 2 + 2;
+        const d = `M${x - r} ${top}C${x - r - 1.4} ${top + 3} ${x - r} ${top + 5} ${x - r * .6} ${top + 5.6}L${x + r * .6} ${top + 5.6}C${x + r} ${top + 5} ${x + r + 1.4} ${top + 3} ${x + r} ${top}Z`;
+        P(c, d, LG(c, x - r, 0, x + r, 0, "#1c1434", "#54447c", "#1c1434"), .5);
+        c.save(); c.clip(new Path2D(d)); for (const dx of [-2, 0, 2]) { c.fillStyle = "#c0485a"; c.fillRect(x + dx - .35, top, .7, 6); } c.restore();
+        legRing(c, x, top + 5.6, r * .6, .6, "#d9b46a");
+        if (far) { P(c, d, "rgba(20,10,40,.22)", 0); }
+      },
+    },
+    { // Ottocento: marsina con le code, panciotto, orologio a catena, colletto e papillon in 3D, cilindro con la tesa intera, polsini
+      body(c) {
+        P(c, "M-22 -14H22V14H-22Z", LG(c, 0, -11, 0, 11, "#40426a", "#25263f", "#15162a"), 0);
+        fold(c, "M-6 -11Q-8 0 -5 11", "rgba(0,0,0,.4)", "rgba(200,200,255,.14)"); fold(c, "M-14 -10Q-15.5 0 -13 10", "rgba(0,0,0,.4)", "rgba(200,200,255,.14)");
+        const vest = new Path2D("M7 -14H22V14H9C11 6 10 -4 7 -14Z");
+        P(c, vest, LG(c, 8, -10, 20, 10, "#b04654", "#6a2030"), 0);
+        c.save(); c.clip(vest);
+        for (let y = -11, r = 0; y < 11; y += 2.2, r++) for (let x = 8 + (r % 2) * 1.2; x < 21; x += 2.4) onBody(c, x, y, c => { c.fillStyle = "rgba(255,215,170,.18)"; c.beginPath(); c.moveTo(0, -.7); c.lineTo(.5, 0); c.lineTo(0, .7); c.lineTo(-.5, 0); c.fill(); });
+        c.restore();
+        P(c, "M7 -14C10 -4 11 6 9 14", null, 2.4, INK); P(c, "M7 -14C10 -4 11 6 9 14", null, 1.6, "#4c4e78"); P(c, "M7.6 -14C10.4 -4 11.4 6 9.4 14", null, .3, "rgba(255,255,255,.3)");
+        for (const y of [-5, -1.4, 2.2]) onBody(c, 13.4, y, c => gold(c, 0, 0, .7));
+        P(c, "M13.4 -1.4C14.6 3.4 17.2 4.4 18.6 2.6", null, .9, "rgba(40,20,10,.35)"); P(c, "M13.4 -1.4C14.6 3.4 17.2 4.4 18.6 2.6", null, .5, "#f0cc66");
+        onBody(c, 18.2, 2.4, c => { gold(c, 0, 0, 1.2); E(c, 0, 0, .8, .8, "#fffaf0", .2); });
+        vol(c, .45);
+      },
+      over(c) {
+        const y0 = latY(.5, -15), y1 = latY(.5, -10.6);
+        P(c, `M-15.6 ${y0}L-20.4 14.6L-17.6 14.2L-13.4 ${y1 + 1}Z`, LG(c, -19, 4, -14, 14, "#2c2e4c", "#101122"), .5);
+        P(c, `M-13.4 ${y1 + 1}L-16.4 14.8L-13.8 14.2L-10.6 ${y1}Z`, LG(c, -16, 4, -11, 14, "#3a3c60", "#14152a"), .5);
+      },
+      neckBack(c, t, x1, y1, x2, y2) { ringArc(c, NK(x1, y1, x2, y2, .22), 5.2, 2, false, 1.8, "#e8e4dc"); },
+      neck(c, t, x1, y1, x2, y2) {
+        const N = NK(x1, y1, x2, y2, .22); ringArc(c, N, 5.2, 2, true, 1.8, "#fffdf6");
+        const [x, y] = ringPt(N, 5.2, 2, .55);
+        c.save(); c.translate(x, y); c.rotate(N.dir + Math.PI / 2 - .3);
+        for (const s of [-1, 1]) P(c, `M0 0L${s * 3.4} -2.1Q${s * 4} 0 ${s * 3.4} 2.1Z`, LG(c, 0, -2, 0, 2, s > 0 ? "#d85866" : "#b5404e", "#7a1a28"), .45);
+        c.strokeStyle = "rgba(0,0,0,.25)"; c.lineWidth = .3; for (const s of [-1, 1]) { c.beginPath(); c.moveTo(s * 1, 0); c.lineTo(s * 3, -1); c.moveTo(s * 1, 0); c.lineTo(s * 3, 1); c.stroke(); }
+        E(c, 0, 0, .9, 1.1, LG(c, 0, -1, 0, 1, "#d04a58", "#8a2030"), .35);
+        c.restore();
+      },
+      hat: [1.8, -7.6, -.1],
+      headBack(c) {
+        c.save(); c.translate(...this.hat.slice(0, 2)); c.rotate(this.hat[2]);
+        P(c, "M-7.4 .6Q-8 -1.8 -6.2 -1.4Q1 -3 8.2 -1.4Q10 -1.8 9.4 .6Z", LG(c, 0, -2, 0, .6, "#14131f", "#2e2c44"), .45);
+        c.restore();
+      },
+      head(c) {
+        c.save(); c.translate(...this.hat.slice(0, 2)); c.rotate(this.hat[2]);
+        P(c, "M-3.8 .2L-4.5 -10.6H6.5L5.8 .2Z", LG(c, -4.5, 0, 6.5, 0, "#0c0b14", "#4a4670", "#1a1828", "#0c0b14"), .5);
+        E(c, 1, -10.6, 5.5, 1.2, LG(c, -4, -11, 6, -10, "#2a2840", "#4a4670", "#1a1828"), .45);
+        P(c, "M-4 -2.6Q1 -1.4 6 -2.6L5.9 -.4Q1 .8 -3.9 -.4Z", LG(c, -4, 0, 6, 0, "#6a1f2e", "#c04a58", "#6a1f2e"), .3);
+        P(c, "M-7.4 .6Q-6.6 3 1 3Q8.6 3 9.4 .6Q1 2 -7.4 .6Z", LG(c, 0, .6, 0, 3, "#3a3654", "#0c0b14"), .45);
+        c.restore();
+        E(c, 4.2, -2.6, 2.5, 2.5, "rgba(220,235,255,.25)", .75, 0, "#d9b46a");
+        c.strokeStyle = "rgba(255,255,255,.8)"; c.lineWidth = .4; c.beginPath(); c.arc(4.2, -2.6, 1.8, 3.6, 4.3); c.stroke();
+        P(c, "M5.8 -.8Q6.8 3.6 4.6 7.4", null, .3, "#e8c25a");
+      },
+      legs(c, t, legs, far) {
+        const L = legs[1], [ex, ey, W] = sleeve(c, L, far, .8, 1.1, LG(c, 0, L[1], 0, L[3], "#40426a", "#15162a"), null);
+        legRing(c, ex, ey + .4, W - .2, 1.1, "#fffdf6"); gold(c, ex + W * .5, ey + 1, .5);
+      },
+    },
+    { // Novecento: camice col taschino che segue la pancia, cravatta, capelli alla Einstein attorno alla testa, occhiali con due lenti
+      body(c) {
+        P(c, "M-22 -14H22V14H-22Z", LG(c, 0, -11, 0, 11, "#ffffff", "#eef2f8", "#cfd7e6"), 0);
+        for (const x of [-16, -9, -2]) fold(c, `M${x + 1} -11Q${x - 1.4} 0 ${x + .6} 11`, "rgba(100,115,150,.3)", "rgba(255,255,255,.95)", 1.1);
+        P(c, "M9.6 -12Q7.6 0 10.4 13", null, .6, "rgba(100,115,150,.7)");
+        P(c, "M9.6 -12L13.6 -6L10.8 -4.4Z", LG(c, 9, -12, 13, -4, "#ffffff", "#d8e0ec"), .5, "rgba(100,115,150,.7)");
+        for (const y of [1, 6]) onBody(c, 10.2, y, c => E(c, 0, 0, .6, .6, "#f4f7fb", .35, 0, "rgba(100,115,150,.8)"));
+        // taschino: il bordo sopra segue la curva della pancia
+        const pk = new Path2D(lat(-.36, .4, 6.6) + `L6.6 2.6Q3.5 3.6 .4 2.6Z`);
+        P(c, "M1.8 -3.4V-6.6", null, 1, "#3a5ad0"); P(c, "M1.8 -6.6V-7.2", null, .7, "#c8ccd8");
+        P(c, "M3.8 -3.4V-6", null, 1, "#d04a3a"); P(c, "M5.2 -3.4V-5.2", null, .9, "#e8b43a");
+        P(c, pk, "rgba(236,241,248,.97)", .5, "rgba(100,115,150,.75)");
+        P(c, lat(-.36, .4, 6.6), null, .3, "rgba(255,255,255,1)");
+        onBody(c, 15, 0, c => { P(c, "M-1.9 -2.5h3.8v5h-3.8z", "#ffffff", .4, "rgba(100,115,150,.8)"); P(c, "M-1.3 -1.9h1.6v1.8h-1.6z", "#7b4fd6", 0); P(c, "M-1.3 .9H1.3M-1.3 1.9H.7", null, .3, "rgba(100,115,150,.8)"); P(c, "M0 -2.5V-3.9", null, .35, "#9aa0a8"); });
+        vol(c, .32);
+      },
+      neckBack(c, t, x1, y1, x2, y2) { ringArc(c, NK(x1, y1, x2, y2, .18), 5.2, 2, false, 1.8, "#dfe6f0"); },
+      neck(c, t, x1, y1, x2, y2) {
+        const N = NK(x1, y1, x2, y2, .18); ringArc(c, N, 5.2, 2, true, 1.8, "#f6f9fc");
+        const [x, y] = ringPt(N, 5.2, 2, .5);
+        P(c, `M${x - .9} ${y - .3}L${x + .9} ${y - .3}L${x + 1.3} ${y + 4.4}L${x + .1} ${y + 6}L${x - 1.1} ${y + 4.4}Z`, LG(c, x - 1, 0, x + 1.2, 0, "#2a3a8a", "#5a6ad0", "#2a3a8a"), .4);
+        P(c, `M${x - .7} ${y + 1.4}L${x + 1} ${y + 2.4}M${x - .9} ${y + 3.2}L${x + 1.2} ${y + 4.2}`, null, .35, "rgba(255,210,170,.6)");
+        E(c, x, y - .2, 1, .8, "#3a4a9a", .35);
+        for (const s of [-1, 1]) P(c, `M${x} ${y - .6}l${s * 2.4} -.6l${s * -.6} 2.2z`, "#ffffff", .35, "rgba(100,115,150,.8)");
+      },
+      puffs: [[-4.2, -6.2, 2.2], [-2, -8.8, 2.1], [.9, -9.8, 1.9], [-5.4, -3, 1.7], [3.6, -9.6, 1.5], [-2.8, -7, 1.6], [.2, -8.6, 1.5], [-4.4, -4.4, 1.4], [2.6, -8.4, 1.2]],
+      hair(c, t, idx) {
+        for (const i of idx) { const [x, y, r] = this.puffs[i], w = Math.sin(t * .003 + i * 1.7) * .25; E(c, x + w, y, r + .55, r + .5, INK, 0); }
+        for (const i of idx) { const [x, y, r] = this.puffs[i], w = Math.sin(t * .003 + i * 1.7) * .25; E(c, x + w, y, r, r * .95, RG(c, x + w, y, r, "#ffffff", "#f1edf7", "#cfc8de"), 0); c.strokeStyle = "rgba(150,140,175,.6)"; c.lineWidth = .25; c.beginPath(); c.arc(x + w, y, r * .55, 3.4, 4.6); c.stroke(); }
+      },
+      headBack(c, t) {
+        this.hair(c, t, [0, 1, 2, 3, 4]);
+        c.save(); c.globalAlpha *= .9; E(c, 9.7, -2.8, .55, 2, "rgba(220,235,255,.25)", .55, 0, "#2a2236"); c.restore();
+      },
+      head(c, t) {
+        this.hair(c, t, [5, 6, 7, 8]);
+        P(c, "M2 -3.2Q-.6 -4.2 -3.6 -3.4", null, .55, "#2a2236");
+        E(c, 4.2, -2.6, 2.3, 2.3, "rgba(220,235,255,.22)", .65, 0, "#2a2236");
+        c.strokeStyle = "rgba(255,255,255,.8)"; c.lineWidth = .4; c.beginPath(); c.arc(4.2, -2.6, 1.6, 3.6, 4.3); c.stroke();
+        P(c, "M6.5 -3.2Q8 -3.9 9.3 -3.3", null, .55, "#2a2236");
+      },
+      legs(c, t, legs, far) {
+        const L = legs[1], [ex, ey, W] = sleeve(c, L, far, .85, 1.2, LG(c, 0, L[1], 0, L[3], "#ffffff", "#d8e0ec"), "#e6ecf4", .4);
+        fold(c, `M${L[0] - .6} ${bodyBottom(L) + 1}Q${L[0] + 1} ${(bodyBottom(L) + ey) / 2} ${L[0] - .2} ${ey - .6}`, "rgba(100,115,150,.35)", "rgba(255,255,255,.9)", .6);
+      },
+    },
+    { // Oggi: felpa col bordo a coste lungo la pancia e la tasca curva, cappuccio sulla nuca, cuffie che girano attorno alla testa, scarpe da ginnastica
+      body(c) {
+        P(c, "M-22 -14H22V14H-22Z", LG(c, 0, -11, 0, 11, "#9a7ef0", "#6a4fc8", "#46329c"), 0);
+        for (const x of [-15, -8]) fold(c, `M${x + 1} -11Q${x - 1.2} -1 ${x + .4} 6`, "rgba(30,15,80,.35)", "rgba(230,220,255,.25)", 1.1);
+        const rib = new Path2D(lat(.66, -21, 21) + "L22 14L-22 14Z");
+        P(c, rib, LG(c, 0, 6, 0, 11, "#5a42b0", "#34257a"), 0);
+        c.save(); c.clip(rib); c.strokeStyle = "rgba(20,10,60,.35)"; c.lineWidth = .3; for (let x = -21; x < 22; x += 1) { c.beginPath(); c.moveTo(x, latY(.66, x)); c.lineTo(x, 12); c.stroke(); } c.restore();
+        P(c, lat(.66, -21, 21), null, .5, "rgba(20,10,60,.55)");
+        const pocket = new Path2D(lat(.02, -3, 8) + `L10.4 ${latY(.66, 10.4)}` + lat(.66, 10.4, -5.4, 0, 0, "L") + "Z");
+        P(c, pocket, "rgba(40,20,110,.18)", .5, "rgba(30,15,90,.55)");
+        P(c, lat(.02, -3, 8), null, .35, "rgba(230,220,255,.4)");
+        onBody(c, 2.4, -4.6, c => { c.fillStyle = "#ffb27a"; c.font = "italic 700 5px 'Latin Modern',Georgia,serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("χ²", 0, 0); });
+        vol(c, .45);
+      },
+      neckBack(c, t, x1, y1, x2, y2) {
+        const N = NK(x1, y1, x2, y2, .2);
+        c.save(); c.translate(N.a - N.nx * 3.6, N.b - N.ny * 3.6); c.rotate(N.dir);
+        P(c, "M-6.4 1.6C-7.6 -3.6 -1 -6 4 -3.6C6.4 -2.2 6 1 4.2 2.6Z", LG(c, 0, -5, 0, 2, "#9a7ef0", "#4a35a0"), .55);
+        P(c, "M-4.6 .6C-3.6 -2.6 .6 -3.8 3.4 -2", null, 1.2, "rgba(30,15,80,.45)");
+        c.restore();
+        ringArc(c, N, 5.4, 2.2, false, 2.6, "#5a42b0");
+      },
+      neck(c, t, x1, y1, x2, y2) {
+        const N = NK(x1, y1, x2, y2, .2); ringArc(c, N, 5.4, 2.2, true, 2.6, "#7d60dc");
+        for (const th of [.35, .95]) { const [x, y] = ringPt(N, 5.4, 2.2, th), sw = Math.sin(t * .002 + th * 3) * .3; P(c, `M${x} ${y}q${.6 + sw} 2.8 ${-.2 + sw} 5.4`, null, .55, "#f4f0ff"); E(c, x - .2 + sw, y + 5.9, .38, .7, "#ff9a5a", .2); }
+      },
+      headBack(c) {
+        for (const [col, lw] of [[INK, 2.3], ["#1d1726", 1.6]]) { c.strokeStyle = col; c.lineWidth = lw; c.lineCap = "round"; c.beginPath(); c.moveTo(1.6, -10.4); c.quadraticCurveTo(6.4, -10.4, 6.8, -5.6); c.stroke(); }
+        c.save(); c.translate(7, -4.4); c.rotate(-.2); E(c, 0, 0, 1.4, 2.6, LG(c, -1, 0, 1, 0, "#a8481a", "#e0702e"), .45); c.restore();
+      },
+      head(c) {
+        for (const [col, lw] of [[INK, 2.3], ["#2a2236", 1.6], ["rgba(255,255,255,.3)", .4]]) { c.strokeStyle = col; c.lineWidth = lw; c.lineCap = "round"; c.beginPath(); c.moveTo(-3.6, -5.6); c.quadraticCurveTo(-3.4, -10.6, 1.6, -10.4); c.stroke(); }
+        c.save(); c.translate(-3.6, -3); c.rotate(.2);
+        P(c, "M-1.4 -3.4h2.6a1.4 1.4 0 0 1 1.4 1.4v4a1.4 1.4 0 0 1 -1.4 1.4h-2.6z", "#1d1726", .45);
+        E(c, -1.4, 0, 2, 3.4, LG(c, -3, -3, 1, 3, "#ffc08a", "#e0702e", "#a8481a"), .5);
+        E(c, -1.6, -.2, 1.1, 2, "rgba(255,255,255,.18)", 0);
+        E(c, -1.2, -2.2, .45, .45, "#7cf0b8", 0); glow(c, -1.2, -2.2, 1.6, "124,240,184", .6);
+        c.restore();
+      },
+      legs(c, t, legs, far) {
+        const F = legs[1], [ex, ey, W] = sleeve(c, F, far, .85, 1.2, LG(c, 0, F[1], 0, F[3], "#8a6ae0", "#4a35a0"), null);
+        P(c, `M${ex - W} ${ey - 1.6}H${ex + W}V${ey}H${ex - W}Z`, "#5a42b0", .45); c.strokeStyle = "rgba(20,10,60,.4)"; c.lineWidth = .25; for (let x = ex - W + .6; x < ex + W; x += .8) { c.beginPath(); c.moveTo(x, ey - 1.5); c.lineTo(x, ey - .1); c.stroke(); }
+        for (const L of legs) {
+          const fx = L[4], fy = L[5];
+          P(c, `M${fx - 2.8} ${fy - 2.6}Q${fx} ${fy - 3.6} ${fx + 2} ${fy - 2.4}Q${fx + 3.8} ${fy - 1.2} ${fx + 3.6} ${fy}L${fx - 3} ${fy}Z`, LG(c, 0, fy - 3, 0, fy, far ? "#d8d2e4" : "#ffffff", far ? "#a8a0bc" : "#dcd6ea"), .45);
+          P(c, `M${fx - 3.2} ${fy - .1}H${fx + 3.8}Q${fx + 4} ${fy + 1.1} ${fx + 3.4} ${fy + 1.2}H${fx - 3.2}Q${fx - 3.6} ${fy + .6} ${fx - 3.2} ${fy - .1}Z`, far ? "#b06030" : "#f0884a", .4);
+          P(c, `M${fx - 1.6} ${fy - 1.2}Q${fx + .6} ${fy - .4} ${fx + 2.6} ${fy - 1.4}`, null, .5, far ? "#5a42b0" : "#7b4fd6");
+          P(c, `M${fx - .6} ${fy - 3.1}l.8 .5M${fx + .6} ${fy - 2.9}l.7 .5`, null, .3, "#9a90b4");
+        }
+      },
+    },
+  ];
+  const PROP_SHADOW = [4.4, 5, 5.2, 6.2, 5, 4.4, 0];
+  const FITS = NEW_FITS.map((f, i) => Object.assign({}, f, { prop(c, t, by) { c.translate(2.4, 0); if (PROP_SHADOW[i]) shadow(c, PROP_SHADOW[i], 31); OLD_FITS[i].prop.call(this, c, t, by); } }));
+  function cowSvg() { return `<canvas class="sd-cowcv"></canvas>`; }
+  // scenario a tutto schermo: paesaggio largo, la mucca sta sul terreno al centro
+  function sceneSvg(era) {
+    const d = dark();
+    const stars = Array.from({ length: 70 }, (_, i) => { const x = (i * 137) % 800, y = (i * 61) % 230, r = .6 + (i % 3) * .45;
+      return `<circle class="${i % 5 ? "" : "tw"}" style="animation-delay:${-(i % 7) * .6}s" cx="${x}" cy="${y}" r="${r}" fill="${d ? "#efe6ff" : "#7a4fd0"}" opacity="${d ? .35 + (i % 4) * .15 : .1 + (i % 3) * .05}"/>`; }).join("");
+    const sky = d ? `<linearGradient id="sdsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0e0a1c"/><stop offset=".6" stop-color="#22173f"/><stop offset="1" stop-color="#3a2350"/></linearGradient>`
+      : `<linearGradient id="sdsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6efe2"/><stop offset=".65" stop-color="#f7e6d2"/><stop offset="1" stop-color="#f3d3b8"/></linearGradient>`;
+    const glow = `<radialGradient id="sdglow"><stop offset="0" stop-color="#ffb36b" stop-opacity=".55"/><stop offset="1" stop-color="#ffb36b" stop-opacity="0"/></radialGradient>`;
+    const head = `<svg viewBox="0 0 800 450" preserveAspectRatio="xMidYMax slice" class="sd-scene"><defs>${sky}${glow}</defs><rect width="800" height="450" fill="url(#sdsky)"/>${stars}`;
+    const C = d ? { far: "#2c1f4a", mid: "#22183b", near: "#170f29", line: "#c4a8ff", rock: "#3a2c5a" } : { far: "#ead8c0", mid: "#e2c8a6", near: "#d6b68e", line: "#8a5a33", rock: "#c9ab86" };
+    if (era === 0) return head + `
+      <circle cx="640" cy="90" r="26" fill="${d ? "#f3ecff" : "#fff6dc"}" opacity="${d ? .9 : .8}"/><circle cx="632" cy="84" r="5" fill="${d ? "#ddd0f4" : "#f0e2bd"}"/>
+      <path d="M0 330L90 250L170 300L260 220L360 290L450 240L560 300L650 230L800 300V450H0z" fill="${C.far}"/>
+      <path d="M0 360Q120 320 240 345T480 335T800 350V450H0z" fill="${C.mid}"/>
+      <path d="M-10 450V250Q20 170 110 175Q170 180 190 260L200 450z" fill="${C.rock}"/><path d="M60 450V320Q70 280 110 285Q140 290 140 330V450z" fill="${C.near}"/>
+      <g opacity="${d ? .5 : .55}" fill="${d ? "#ff9a5c" : "#b5462e"}"><path d="M40 250l3-10l3 10l4-8l1 9l5-6l-3 12q-7 6-13 0z"/><ellipse cx="160" cy="230" rx="6" ry="4"/></g>
+      <g stroke="${C.line}" stroke-opacity="${d ? .55 : .6}" stroke-width="2.4" fill="none" stroke-linecap="round"><path d="M28 210q12-10 26-3q10 6 22 0M36 206l-4 10M62 206l3 10"/></g>
+      <path d="M0 400Q200 380 400 392T800 385V450H0z" fill="${C.near}"/>
+      <circle cx="560" cy="380" r="70" fill="url(#sdglow)"/>
+      <g transform="translate(560 392)"><path d="M-18 6l36-8M-18-2l36 8" stroke="#6b4426" stroke-width="5" stroke-linecap="round"/>
+        <path class="sd-flame" d="M0 0c-14-8-6-26 0-36c2 10 14 14 8 28c-2 6-4 8-8 8z" fill="#ff9a3c"/><path class="sd-flame b" d="M1 -2c-6-5-2-13 0-19c2 6 7 9 4 15z" fill="#ffe07a"/></g>
+      ${[[700, 395], [470, 400], [300, 402]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="14" ry="6" fill="${C.rock}"/>`).join("")}
+      <g transform="translate(740 330)"><path d="M0 70V10" stroke="${d ? "#2a1d40" : "#9a7650"}" stroke-width="7"/><circle cx="0" cy="0" r="28" fill="${d ? "#24193d" : "#b9a37a"}"/><circle cx="-18" cy="14" r="18" fill="${d ? "#24193d" : "#b9a37a"}"/></g></svg>`;
+    // dal Medioevo in poi: un paesaggio per era, con colline, edifici e cielo propri
+    const hills = `<path d="M0 340Q140 290 280 320T560 300T800 320V450H0z" fill="${C.far}"/><path d="M0 380Q200 350 420 368T800 360V450H0z" fill="${C.mid}"/>`;
+    const ground = `<path d="M0 405Q240 392 480 400T800 398V450H0z" fill="${C.near}"/>`;
+    const wall = d ? "#2e2450" : "#efe5cf", edge = d ? "#4a3a6a" : "#cdbf9f", win = d ? "#ffcf7a" : "#7a4fd0";
+    if (era === 2) return head + `<circle cx="640" cy="80" r="24" fill="${d ? "#f3ecff" : "#fff6dc"}" opacity=".85"/>` + hills + `
+      <g transform="translate(70 0)"><rect x="0" y="250" width="120" height="130" fill="${wall}" stroke="${edge}"/><path d="M-6 250h132l-66-50z" fill="${d ? "#3a2d64" : "#c9a87a"}" stroke="${edge}"/>
+        <circle cx="60" cy="290" r="16" fill="none" stroke="${edge}" stroke-width="3"/><circle cx="60" cy="290" r="6" fill="${win}" opacity=".7"/><path d="M50 380v-36q10-12 20 0v36z" fill="${d ? "#1b1428" : "#a8885c"}"/>
+        <rect x="130" y="170" width="40" height="210" fill="${wall}" stroke="${edge}"/><path d="M126 170h48l-24-40z" fill="${d ? "#3a2d64" : "#c9a87a"}" stroke="${edge}"/><path d="M142 210v-14q8-8 16 0v14z" fill="${d ? "#1b1428" : "#6a5236"}"/><path d="M150 132v-14M144 124h12" stroke="${edge}" stroke-width="2"/></g>
+      <g transform="translate(640 300)"><path d="M-12 80l6-70h12l6 70z" fill="${wall}" stroke="${edge}"/><g class="sd-mill" style="transform-origin:0 10px"><path d="M0 10l-40-28M0 10l40-28M0 10l-28 40M0 10l28 40" stroke="${d ? "#c4a8ff" : "#8a5a33"}" stroke-width="3"/></g></g>` + ground + `</svg>`;
+    if (era === 3) return head + `<g fill="${d ? "#fff" : "#7a4fd0"}"><circle cx="560" cy="70" r="7" fill="${d ? "#f7d9b0" : "#d9a066"}"/>${[530, 548, 576, 590].map((x, i) => `<circle cx="${x}" cy="${70 + (i % 2 ? 1 : -1)}" r="1.8"/>`).join("")}</g>` + hills + `
+      <g transform="translate(150 380) rotate(4)"><rect x="-26" y="-220" width="52" height="220" fill="${wall}" stroke="${edge}"/>${[0, 1, 2, 3, 4, 5].map(i => `<path d="M-26 ${-30 - i * 32}h52" stroke="${edge}"/>${[-16, -4, 8].map(x => `<path d="M${x} ${-10 - i * 32}v-14q4-5 8 0v14" fill="none" stroke="${edge}"/>`).join("")}`).join("")}
+        <rect x="-18" y="-244" width="36" height="24" fill="${wall}" stroke="${edge}"/></g>
+      <g transform="translate(600 380)"><rect x="-50" y="-70" width="100" height="70" fill="${wall}" stroke="${edge}"/><path d="M-56 -70a56 56 0 0 1 112 0z" fill="${d ? "#3a2d64" : "#d8cbe8"}" stroke="${edge}"/><path d="M-6 -122l12 0l-2 52h-8z" fill="${d ? "#1b1428" : "#7a6a9a"}"/>
+        <g transform="rotate(-30 0 -100)"><rect x="-4" y="-150" width="10" height="50" rx="2" fill="${d ? "#c4a8ff" : "#8a5a33"}"/></g></g>` + ground + `</svg>`;
+    if (era === 4) return head + hills + `
+      ${[[520, 210, 26], [580, 170, 22], [660, 230, 30]].map(([x, h, w]) => `<rect x="${x}" y="${380 - h}" width="${w}" height="${h}" fill="${d ? "#2a2040" : "#b7a48c"}" stroke="${edge}"/><g class="sd-smoke" fill="${d ? "#4a3d66" : "#d8ccbc"}" opacity=".8"><circle cx="${x + w / 2}" cy="${360 - h}" r="12"/><circle cx="${x + w / 2 + 14}" cy="${340 - h}" r="16"/><circle cx="${x + w / 2 + 34}" cy="${318 - h}" r="20"/></g>`).join("")}
+      <rect x="470" y="300" width="260" height="80" fill="${wall}" stroke="${edge}"/>${[490, 530, 570, 610, 650, 690].map(x => `<rect x="${x}" y="320" width="22" height="30" fill="${win}" opacity="${d ? .75 : .35}"/>`).join("")}
+      <g transform="translate(150 380)"><path d="M0 0v-120" stroke="${d ? "#c4a8ff" : "#3a3550"}" stroke-width="4"/><path d="M-12 -120h24l-4 -22h-16z" fill="${d ? "#3a2d64" : "#3a3550"}"/><circle cx="0" cy="-130" r="${d ? 26 : 0}" fill="url(#sdglow)"/><circle cx="0" cy="-130" r="6" fill="#ffd36b"/></g>
+      <path d="M0 418H800M0 428H800" stroke="${edge}" stroke-width="3"/>${Array.from({ length: 27 }, (_, i) => `<rect x="${i * 30}" y="414" width="6" height="18" fill="${edge}"/>`).join("")}` + `</svg>`;
+    if (era === 5) return head + `<path d="M0 390Q400 370 800 390V450H0z" fill="${C.mid}"/>
+      ${[[20, 120], [70, 170], [130, 140], [190, 200], [250, 110], [300, 160], [370, 130]].map(([x, h]) => `<rect x="${x}" y="${390 - h}" width="48" height="${h}" fill="${d ? "#241a3e" : "#d9ccb8"}" stroke="${edge}"/>${Array.from({ length: Math.floor(h / 26) }, (_, k) => `<rect x="${x + 10}" y="${400 - h + k * 26}" width="8" height="10" fill="${win}" opacity="${d ? .6 : .25}"/><rect x="${x + 28}" y="${400 - h + k * 26}" width="8" height="10" fill="${win}" opacity="${d ? .4 : .2}"/>`).join("")}`).join("")}
+      <ellipse cx="600" cy="420" rx="170" ry="22" fill="none" stroke="${d ? "#c4a8ff" : "#7a4fd0"}" stroke-width="3" stroke-dasharray="10 6" opacity=".7"/>
+      <g class="sd-rocket" transform="translate(660 300)"><path d="M0 -70q12 16 12 46v34h-24v-34q0-30 12-46z" fill="${d ? "#efeaf8" : "#fffcf6"}" stroke="${edge}"/><circle cx="0" cy="-30" r="5" fill="#7a4fd0"/><path d="M-12 0l-10 14h10zM12 0l10 14h-10z" fill="#db6a2c"/>
+        <path class="sd-flame" d="M-8 12q8 30 16 0z" fill="#ff9a3c"/></g>` + ground + `</svg>`;
+    if (era === 6) return head + `
+      ${[[150, 70, 0], [430, 50, 1], [700, 110, 2]].map(([x, y, i]) => `<g class="sd-sat" style="animation-delay:${-i * 3}s" transform="translate(${x} ${y})"><rect x="-6" y="-4" width="12" height="8" fill="${d ? "#c9c2dd" : "#8a7aa8"}"/><rect x="-26" y="-3" width="18" height="6" fill="#4a6ad0"/><rect x="8" y="-3" width="18" height="6" fill="#4a6ad0"/></g>`).join("")}` + hills + `
+      ${[520, 600, 680, 760].map((x, i) => `<g transform="translate(${x} ${330 + i * 4})"><path d="M-2 60l1-60h2l1 60z" fill="${d ? "#c9c2dd" : "#fffcf6"}" stroke="${edge}"/><g class="sd-mill" style="animation-duration:${3 + i}s"><path d="M0 0l-4-34l4-4l4 4zM0 0l30 16l-2 6l-6-2zM0 0l-26 20l-4-4l2-6z" fill="${d ? "#c9c2dd" : "#fffcf6"}" stroke="${edge}" stroke-width=".8"/></g></g>`).join("")}
+      <g transform="translate(150 390)"><path d="M-6 0l-10-40h32l-10 40z" fill="${wall}" stroke="${edge}"/><path d="M-70 -90q70 60 140 0q-70 -20 -140 0z" fill="${d ? "#3a2d64" : "#f1ece0"}" stroke="${edge}" stroke-width="2" transform="rotate(-20 0 -60)"/><path d="M0 -50l20 -40" stroke="${edge}" stroke-width="2"/></g>
+      ${[300, 360, 420].map(x => `<path d="M${x} 400l20 -26h40l-20 26z" fill="#3b4a7a" stroke="${edge}"/>`).join("")}` + ground + `</svg>`;
+    const col = (x, h) => `<g transform="translate(${x} 0)"><rect x="-9" y="${380 - h}" width="18" height="${h}" fill="${d ? "#2e2450" : "#f1e9d8"}" stroke="${d ? "#4a3a6a" : "#cdbf9f"}"/>
+      ${[-4, 0, 4].map(k => `<path d="M${k} ${384 - h}V376" stroke="${d ? "#3d3060" : "#ddd1b6"}"/>`).join("")}<rect x="-13" y="${372 - h}" width="26" height="8" rx="2" fill="${d ? "#3a2d64" : "#e8dcc0"}"/></g>`;
+    const cons = `<g stroke="${C.line}" stroke-opacity="${d ? .45 : .3}" fill="${d ? "#fff" : "#7a4fd0"}"><path d="M470 70L510 52L552 74L596 60M510 52L524 104" fill="none"/>${[[470, 70], [510, 52], [552, 74], [596, 60], [524, 104]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.4"/>`).join("")}</g>`;
+    return head + cons + `
+      <circle cx="650" cy="300" r="40" fill="${d ? "#e8dcff" : "#ffd9a8"}" opacity="${d ? .25 : .7}"/>
+      <path d="M0 330H800V450H0z" fill="${d ? "#1a2a4a" : "#bcd6dc"}"/><g stroke="${d ? "#c4a8ff" : "#fff"}" stroke-opacity="${d ? .25 : .7}">${[340, 352, 366].map((y, i) => `<path d="M${520 + i * 30} ${y}h${120 - i * 20}M${80 + i * 60} ${y + 4}h60"/>`).join("")}</g>
+      <path d="M0 375Q200 360 420 372T800 368V450H0z" fill="${C.mid}"/>
+      <g><path d="M20 238L140 205L260 238z" fill="${d ? "#33285a" : "#efe5cf"}" stroke="${d ? "#4a3a6a" : "#cdbf9f"}"/><rect x="24" y="236" width="232" height="8" fill="${d ? "#3a2d64" : "#e8dcc0"}"/>
+        ${[40, 85, 130, 175, 220].map(x => col(x + 5, 132)).join("")}<rect x="14" y="380" width="252" height="10" fill="${d ? "#3a2d64" : "#e8dcc0"}"/></g>
+      <path d="M0 405Q240 392 480 400T800 398V450H0z" fill="${C.near}"/>
+      <g transform="translate(720 330)"><path d="M0 80Q-4 40 6 10" stroke="${d ? "#3a2a50" : "#8a6a48"}" stroke-width="7" fill="none"/>
+        ${[[-20, 0, 26], [16, -10, 24], [4, -26, 20], [-30, -18, 16]].map(([x, y, r]) => `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * .7}" fill="${d ? "#2a3a3a" : "#9db08a"}" opacity=".95"/>`).join("")}</g></svg>`;
+  }
+
+  const css = document.createElement("style");
+  css.textContent = `
+.sid{--bg:#f4eee3;--paper:#fffcf6;--paper2:#f7f1e6;--ink:#1d1726;--mut:#7a7385;--line:rgba(29,23,38,.1);--acc:#db6a2c;--vio:#7a4fd0;--ok:#2f8a4f;--ko:#c0384a;
+  --grad:linear-gradient(135deg,#7b4fd6,#f0884a);--sh:0 1px 2px rgba(60,40,20,.06),0 14px 34px -16px rgba(60,40,20,.35);--glassbg:rgba(255,252,246,.78);
+  position:fixed;inset:0;z-index:8000;color:var(--ink);font-family:"Geist",system-ui,sans-serif;overflow:hidden;background:var(--bg)}
+:root[data-theme="dark"] .sid{--bg:#100c1b;--paper:#1a1529;--paper2:#221b35;--ink:#efeaf8;--mut:#9a90b2;--line:rgba(239,234,248,.1);--acc:#f2914f;--vio:#a184ec;--ok:#7fd49a;--ko:#ff7b8a;
+  --sh:0 1px 2px rgba(0,0,0,.3),0 14px 34px -14px rgba(0,0,0,.7);--glassbg:rgba(26,21,41,.78)}
+html.mxsid .gamebtn{display:none!important}
+.sid button{font-family:inherit}
+.sid .glass{background:var(--glassbg);border:1px solid var(--line);box-shadow:var(--sh);backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2)}
+/* il mondo: tutto lo schermo, il pannello ci galleggia sopra */
+.sid .sd-world{position:absolute;inset:0;right:var(--pw);overflow:hidden}
+.sid{--pw:420px}
+.sid .sd-scene{position:absolute;inset:0;width:100%;height:100%}
+.sid .sd-scene .tw{animation:sdTw 3s ease-in-out infinite}@keyframes sdTw{50%{opacity:.1}}
+.sid .sd-mill{transform-box:fill-box;transform-origin:center;animation:sdSpin 8s linear infinite}@keyframes sdSpin{to{transform:rotate(360deg)}}
+.sid .sd-smoke{animation:sdSmoke 6s ease-in-out infinite alternate}@keyframes sdSmoke{to{transform:translate(10px,-8px);opacity:.4}}
+.sid .sd-rocket{animation:sdRk 4s ease-in-out infinite}@keyframes sdRk{50%{translate:0 -8px}}
+.sid .sd-sat{animation:sdSat 9s ease-in-out infinite}@keyframes sdSat{50%{translate:30px 6px}}
+:root.noanim .sid .sd-scene *{animation:none!important}
+.sid .sd-flame{transform-box:fill-box;transform-origin:50% 100%;animation:sdFl .5s ease-in-out infinite alternate}.sid .sd-flame.b{animation-duration:.35s}
+@keyframes sdFl{to{transform:scale(.86,1.1) skewX(4deg)}}
+.sid .sd-top{position:absolute;left:14px;right:14px;top:calc(12px + env(safe-area-inset-top));display:flex;align-items:flex-start;gap:8px;z-index:3;pointer-events:none}
+.sid .sd-top>*{pointer-events:auto}
+.sid .sd-title{font:400 24px "Latin Modern","CMU Serif",Georgia,serif;white-space:nowrap;padding:6px 16px;border-radius:999px;margin-left:2px}
+.sid .sd-title i{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;padding-right:2px}
+.sid .sd-title i u{text-decoration:none;letter-spacing:-.02em}
+/* contatore al centro della scena */
+.sid .sd-count{position:absolute;left:50%;top:calc(70px + env(safe-area-inset-top));translate:-50% 0;text-align:center;z-index:2;padding:12px 26px 12px;border-radius:24px;min-width:220px}
+.sid .sd-count b{display:block;font:400 46px "Latin Modern",Georgia,serif;font-variant-numeric:tabular-nums;line-height:1.05}
+.sid .sd-count b small{font-size:.42em;color:var(--mut);margin-left:6px;font-style:italic}
+.sid .sd-count span{display:block;font:500 11.5px "Geist Mono",ui-monospace,monospace;color:var(--mut);margin-top:4px}
+.sid .sd-count span em{font-style:normal;color:var(--acc)}
+.sid .sd-boost{display:inline-flex!important;margin:8px auto 0;padding:4px 12px;border-radius:999px;background:var(--grad);color:#fff!important;animation:sdGlow 1.4s ease-in-out infinite}
+.sid .sd-boost[hidden]{display:none!important}
+@keyframes sdGlow{50%{box-shadow:0 0 0 6px rgba(240,136,74,.2)}}
+.sid .sd-pod{position:absolute;left:50%;bottom:7%;translate:-50% 0;width:min(52%,500px);z-index:1}
+.sid .sd-pod::before{content:"";position:absolute;left:4%;right:4%;bottom:-6%;height:26%;border-radius:50%;background:radial-gradient(ellipse at 50% 50%,rgba(20,10,30,.28),transparent 70%)}
+.sid .sd-pod::after{content:"";position:absolute;inset:-12% -6% -4%;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--acc) 22%,transparent),transparent 62%);opacity:0;transition:opacity .25s;pointer-events:none}
+.sid .sd-pod.boost::after{opacity:1}
+.sid .sd-cow{position:relative;width:100%;cursor:pointer;border:0;background:none;padding:0;-webkit-tap-highlight-color:transparent;touch-action:manipulation;animation:sdBob 3.2s ease-in-out infinite}
+@keyframes sdBob{50%{transform:translateY(-6px)}}
+.sid .sd-cow:focus-visible{outline:2px solid var(--acc);outline-offset:6px;border-radius:20px}
+.sid .sd-cow{aspect-ratio:96/66}
+.sid .sd-cowcv{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visible}
+.sid .sd-cowcv{filter:drop-shadow(0 10px 12px rgba(30,15,50,.25))}
+.sid .sd-cow.hit{animation:sdSquash .22s cubic-bezier(.3,1.6,.5,1)}
+@keyframes sdSquash{40%{scale:1.06 .93}}
+.sid .sd-pop{position:absolute;z-index:4;pointer-events:none;font:400 24px "Latin Modern",Georgia,serif;color:var(--acc);animation:sdPop .9s cubic-bezier(.2,.7,.3,1) forwards;white-space:nowrap;
+  text-shadow:0 1px 0 var(--paper),0 0 10px var(--paper)}
+@keyframes sdPop{to{transform:translateY(-80px);opacity:0}}
+.sid .sd-spark{position:absolute;z-index:4;pointer-events:none;font-size:15px;animation:sdSp .7s ease-out forwards}
+@keyframes sdSp{to{transform:translate(var(--dx),var(--dy)) rotate(120deg) scale(.4);opacity:0}}
+/* linea del tempo in basso */
+.sid .sd-time{position:absolute;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));translate:-50% 0;max-width:calc(100% - 28px);box-sizing:border-box;display:flex;align-items:center;padding:9px 16px;border-radius:999px;z-index:2;overflow-x:auto;scrollbar-width:none}
+.sid .sd-time::-webkit-scrollbar{display:none}
+.sid .sd-time .e{flex:none;display:flex;align-items:center;gap:7px;font:500 11px "Geist Mono",ui-monospace,monospace;color:var(--mut);white-space:nowrap}
+.sid .sd-time .e i{width:11px;height:11px;border-radius:50%;border:2px solid var(--line);box-sizing:border-box;background:var(--paper)}
+.sid .sd-time .e.done i{background:var(--vio);border-color:var(--vio)}
+.sid .sd-time .e.now{color:var(--ink)}.sid .sd-time .e.now i{width:15px;height:15px;border:0;background:var(--grad);box-shadow:0 0 0 4px color-mix(in srgb,var(--acc) 22%,transparent)}
+.sid .sd-time .e.lock{opacity:.55}
+.sid .sd-time .ln{flex:none;width:28px;height:2px;margin:0 8px;border-radius:2px;background:var(--line);position:relative;overflow:hidden}
+.sid .sd-time .ln b{position:absolute;inset:0 auto 0 0;background:var(--grad);transition:width .6s}
+/* pannello */
+.sid .sd-panel{position:absolute;top:calc(12px + env(safe-area-inset-top));right:12px;bottom:calc(12px + env(safe-area-inset-bottom));width:calc(var(--pw) - 24px);border-radius:26px;display:flex;flex-direction:column;z-index:3;overflow:hidden}
+.sid .sd-tabs{display:flex;gap:4px;margin:10px;padding:4px;border-radius:999px;background:color-mix(in srgb,var(--mut) 10%,transparent)}
+.sid .sd-tabs button{flex:1;border:0;background:none;color:var(--mut);font:500 13px "Geist",system-ui,sans-serif;padding:8px 6px;border-radius:999px;cursor:pointer;position:relative}
+.sid .sd-tabs button.on{background:var(--grad);color:#fff;box-shadow:0 6px 14px -8px rgba(224,112,58,.8)}
+.sid .sd-tabs button .dot{position:absolute;top:5px;right:12px;width:7px;height:7px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 2px var(--paper)}
+.sid .sd-tabs button.on .dot{display:none}
+.sid .pane{display:none;flex:1;min-height:0;overflow:auto;padding:2px 14px 16px;scrollbar-width:thin}
+.sid .pane.on{display:block}
+.sid .sd-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 2px 12px}
+.sid .sd-h span{font:500 11px "Geist Mono",ui-monospace,monospace;color:var(--mut)}
+.sid .sd-bm{display:flex;gap:2px;padding:3px;border-radius:999px;background:color-mix(in srgb,var(--mut) 10%,transparent)}
+.sid .sd-bm button{border:0;background:none;color:var(--mut);font:500 11px "Geist Mono",ui-monospace,monospace;padding:4px 10px;border-radius:999px;cursor:pointer}
+.sid .sd-bm button.on{background:var(--paper);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+/* studiosi */
+.sid .sd-row{position:relative;display:grid;grid-template-columns:auto 1fr auto;gap:2px 12px;align-items:center;width:100%;text-align:left;padding:12px 14px 14px;margin-bottom:9px;border-radius:18px;
+  border:1px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer;overflow:hidden;transition:transform .15s,border-color .15s,opacity .2s}
+.sid .sd-row:hover:not(:disabled){border-color:color-mix(in srgb,var(--acc) 55%,transparent);transform:translateY(-1px)}
+.sid .sd-row:active:not(:disabled){transform:scale(.985)}
+.sid .sd-row:disabled{cursor:default}
+.sid .sd-row .ic{grid-row:1/4;width:46px;height:46px;border-radius:15px;display:grid;place-items:center;font:italic 22px "Latin Modern",Georgia,serif;color:#fff;background:var(--grad)}
+.sid .sd-row:disabled .ic{background:color-mix(in srgb,var(--vio) 16%,transparent);color:var(--vio)}
+.sid .sd-row b{font-weight:500;font-size:15px}
+.sid .sd-row small{grid-column:2;color:var(--mut);font-size:12px;line-height:1.35}
+.sid .sd-row .n{grid-row:1/4;grid-column:3;text-align:right;font:400 30px "Latin Modern",Georgia,serif;font-variant-numeric:tabular-nums;line-height:1}
+.sid .sd-row .c{grid-column:2;justify-self:start;margin-top:6px;padding:3px 10px;border-radius:999px;font:500 11.5px "Geist Mono",ui-monospace,monospace;background:var(--grad);color:#fff}
+.sid .sd-row .c.no{background:color-mix(in srgb,var(--mut) 14%,transparent);color:var(--mut)}
+.sid .sd-row .pr{position:absolute;left:0;bottom:0;height:3px;background:var(--grad);opacity:.75;transition:width .3s}
+.sid .sd-row.next{opacity:.5;border-style:dashed;background:transparent;cursor:default}
+/* albero delle scoperte */
+.sid .sd-era-h{display:flex;align-items:baseline;gap:8px;margin:14px 2px 4px;font:400 20px "Latin Modern",Georgia,serif}
+.sid .sd-era-h span{font:500 11px "Geist Mono",ui-monospace,monospace;color:var(--mut)}
+.sid .sd-tree{position:relative;margin:0 auto 8px}
+.sid .sd-tree svg.ln{position:absolute;inset:0;overflow:visible;pointer-events:none}
+.sid .sd-tree svg.ln path{fill:none;stroke:var(--line);stroke-width:2}
+.sid .sd-tree svg.ln path.on{stroke:url(#sdTreeG);stroke-width:2.5}
+.sid .sd-node{position:absolute;width:104px;translate:-50% 0;display:flex;flex-direction:column;align-items:center;gap:5px;border:0;background:none;padding:0;cursor:pointer;color:var(--ink);text-align:center}
+.sid .sd-node .o{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;font:italic 22px "Latin Modern",Georgia,serif;background:var(--paper);border:2px solid var(--line);color:var(--vio);transition:transform .15s;position:relative}
+.sid .sd-node:hover .o{transform:scale(1.06)}
+.sid .sd-node b{font-weight:500;font-size:12px;line-height:1.2}
+.sid .sd-node small{font:500 10.5px "Geist Mono",ui-monospace,monospace;color:var(--mut)}
+.sid .sd-node.done .o{background:var(--grad);border-color:transparent;color:#fff;font-style:normal}
+.sid .sd-node.done small{color:var(--vio)}
+.sid .sd-node.open .o{border-color:color-mix(in srgb,var(--vio) 45%,transparent)}
+.sid .sd-node.open .o::after{content:"";position:absolute;inset:-6px;border-radius:50%;background:conic-gradient(var(--acc) var(--p,0%),transparent 0);mask:radial-gradient(circle,transparent 31px,#000 32px);-webkit-mask:radial-gradient(circle,transparent 31px,#000 32px)}
+.sid .sd-node.ready .o{border-color:var(--acc);animation:sdReady 1.8s ease-in-out infinite}
+.sid .sd-node.ready small{color:var(--acc)}
+@keyframes sdReady{50%{box-shadow:0 0 0 7px color-mix(in srgb,var(--acc) 18%,transparent)}}
+.sid .sd-node.lock{cursor:default;opacity:.45}
+.sid .sd-node.lock .o{border-style:dashed;color:var(--mut)}
+/* enciclopedia e statistiche */
+.sid .sd-enc{display:grid;gap:8px}
+.sid .sd-nobel{margin:4px 0 14px;padding:14px;border-radius:18px;background:var(--paper);border:1px solid color-mix(in srgb,var(--acc) 40%,transparent)}
+.sid .sd-nobel .nb{display:flex;gap:12px;align-items:center;margin-bottom:12px}
+.sid .sd-nobel .big{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;flex:none;background:radial-gradient(circle at 35% 30%,#ffe6a8,#d9a13a 60%,#a06a1c);color:#5a3a0a;font:400 22px "Latin Modern",Georgia,serif;box-shadow:inset 0 -2px 4px rgba(0,0,0,.2)}
+.sid .sd-nobel b{display:block;font:400 20px "Latin Modern",Georgia,serif}
+.sid .sd-nobel small{font:500 11px "Geist Mono",ui-monospace,monospace;color:var(--mut)}
+.sid .sd-nobel .sd-btn{width:100%}
+.sid .sd-btn:disabled{opacity:.45;cursor:default;transform:none}
+.sid .sd-enc details{border:1px solid var(--line);border-radius:16px;padding:10px 14px;background:var(--paper)}
+.sid .sd-enc summary{cursor:pointer;font-weight:500;display:flex;align-items:center;gap:10px;list-style:none}
+.sid .sd-enc summary::-webkit-details-marker{display:none}
+.sid .sd-enc summary i{width:28px;height:28px;border-radius:10px;display:grid;place-items:center;background:var(--grad);color:#fff;font:italic 14px "Latin Modern",Georgia,serif;flex:none}
+.sid .sd-enc summary small{margin-left:auto;font:500 11px "Geist Mono",ui-monospace,monospace;color:var(--mut)}
+.sid .sd-enc p{color:var(--mut);font-size:14px;line-height:1.55;margin:10px 0 2px}
+.sid .sd-empty{color:var(--mut);font-size:14px;line-height:1.5;margin:0 4px}
+.sid .sd-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.sid .sd-stats div{padding:10px 12px;border-radius:14px;background:var(--paper);border:1px solid var(--line)}
+.sid .sd-stats b{display:block;font:400 22px "Latin Modern",Georgia,serif;font-variant-numeric:tabular-nums}
+.sid .sd-stats span{font:500 10.5px "Geist Mono",ui-monospace,monospace;color:var(--mut)}
+/* finestre */
+.sid .sd-modal{position:absolute;inset:0;z-index:6;display:grid;place-items:center;padding:16px;background:rgba(20,12,36,.42);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.sid .sd-modal>div{position:relative;width:min(520px,100%);max-height:100%;overflow:auto;box-sizing:border-box;padding:28px 26px 22px;border-radius:26px;background:var(--paper);border:1px solid var(--line);
+  box-shadow:0 30px 80px -30px rgba(10,5,30,.6);animation:sdIn .35s cubic-bezier(.2,.8,.2,1)}
+.sid .sd-modal>div::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:var(--grad)}
+@keyframes sdIn{from{opacity:0;transform:translateY(12px) scale(.98)}}
+.sid .sd-modal .k{font:500 11px "Geist Mono",ui-monospace,monospace;letter-spacing:.04em;color:var(--vio)}
+.sid .sd-modal h3{font:400 34px "Latin Modern",Georgia,serif;margin:4px 0 10px;line-height:1.05}
+.sid .sd-modal .big{display:grid;place-items:center;width:64px;height:64px;margin:0 0 12px;border-radius:20px;background:var(--grad);color:#fff;font:italic 30px "Latin Modern",Georgia,serif}
+.sid .sd-modal p{color:var(--mut);line-height:1.55;margin:0 0 14px;font-size:15px}
+.sid .sd-modal .q{color:var(--ink);font-size:17px;line-height:1.45}
+.sid .sd-modal .eff{display:inline-flex;gap:6px;padding:6px 12px;border-radius:999px;background:color-mix(in srgb,var(--acc) 12%,transparent);color:var(--acc);font:500 12px "Geist Mono",ui-monospace,monospace}
+.sid .sd-opts{display:grid;gap:8px}
+.sid .sd-opts button{border:1px solid var(--line);background:var(--paper2);color:var(--ink);border-radius:14px;padding:12px 14px;text-align:left;font-size:15px;cursor:pointer;transition:border-color .15s,transform .1s}
+.sid .sd-opts button:hover:not(:disabled){border-color:var(--acc)}
+.sid .sd-opts button.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--paper))}
+.sid .sd-opts button.ko{border-color:var(--ko);background:color-mix(in srgb,var(--ko) 14%,var(--paper))}
+.sid .sd-why{margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--paper2);font-size:14px;line-height:1.5}
+.sid .sd-acts{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}
+.sid .sd-btn{border:0;border-radius:999px;padding:11px 26px;font-size:16px;cursor:pointer;background:var(--grad);color:#fff;box-shadow:0 10px 24px -10px rgba(224,112,58,.7);transition:transform .15s}
+.sid .sd-btn:hover{transform:translateY(-1px)}
+.sid .sd-eureka{position:absolute;z-index:3;width:66px;height:66px;border-radius:50%;border:0;cursor:pointer;padding:0;color:#5b2fc0;font:italic 30px "Latin Modern",Georgia,serif;
+  background:radial-gradient(circle,#fffaf0 0 34%,rgba(255,200,120,.9) 46%,rgba(255,154,92,0) 70%);animation:sdEu 1.6s ease-in-out infinite}
+@keyframes sdEu{50%{transform:translateY(-8px) scale(1.08)}}
+@media (max-width:1100px){.sid{--pw:380px}.sid .sd-pod{width:min(56%,380px)}}
+@media (max-width:760px){
+  .sid{--pw:0px}
+  .sid .sd-world{bottom:auto;height:44%;right:0}
+  .sid .sd-title{font-size:20px;padding:5px 14px}.sid .sd-title i{display:none}
+  .sid .sd-count{top:auto;bottom:24px;left:12px;translate:none;min-width:0;padding:8px 14px;text-align:left;border-radius:18px}
+  .sid .sd-count b{font-size:30px}
+  .sid .sd-pod{width:min(44%,220px);bottom:calc(14px + 9%);left:70%}
+  .sid .sd-time{top:calc(58px + env(safe-area-inset-top));bottom:auto;left:12px;translate:none;max-width:calc(100% - 24px);padding:6px 12px}
+  .sid .sd-panel{top:calc(44% - 14px);left:0;right:0;bottom:0;width:auto;border-radius:24px 24px 0 0;border-bottom:0}
+  .sid .pane{padding-bottom:calc(16px + env(safe-area-inset-bottom))}}`;
+  document.head.append(css);
+
+  // ---------------------------------------------------------------- interfaccia
+  // simboli: un segno per ogni studioso e scoperta (niente emoji: segni tipografici e lettere)
+  const PIC = { racc: "✿", osse: "☾", arti: "◈", scri: "✎", filo: "φ", bibl: "▤",
+    fuoco: "△", pietra: "◆", luna: "☽", agri: "❦", ruota: "⊕", scrittura: "ℵ", babi: "60", ippo: "⚕", pita: "a²", atomi: "⚛", euclide: "∴", archi: "π", erato: "⊙", tolomeo: "☉",
+    copi: "✠", alch: "☿", univ: "Ⅲ", acca: "℘", osso: "✶", labo: "⚖", soci: "§", poli: "⚙", indu: "⌁", isti: "Ψ", acce: "◎", calc: "01", rete: "⌘", tele: "✧", ia: "∂",
+    zero: "0", sapienza: "ب", algebra: "x²", ottica: "◐", canone: "⚕", bussola: "✣", fibonacci: "φ", occhiali: "∞", orologio: "◷", impeto: "→", polvere: "✺", stampa: "A",
+    copernico: "☉", vesalio: "♡", tycho: "✦", keplero: "⬭", galileo: "☄", harvey: "♥", cartesio: "xy", torricelli: "Hg", calcolo: "∫", newton: "F", linneo: "✾", lavoisier: "⚗",
+    volta: "+−", dalton: "●", carnot: "η", faraday: "Φ", pasteur: "✹", darwin: "✤", maxwell: "∇", mendel: "Aa", mendeleev: "Fe", boltzmann: "S", michelson: "c", raggix: "X", elettrone: "e⁻",
+    planck: "h", ristretta: "γ", rutherford: "α", bohr: "n", generale: "G", quantistica: "ψ", penicillina: "✚", hubble: "H₀", turing: "T", fissione: "U", transistor: "⏚", dna: "§", apollo: "☾", web: "www",
+    esopianeti: "♁", oscura: "Λ", genoma: "ATG", higgs: "H", crispr: "✂", onde: "∿", quantico: "|ψ⟩", buconero: "●", alphafold: "∑", mrna: "μ", webb: "⬡", prossimo: "?" };
+  const TIMELINE = ["Preistoria", "Antichità", "Medioevo", "Rivoluzione scientifica", "Ottocento", "Novecento", "Oggi"];
+  const box = document.createElement("div"); box.className = "sid"; box.hidden = true;
+  box.innerHTML = `<div class="sd-world" id="sdStage"><div id="sdScene"></div>
+      <div class="sd-pod" id="sdPod"><button class="sd-cow" id="sdCow" type="button" aria-label="Pensa: aggiungi idee"></button></div>
+      <div class="sd-count glass"><b id="sdIdeas">0</b><span id="sdRate"></span><span class="sd-boost" id="sdBoost" hidden></span></div>
+      <div class="sd-time glass" id="sdTime"></div></div>
+    <div class="sd-top"><span class="mxleft" style="display:flex;gap:8px;align-items:center"><button class="mxhome" type="button" title="Torna alla home (Esc)" aria-label="Torna alla home">${window.MX_HOME_ICON || "⌂"}<span>Home</span></button></span>
+      <span class="sd-title glass">Sidereus <i>M<u>uuuu</u>ncius</i></span></div>
+    <div class="sd-panel glass">
+      <div class="sd-tabs" id="sdTabs"><button data-p="prod" class="on">Studiosi</button><button data-p="disc">Scoperte</button><button data-p="enc">Enciclopedia</button></div>
+      <div class="pane on" data-p="prod"><div class="sd-h"><span id="sdOwn"></span><span class="sd-bm" id="sdBm"><button data-m="1">×1</button><button data-m="10">×10</button><button data-m="max">Max</button></span></div><div id="sdProd"></div></div>
+      <div class="pane" data-p="disc"><div class="sd-h"><span id="sdDc"></span></div><div id="sdDisc"></div></div>
+      <div class="pane" data-p="enc"><div class="sd-nobel" id="sdNobel"></div><div class="sd-enc" id="sdEnc"></div><div class="sd-stats" id="sdStats"></div></div>
+    </div>`;
+  document.body.append(box);
+  const $ = s => box.querySelector(s);
+  $("#sdTabs").onclick = e => { const b = e.target.closest("button"); if (!b) return; box.querySelectorAll("#sdTabs button").forEach(x => x.classList.toggle("on", x === b));
+    box.querySelectorAll(".pane").forEach(p => p.classList.toggle("on", p.dataset.p === b.dataset.p)); };
+  $("#sdBm").onclick = e => { const b = e.target.closest("button"); if (!b) return; S.bm = b.dataset.m === "max" ? "max" : +b.dataset.m; renderLists(); tickUi(); };
+  if (window.MX_SOUND_BTN) $(".mxhome").after(window.MX_SOUND_BTN());
+  const SFX = n => window.MX_SFX && window.MX_SFX(n);
+
+  let sceneKey = "";
+  function drawScene() { const k = S.era + (dark() ? "d" : "l"); if (k === sceneKey) return; sceneKey = k; $("#sdScene").innerHTML = sceneSvg(S.era); $("#sdCow").innerHTML = cowSvg(S.era); cowCv = $("#sdCow canvas"); }
+  // la mucca degli altri giochi: Mimì in piedi (tema chiaro) o Mumù astronauta (tema scuro); muggisce al clic
+  let cowCv = null, moo = 0;
+  const POSE = { p: 0, walk: 0, crouch: 0, lie: 0, graze: 0, chew: 0, closed: 0, moo: 0 };
+  function paintCow(t) {
+    if (!cowCv || !window.MX_COW) return;
+    const r = cowCv.getBoundingClientRect(), dpr = Math.min(2.5, devicePixelRatio || 1), w = Math.round(r.width * dpr), h = Math.round(r.height * dpr);
+    if (!w) return;
+    if (cowCv.width !== w || cowCv.height !== h) { cowCv.width = w; cowCv.height = h; }
+    const c = cowCv.getContext("2d"), k = w / 96;
+    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, w, h); c.setTransform(k, 0, 0, k, 48 * k, 60 * k);
+    moo = Math.max(0, moo - .06); POSE.moo = Math.sin(Math.min(1, moo) * Math.PI);
+    window.MX_COW.draw(c, t, POSE, false, FITS[S.era]);   // anche Mumù senza casco: in Sidereus sta sulla Terra
+  }
+
+  // acquisti multipli: quanti se ne comprano e quanto costano (serie geometrica dei costi ×1,15)
+  const howMany = p => { const c0 = cost(p); if (S.bm !== "max") return S.bm || 1;
+    return Math.max(1, Math.floor(Math.log(S.ideas * .15 / c0 + 1) / Math.log(1.15))); };
+  const costN = (p, n) => Math.ceil(cost(p) * (Math.pow(1.15, n) - 1) / .15);
+
+  const unlocked = d => d.era <= S.era && d.req.every(r => S.disc[r]);
+  // albero: in ogni era la profondità è la catena più lunga di requisiti della stessa era
+  function treeLayout(list) {
+    const dep = {}; const D = x => dep[x.id] ?? (dep[x.id] = Math.max(0, ...x.req.filter(r => DBY[r].era === x.era).map(r => D(DBY[r]) + 1)));
+    list.forEach(D);
+    const rows = []; list.forEach(x => (rows[dep[x.id]] = rows[dep[x.id]] || []).push(x));
+    const W = 330, RH = 120, pos = {};
+    rows.forEach((r, i) => r.forEach((x, j) => { pos[x.id] = { x: W * (j + 1) / (r.length + 1), y: 14 + i * RH }; }));
+    return { pos, W, H: rows.length * RH };
+  }
+  function renderLists() {
+    const era = ERAS[S.era];
+    const inEra = DISC.filter(d => d.era === S.era), frac = inEra.length ? inEra.filter(d => S.disc[d.id]).length / inEra.length : 0;
+    $("#sdTime").innerHTML = TIMELINE.map((n, i) => (i ? `<span class="ln"><b style="width:${i <= S.era ? 100 : i === S.era + 1 ? Math.round(frac * 100) : 0}%"></b></span>` : "") +
+      `<span class="e ${i < S.era ? "done" : i === S.era ? "now" : "lock"}" title="${i === S.era ? era.when : ""}"><i></i>${n}</span>`).join("");
+    box.querySelectorAll("#sdBm button").forEach(b => b.classList.toggle("on", String(S.bm || 1) === b.dataset.m));
+    const prods = PRODUCERS.filter(p => p.era <= S.era).reverse(), m = mult();   // i più recenti in cima
+    const rows = prods.map(p => {
+      const b = document.createElement("button"); b.className = "sd-row"; b.dataset.id = p.id; b.type = "button";
+      const each = p.rate * (m[p.id] || 1) * m.all;
+      b.innerHTML = `<span class="ic">${PIC[p.id] || "?"}</span><b>${p.name}</b><span class="n">${S.own[p.id] || 0}</span><small>${p.desc} · ${fmt(each)}/s</small><span class="c"></span><span class="pr"></span>`;
+      b.onclick = () => buy(p); return b; });
+    const nx = PRODUCERS.find(p => p.era === S.era + 1);   // il prossimo studioso, ancora da sbloccare
+    if (nx) { const b = document.createElement("div"); b.className = "sd-row next"; b.innerHTML = `<span class="ic">?</span><b>${nx.name}</b><small>arriva con l'era successiva</small>`; rows.unshift(b); }
+    $("#sdProd").replaceChildren(...rows);
+    $("#sdOwn").textContent = PRODUCERS.reduce((a, p) => a + (S.own[p.id] || 0), 0) + " al lavoro";
+    // albero delle scoperte, un blocco per era (dalla più recente)
+    const parts = [];
+    for (let e = S.era; e >= 0; e--) {
+      const list = DISC.filter(d => d.era === e), L = treeLayout(list);
+      const h = document.createElement("div"); h.className = "sd-era-h"; h.innerHTML = `${ERAS[e].name}<span>${ERAS[e].when}</span>`;
+      const t = document.createElement("div"); t.className = "sd-tree"; t.style.width = L.W + "px"; t.style.height = L.H + "px";
+      const lines = list.flatMap(d => d.req.filter(r => DBY[r].era === e).map(r => { const a = L.pos[r], b = L.pos[d.id], my = (a.y + b.y) / 2 + 27;
+        return `<path class="${S.disc[r] ? "on" : ""}" d="M${a.x} ${a.y + 56}C${a.x} ${my} ${b.x} ${my} ${b.x} ${b.y}"/>`; })).join("");
+      t.innerHTML = `<svg class="ln" width="${L.W}" height="${L.H}"><defs><linearGradient id="sdTreeG"><stop offset="0" stop-color="#7b4fd6"/><stop offset="1" stop-color="#f0884a"/></linearGradient></defs>${lines}</svg>`;
+      for (const d of list) {
+        const done = !!S.disc[d.id], open = unlocked(d), n = document.createElement("button"); n.type = "button"; n.dataset.id = d.id;
+        n.className = "sd-node " + (done ? "done" : open ? "open" : "lock"); n.style.left = L.pos[d.id].x + "px"; n.style.top = L.pos[d.id].y + "px";
+        const need = d.req.filter(r => !S.disc[r]).map(r => DBY[r].name).join(", ");
+        n.title = done ? d.name + " · " + d.year : open ? d.name + ": rispondi alla domanda per scoprirla" : "Serve: " + need;
+        n.innerHTML = `<span class="o">${done ? PIC[d.id] || "✓" : open ? PIC[d.id] || "?" : "?"}</span><b>${d.name}</b><small>${done ? d.year : fmt(d.cost)}</small>`;
+        n.onclick = () => done ? showCard(d) : open && ask(d); t.append(n);
+      }
+      parts.push(h, t);
+    }
+    $("#sdDisc").replaceChildren(...parts);
+    $("#sdDc").textContent = DISC.filter(d => S.disc[d.id]).length + " scoperte di " + DISC.length;
+    const got = DISC.filter(d => S.seen[d.id]);
+    $("#sdEnc").replaceChildren(...(got.length ? got.map(d => { const x = document.createElement("details"); x.innerHTML = `<summary><i>${PIC[d.id] || ""}</i>${d.name}<small>${d.year}</small></summary><p>${d.card}</p>`; return x; })
+      : [Object.assign(document.createElement("p"), { className: "sd-empty", textContent: "Le scoperte che fai finiscono qui, con la loro storia." })]));
+  }
+  function tickUi() {
+    $("#sdIdeas").innerHTML = fmt(S.ideas) + "<small>idee</small>";
+    $("#sdRate").innerHTML = `<em>${fmt(rate())}</em> al secondo · un clic <em>${fmt(clickVal())}</em>`;
+    const bo = $("#sdBoost"); bo.hidden = !boostOn(); $("#sdPod").classList.toggle("boost", boostOn()); if (boostOn()) bo.textContent = "Eureka ×3 · " + Math.ceil((S.boost - Date.now()) / 1000) + " s";
+    const pct = c => Math.min(100, S.ideas / c * 100).toFixed(1) + "%";
+    box.querySelectorAll("#sdProd .sd-row[data-id]").forEach(b => { const p = PBY[b.dataset.id], n = howMany(p), c = costN(p, n), ok = S.ideas >= c; b.disabled = !ok;
+      const el = b.querySelector(".c"); el.classList.toggle("no", !ok); el.textContent = (n > 1 ? "×" + n + " · " : "") + fmt(c); b.querySelector(".pr").style.width = pct(c); });
+    let ready = false;
+    box.querySelectorAll("#sdDisc .sd-node.open").forEach(n => { const d = DBY[n.dataset.id];
+      const w = (S.wait[d.id] || 0) - Date.now(), ok = S.ideas >= d.cost && w <= 0; ready = ready || ok;
+      n.classList.toggle("ready", ok); n.querySelector(".o").style.setProperty("--p", pct(d.cost));
+      n.querySelector("small").textContent = w > 0 ? "riprova tra " + Math.ceil(w / 1000) + " s" : fmt(d.cost); });
+    const tb = box.querySelector('#sdTabs [data-p="disc"]'); if (!!tb.querySelector(".dot") !== ready) tb.innerHTML = "Scoperte" + (ready ? '<span class="dot"></span>' : "");
+    const g = nobelGain(), nb = $("#sdNobel"), show = S.nobel > 0 || S.era >= 4 || g > 0, key = [show, S.nobel, g].join();
+    if (nb.dataset.k !== key) { nb.dataset.k = key; nb.hidden = !show;
+      nb.innerHTML = `<div class="nb"><span class="big">N</span><div><b>${S.nobel} Premi Nobel</b><small>produzione ×${(1 + .1 * S.nobel).toFixed(1).replace(".", ",")} · ricominciando ne ricevi ${g}</small></div></div><button class="sd-btn" type="button" ${g ? "" : "disabled"}>Ricomincia la storia</button>`;
+      nb.querySelector("button").onclick = () => rebirth(false); }
+    $("#sdStats").innerHTML = `<div><b>${fmt(S.total)}</b><span>idee in tutto</span></div><div><b>${S.clicks.toLocaleString("it-IT")}</b><span>clic</span></div>` +
+      `<div><b>${S.quiz.ok}</b><span>risposte giuste</span></div><div><b>${S.quiz.ko}</b><span>risposte sbagliate</span></div>` +
+      `<div><b>${Object.keys(S.seen).length} / ${DISC.length}</b><span>scoperte nell'enciclopedia</span></div><div><b>${S.runs + 1}</b><span>storia</span></div>`;
+  }
+
+  // ---------------------------------------------------------------- azioni
+  function buy(p) { const n = howMany(p), c = costN(p, n); if (S.ideas < c) return; S.ideas -= c; S.own[p.id] = (S.own[p.id] || 0) + n; SFX("clic"); renderLists(); tickUi(); save(); }
+  $("#sdCow").addEventListener("click", e => {
+    const v = clickVal(); add(v); S.clicks++;
+    const r = $("#sdStage").getBoundingClientRect(), pop = document.createElement("span"); pop.className = "sd-pop"; pop.textContent = "+" + fmt(v);
+    pop.style.left = ((e.clientX || r.left + r.width / 2) - r.left - 10 + (Math.random() * 30 - 15)) + "px"; pop.style.top = ((e.clientY || r.top + r.height / 2) - r.top - 30) + "px";
+    $("#sdStage").append(pop); setTimeout(() => pop.remove(), 900);
+    // stelline intorno al punto del clic e la mucca che si schiaccia un attimo
+    const cx = parseFloat(pop.style.left) + 10, cy = parseFloat(pop.style.top) + 30;
+    for (let k = 0; k < 4; k++) { const sp = document.createElement("span"); sp.className = "sd-spark"; sp.textContent = "✦"; const a = Math.random() * 6.28, d = 26 + Math.random() * 30;
+      sp.style.cssText = `left:${cx}px;top:${cy}px;--dx:${Math.cos(a) * d}px;--dy:${Math.sin(a) * d}px;color:${k % 2 ? "var(--acc)" : "var(--vio)"}`; $("#sdStage").append(sp); setTimeout(() => sp.remove(), 700); }
+    const cw = $("#sdCow"); cw.classList.remove("hit"); void cw.offsetWidth; cw.classList.add("hit"); if (Math.random() < .25) moo = 1;
+    tickUi();
+  });
+
+  function modal(html) { const m = document.createElement("div"); m.className = "sd-modal"; m.innerHTML = `<div>${html}</div>`; box.append(m);
+    m.addEventListener("click", e => { if (e.target === m && m.dataset.close !== "0") m.remove(); }); return m; }
+  const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  // domanda: done(true/false) dopo che si è letta la spiegazione
+  function question(m, d, done) {
+    const [q, opts, why] = d.q, order = shuffle(opts.map((_, i) => i)), body = m.firstChild;
+    const box2 = document.createElement("div"); box2.innerHTML = `<p class="q">${q}</p><div class="sd-opts">${order.map(i => `<button type="button" data-i="${i}">${opts[i]}</button>`).join("")}</div>`;
+    body.append(box2);
+    box2.querySelector(".sd-opts").onclick = e => { const b = e.target.closest("button"); if (!b) return; m.dataset.close = "0"; const ok = b.dataset.i === "0";
+      box2.querySelectorAll(".sd-opts button").forEach(x => { x.disabled = true; if (x.dataset.i === "0") x.classList.add("ok"); });
+      if (!ok) b.classList.add("ko");
+      S.quiz[ok ? "ok" : "ko"]++; SFX(ok ? "giusto" : "sbagliato");
+      box2.insertAdjacentHTML("beforeend", `<div class="sd-why">${ok ? "<b>Giusto.</b> " : "<b>Non è così.</b> "}${why}</div><div class="sd-acts"><button class="sd-btn" type="button">Continua</button></div>`);
+      box2.querySelector(".sd-btn").onclick = () => done(ok); };
+  }
+  function ask(d) {
+    if (S.ideas < d.cost || (S.wait[d.id] || 0) > Date.now()) return;
+    const m = modal(`<div class="big">${PIC[d.id] || "?"}</div><div class="k">${d.year} · rispondi per scoprirla</div><h3>${d.name}</h3>`);
+    question(m, d, ok => {
+      m.remove();
+      if (!ok) { S.wait[d.id] = Date.now() + 20000; save(); tickUi(); return; }
+      S.ideas -= d.cost; S.disc[d.id] = 1; S.seen[d.id] = 1; delete S.wait[d.id]; save(); renderLists(); tickUi();
+      if (d.next != null) return newEra(d);
+      showCard(d, true);
+    });
+  }
+  function showCard(d, fresh) {
+    const e = d.eff, eff = e.click ? `clic ×${e.click}` : e.prod ? `${PBY[e.prod].name} ×${e.x}` : e.all ? `tutta la produzione ×${e.all}` : `ogni clic vale anche il ${Math.round(e.clickPct * 100)}% delle idee al secondo`;
+    const m = modal(`<div class="big">${PIC[d.id] || ""}</div><div class="k">${fresh ? "Nuova scoperta · " : ""}${d.year}</div><h3>${d.name}</h3><p>${d.card}</p><span class="eff">effetto · ${eff}</span><div class="sd-acts"><button class="sd-btn" type="button">Avanti</button></div>`);
+    m.querySelector(".sd-btn").onclick = () => m.remove();
+  }
+  function newEra(d) {
+    const nx = d.next;
+    if (nx >= ERAS.length) {   // fine della storia: si può rinascere con i Premi Nobel
+      if (!S.done) S.done = Date.now(); save(); SFX("record"); renderLists();
+      const days = ((S.done - S.start) / 864e5);
+      const m = modal(`<div class="big">✦</div><div class="k">Fine della storia · per ora</div><h3>${d.name}</h3><p>${d.card}</p>
+        <p>Hai attraversato tutta la storia della scienza in ${days < 1 ? Math.max(1, Math.round(days * 24)) + " ore" : days.toFixed(1).replace(".", ",") + " giorni"}. Ora puoi ricominciare dalla Preistoria con <b style="color:var(--acc)">${nobelGain()} Premi Nobel</b>: ognuno rende tutta la produzione più veloce del 10%.</p>
+        <div class="sd-acts"><button class="sd-btn" type="button" data-a="no" style="background:none;color:var(--mut);box-shadow:none">Più tardi</button><button class="sd-btn" type="button" data-a="go">Ricomincia la storia</button></div>`);
+      m.querySelector('[data-a="no"]').onclick = () => m.remove();
+      m.querySelector('[data-a="go"]').onclick = () => { m.remove(); rebirth(true); };
+      return;
+    }
+    S.era = nx; save(); sceneKey = ""; drawScene(); renderLists(); SFX("record");
+    const E = ERAS[nx], m = modal(`<div class="k">Nuova era · ${E.when}</div><h3>${E.name}</h3><p>${d.card}</p><p>Arrivano nuovi studiosi e nuove scoperte. Mimì e Mumù si sono vestite per l'occasione.</p><div class="sd-acts"><button class="sd-btn" type="button">Entra nell'${E.name}</button></div>`);
+    m.querySelector(".sd-btn").onclick = () => m.remove();
+  }
+
+  // rinascita: si riparte dalla Preistoria; restano Nobel, enciclopedia e statistiche
+  function rebirth(sure) {
+    const g = nobelGain();
+    if (!sure) {
+      const m = modal(`<div class="big">N</div><div class="k">Premi Nobel</div><h3>Ricominciare la storia?</h3>
+        <p>Torni alla Preistoria: idee, studiosi e scoperte si azzerano. Tieni l'Enciclopedia, le statistiche e i Premi Nobel.</p>
+        <p>Ne ricevi <b style="color:var(--acc)">${g}</b> nuovi: in tutto ${S.nobel + g}, cioè tutta la produzione ×${(1 + .1 * (S.nobel + g)).toFixed(1).replace(".", ",")}.</p>
+        <div class="sd-acts"><button class="sd-btn" type="button" data-a="no" style="background:none;color:var(--mut);box-shadow:none">Annulla</button><button class="sd-btn" type="button" data-a="go" ${g ? "" : "disabled"}>Ricomincia</button></div>`);
+      m.querySelector('[data-a="no"]').onclick = () => m.remove();
+      m.querySelector('[data-a="go"]').onclick = () => { m.remove(); rebirth(true); };
+      return;
+    }
+    if (!g) return;
+    S = Object.assign(fresh(), { nobel: S.nobel + g, past: S.past + S.total, runs: S.runs + 1, seen: S.seen, quiz: S.quiz, clicks: S.clicks, bm: S.bm });
+    save(); sceneKey = ""; drawScene(); renderLists(); tickUi(); SFX("record");
+    const m = modal(`<div class="big">N</div><div class="k">Storia n. ${S.runs + 1}</div><h3>Di nuovo nella Preistoria</h3><p>Con ${S.nobel} Premi Nobel tutto va ${Math.round(S.nobel * 10)}% più veloce. Le domande che conosci già ti aspettano di nuovo: rispondi e vai avanti.</p><div class="sd-acts"><button class="sd-btn" type="button">Comincia</button></div>`);
+    m.querySelector(".sd-btn").onclick = () => m.remove();
+  }
+
+  // ---------------------------------------------------------------- Eureka: domanda facoltativa sulle scoperte già fatte, ×3 per un minuto
+  let euT = 0, euEl = null;
+  const nextEureka = () => { euT = Date.now() + (90 + Math.random() * 150) * 1000; };
+  function spawnEureka() {
+    const got = DISC.filter(d => S.disc[d.id]); if (!got.length || euEl || box.querySelector(".sd-modal")) return nextEureka();
+    const st = $("#sdStage").getBoundingClientRect();
+    euEl = document.createElement("button"); euEl.className = "sd-eureka"; euEl.type = "button"; euEl.textContent = "!"; euEl.title = "Eureka: rispondi e triplica la produzione per un minuto";
+    euEl.style.left = (st.left + 20 + Math.random() * Math.max(10, st.width - 100)) + "px"; euEl.style.top = (st.top + 60 + Math.random() * Math.max(10, st.height * .4)) + "px";
+    box.append(euEl);
+    const gone = setTimeout(() => { euEl && euEl.remove(); euEl = null; nextEureka(); }, 12000);
+    euEl.onclick = () => { clearTimeout(gone); euEl.remove(); euEl = null; SFX("clic");
+      const d = got[Math.floor(Math.random() * got.length)];
+      const m = modal(`<div class="big">!</div><div class="k">Eureka · facoltativa</div><h3>Un lampo di genio</h3><p>Rispondi giusto e per un minuto la produzione è tripla.</p>`);
+      question(m, d, ok => { m.remove(); if (ok) S.boost = Date.now() + 60000; save(); tickUi(); nextEureka(); }); };
+  }
+
+  // ---------------------------------------------------------------- ciclo
+  let raf = 0, prev = 0, saveT = 0;
+  function frame(t) {
+    const dt = Math.min(1, (t - (prev || t)) / 1000); prev = t;
+    add(rate() * dt);
+    if (t - (frame.u || 0) > 120) { frame.u = t; tickUi(); drawScene(); }
+    if (t - (frame.c || 0) > 33) { frame.c = t; paintCow(t); }
+    if (Date.now() - saveT > 10000) { saveT = Date.now(); save(); }
+    if (euT && Date.now() > euT) { euT = 0; spawnEureka(); }
+    else if (!euT && !euEl && !box.querySelector(".sd-modal")) nextEureka();   // Eureka chiuso senza rispondere
+    raf = requestAnimationFrame(frame);
+  }
+  function offline() {
+    const s = Math.min(OFFLINE_MAX, (Date.now() - (S.last || Date.now())) / 1000), wasBoost = S.boost; S.boost = 0;
+    const gain = rate() * s; S.boost = wasBoost;
+    if (s > 30 && gain >= 1) { add(gain); const h = Math.floor(s / 3600), mi = Math.floor(s % 3600 / 60);
+      const m = modal(`<div class="k">Bentornata</div><h3>Mentre eri via</h3><p>In ${h ? h + " h " : ""}${mi} min i tuoi studiosi hanno avuto <b style="color:var(--acc)">${fmt(gain)}</b> idee.</p><div class="sd-acts"><button class="sd-btn" type="button">Bene</button></div>`);
+      m.querySelector(".sd-btn").onclick = () => m.remove(); }
+    save();
+  }
+  function intro() {
+    if (S.total > 0) return;
+    const m = modal(`<div class="big">✦</div><div class="k">Sidereus Muuuuncius · il messaggero delle stelle</div><h3>La storia della scienza</h3>
+      <p>Accompagna Mimì e Mumù dalla preistoria a oggi. Clicca la mucca per avere <b>idee</b>, assumi studiosi che ne producono da soli e spendile in <b>scoperte</b>.</p>
+      <p>Ogni scoperta si conquista rispondendo alla sua domanda. Ogni tanto compare un <b>!</b>: è un lampo di Eureka, una domanda facoltativa che triplica la produzione per un minuto.</p>
+      <p>Il gioco va avanti anche quando lo chiudi.</p><div class="sd-acts"><button class="sd-btn" type="button">Comincia</button></div>`);
+    m.querySelector(".sd-btn").onclick = () => m.remove();
+  }
+
+  const RC = document.documentElement.classList;
+  const withVeil = fn => (window.MX_VEIL && !RC.contains("noanim") ? window.MX_VEIL(fn) : fn());
+  function close() {
+    if (box.hidden) return;
+    save();
+    withVeil(() => { cancelAnimationFrame(raf); box.hidden = true; box.querySelectorAll(".sd-modal,.sd-eureka").forEach(x => x.remove()); euEl = null;
+      RC.remove("mxplaying", "mxsid"); document.documentElement.style.overflow = ""; });
+  }
+  $(".mxhome").onclick = close;
+  addEventListener("keydown", e => { if (!box.hidden && e.key === "Escape") { const m = box.querySelector(".sd-modal"); if (m && m.dataset.close !== "0") m.remove(); else if (!m) close(); } });
+  addEventListener("visibilitychange", () => { if (!box.hidden && document.visibilityState === "hidden") save(); });
+  addEventListener("pagehide", () => { if (!box.hidden) save(); });
+  window.MX_SIDEREUS_CLOSE = close;
+  window.MX_SIDEREUS_OPEN = () => withVeil(() => {
+    RC.add("mxplaying", "mxsid"); document.documentElement.style.overflow = "hidden";
+    box.hidden = false; sceneKey = ""; drawScene(); offline(); renderLists(); tickUi(); intro(); nextEureka();
+    prev = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
+  });
+})();

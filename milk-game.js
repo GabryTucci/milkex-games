@@ -787,6 +787,11 @@ html.mxplaying.mxmini{overflow:auto!important}
     if (!window.MX_FLAPPY_OPEN) await load("milk-flappy.js");
     window.MX_FLAPPY_OPEN(!full && !window.MX_PLAYGROUND);
   };
+  window.MX_SIDEREUS = async () => {
+    if (!window.MX_COW) { window.MX_COW_LIB = 1; await load("milk-cow.js").catch(() => { }); }   // la mucca è la stessa degli altri giochi
+    if (!window.MX_SIDEREUS_OPEN) await load("milk-sidereus.js");
+    window.MX_SIDEREUS_OPEN();
+  };
   // nell'attesa si sceglie il gioco
   function chooser() {
     document.getElementById("mxchoose")?.remove();
@@ -794,16 +799,17 @@ html.mxplaying.mxmini{overflow:auto!important}
     d.innerHTML = `<div class="mxc"><div class="k">Gioca nell'attesa</div><h3>Quale gioco?</h3>
       <button data-g="f"><b>Quantum <em>Mimì</em></b><span>Mimì vola nel campo quantistico e attraversa le barriere di potenziale per effetto tunnel</span></button>
       <button data-g="n"><b class="gth">Nightmare</b><span>before the exam: difendi Mumù, la mucca astronauta, dai concetti che fanno paura</span></button>
+      <button data-g="s"><b>Sidereus</b><span>gioco incrementale: la storia della scienza con Mimì e Mumù, dalla preistoria a oggi</span></button>
       <button data-g="x" class="no">Annulla</button></div>`;
     d.onclick = e => { const b = e.target.closest("button"); if (!b && e.target !== d) return; d.remove(); if (!b) return;
-      if (b.dataset.g === "f") window.MX_FLAPPY(); else if (b.dataset.g === "n") openNight(); };
+      if (b.dataset.g === "f") window.MX_FLAPPY(); else if (b.dataset.g === "n") openNight(); else if (b.dataset.g === "s") window.MX_SIDEREUS(); };
     document.body.append(d);
   }
   window.MX_GAME_OPEN = opts => {
     if (opts && opts.wait) return chooser();
     openNight();
   };
-  window.MX_GAME_CLOSE = () => { if (window.MX_FLAPPY_CLOSE) window.MX_FLAPPY_CLOSE(); if (!box.hidden) btn.click(); };
+  window.MX_GAME_CLOSE = () => { if (window.MX_FLAPPY_CLOSE) window.MX_FLAPPY_CLOSE(); if (window.MX_SIDEREUS_CLOSE) window.MX_SIDEREUS_CLOSE(); if (!box.hidden) btn.click(); };
   // mentre si gioca nell'attesa: una pillola in alto dice a che punto è la compilazione e avvisa quando ha finito
   let pill = null;
   window.MX_WAIT_STATUS = (text, done, ok = true) => {

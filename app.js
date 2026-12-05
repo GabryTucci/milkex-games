@@ -1414,7 +1414,9 @@ function gamesScreen() {
       card("gnight", "Nightmare before the exam", "minigioco", "La notte prima dell'esame i concetti che fanno paura attaccano Mumù nella sua navicella. Difendila, raccogli gli aiuti, entra in classifica.",
         () => window.MX_GAME_OPEN && window.MX_GAME_OPEN(), nightArt(), "ship"),
       card("gflap", "Quantum Mimì", "minigioco", "Mimì vola nel campo quantistico tra le barriere di potenziale: prendi la ψ e le attraversa per effetto tunnel. Attenta agli alieni.",
-        () => window.MX_FLAPPY && window.MX_FLAPPY(), flapArt(), "mimi"))));
+        () => window.MX_FLAPPY && window.MX_FLAPPY(), flapArt(), "mimi"),
+      card("gsid", "Sidereus", "incrementale", "La storia della scienza dalla preistoria a oggi: Mimì e Mumù hanno idee, assumono studiosi e conquistano le scoperte rispondendo alle domande.",
+        () => window.MX_SIDEREUS && window.MX_SIDEREUS(), sidArt(), null))));
 }
 
 function cowArt(x, y, s, spots, flip, rot = 0, helmet = false) {
@@ -1464,6 +1466,16 @@ function labArt() {
     <g clip-path="url(#gcl)"><rect width="120" height="120" fill="#f6f1e8"/><rect width="120" height="120" fill="url(#gq)"/>${atomDots(37, 40, 30)}</g>
     <path class="gdash" d="M0 120L120 0" stroke="#db6a2c" stroke-width="1.5" stroke-dasharray="3 4"/>
   </svg>`.replace(/<circle (cx="[\d.]+" cy="[\d.]+" r="[\d.]+" fill="#(?:fff|ffe6c4)")/g, (m, rest) => `<circle class="tw" style="animation-delay:-${(Math.random() * 3).toFixed(1)}s" ${rest}`);   // le stelle brillano
+}
+function sidArt() {   // Sidereus: cielo stellato, cannocchiale e costellazione
+  const st = Array.from({ length: 22 }, (_, i) => `<circle cx="${(i * 37) % 120}" cy="${(i * 23) % 80}" r="${.5 + (i % 3) * .35}" fill="#e8ddff" opacity="${.3 + (i % 4) * .15}"/>`).join("");
+  return `<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="sdbg" cx=".3" cy=".2" r="1"><stop offset="0" stop-color="#2a1858"/><stop offset="1" stop-color="#0b0716"/></radialGradient></defs>
+    <rect width="120" height="120" fill="url(#sdbg)"/>${st}
+    <g stroke="#b18cff" stroke-opacity=".55" fill="#fff"><path d="M18 30L40 22L58 34L80 20M40 22L46 48" fill="none"/><circle cx="18" cy="30" r="1.6"/><circle cx="40" cy="22" r="2"/><circle cx="58" cy="34" r="1.6"/><circle cx="80" cy="20" r="2.2"/><circle cx="46" cy="48" r="1.4"/></g>
+    <circle class="sdmoon" cx="96" cy="30" r="10" fill="#fff6dc"/><circle cx="92" cy="27" r="2" fill="#e9dcb8"/><circle cx="99" cy="34" r="1.4" fill="#e9dcb8"/>
+    <path d="M0 120V96Q30 86 60 92T120 90V120z" fill="#1b1428"/>
+    <g transform="translate(66 92) rotate(-32)"><rect x="-4" y="-5" width="40" height="10" rx="2" fill="#c9a86a" stroke="#2a2236" stroke-width="1.4"/><rect x="34" y="-6.5" width="6" height="13" rx="1.5" fill="#8a5a33" stroke="#2a2236" stroke-width="1.2"/><rect x="-10" y="-3.5" width="7" height="7" rx="1" fill="#8a5a33" stroke="#2a2236" stroke-width="1.2"/></g>
+    <path d="M60 108l8-18l8 18M68 90v-4" stroke="#8a5a33" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>`;
 }
 function flapArt() {   // Quantum Mimì: campo quantistico, barriere di energia e la ψ
   const wall = (x, top, bot) => `<rect x="${x}" y="-4" width="18" height="${top + 4}" rx="3" fill="url(#qw)" stroke="#d9c6ff" stroke-opacity=".6"/><rect x="${x - 3}" y="${top - 2}" width="24" height="4" rx="2" fill="#ff9a5c"/>
