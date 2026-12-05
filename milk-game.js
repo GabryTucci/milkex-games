@@ -840,7 +840,7 @@ html.mxplaying.mxmini{overflow:auto!important}
       ["glab", "laboratorio", "Mimì e Mumù nel mondo della fisica", dk ? "Mumù fluttua nello spazio: prendila e lanciala, la gravità delle galassie la attira. Col tema chiaro trovi Mimì." : "Mimì è qui in home: lanciala, prova la pietra di uranio, la scatola e lo scanner a raggi X. Col tema scuro trovi Mumù.", A.labArt(), true, () => { }],
       ["gnight", "minigioco", "Nightmare before the exam", "La notte prima dell'esame i concetti che fanno paura attaccano Mumù nella sua navicella. Difendila ed entra in classifica.", A.nightArt(), "ship", () => { if (box.hidden) { mini = false; btn.click(); } }],
       ["gflap", "minigioco", "Quantum Mimì", "Mimì vola tra le barriere di potenziale: prendi la ψ e le attraversa per effetto tunnel. Attenta agli alieni.", A.flapArt(), "mimi", () => window.MX_FLAPPY(true)],
-      ["gsid", "incrementale", "Sidereus Muuuuncius", "La storia della scienza dalla preistoria a oggi: idee, studiosi e scoperte, con le domande da indovinare.", A.sidArt(), "sid", () => window.MX_SIDEREUS()]];
+      ["gsid", "incrementale", "Sidereus Muuuuncius", "La storia della scienza dalla preistoria a oggi: intuizioni, studiosi e scoperte, con le domande da indovinare.", A.sidArt(), "sid", () => window.MX_SIDEREUS()]];
     for (const [cls, sub, title, text, svg, cows, go] of games) {
       const b = document.createElement("button"); b.type = "button"; b.className = "gcard " + cls;
       b.append(A.svgEl(svg, cows)); b.insertAdjacentHTML("beforeend", `<div class="gtx"><small>${sub}</small><b>${title}</b><p>${text}</p></div>`);

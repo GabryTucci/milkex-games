@@ -1415,7 +1415,7 @@ function gamesScreen() {
         () => window.MX_GAME_OPEN && window.MX_GAME_OPEN(), nightArt(), "ship"),
       card("gflap", "Quantum Mimì", "minigioco", "Mimì vola nel campo quantistico tra le barriere di potenziale: prendi la ψ e le attraversa per effetto tunnel. Attenta agli alieni.",
         () => window.MX_FLAPPY && window.MX_FLAPPY(), flapArt(), "mimi"),
-      card("gsid", "Sidereus Muuuuncius", "incrementale", "La storia della scienza dalla preistoria a oggi: Mimì e Mumù hanno idee, assumono studiosi e conquistano le scoperte rispondendo alle domande.",
+      card("gsid", "Sidereus Muuuuncius", "incrementale", "La storia della scienza dalla preistoria a oggi: Mimì e Mumù hanno intuizioni, assumono studiosi e conquistano le scoperte rispondendo alle domande.",
         () => window.MX_SIDEREUS && window.MX_SIDEREUS(), sidArt(), "sid"))));
 }
 

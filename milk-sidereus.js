@@ -1482,7 +1482,7 @@ html.mxsid .gamebtn{display:none!important}
 .sid .sd-row,.sid .sd-enc details{background:color-mix(in srgb,var(--paper) 92%,transparent)}
 .sid .sd-h span{font-variant-numeric:tabular-nums}
 /* guida */
-.sid .sd-help{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);font:italic 18px "Latin Modern",Georgia,serif;color:var(--ink);cursor:pointer;display:grid;place-items:center;padding:0;flex:none;align-self:center}
+.sid .sd-help{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);font:500 17px "Geist",system-ui,sans-serif;color:var(--ink);cursor:pointer;display:grid;place-items:center;padding:0;flex:none;align-self:center}
 .sid .sd-tut{position:absolute;inset:0;z-index:7}
 .sid .sd-tut .hole{position:fixed;border-radius:20px;box-shadow:0 0 0 9999px rgba(14,9,26,.55);outline:2px solid var(--acc);outline-offset:2px;transition:all .35s cubic-bezier(.2,.8,.2,1);pointer-events:none}
 .sid .sd-tut .tb{position:fixed;box-sizing:border-box;width:340px;padding:18px 18px 14px;border-radius:20px;background:var(--paper);color:var(--ink);border:1px solid var(--line);box-shadow:0 24px 60px -24px rgba(10,5,30,.6);animation:sdIn .3s cubic-bezier(.2,.8,.2,1);transition:left .35s,top .35s;
@@ -1521,7 +1521,18 @@ html.mxsid .gamebtn{display:none!important}
 .sid .sd-panel>*,.sid .sd-tut .tb>*,.sid .sd-fxp>*,.sid .sd-count>*,.sid .sd-modal>div>*{position:relative;z-index:1}
 .sid .sd-count{position:absolute}
 .sid .sd-modal>div::after{display:block}
-@media (max-width:760px){.sid #sdHelp{position:absolute;right:56px;top:98px}.sid .sd-fxw{position:absolute;right:12px;top:98px}.sid .sd-fxp{left:auto;right:0}}`;
+@media (max-width:760px){.sid #sdHelp{position:absolute;right:56px;top:98px}.sid .sd-fxw{position:absolute;right:12px;top:98px}.sid .sd-fxp{left:auto;right:0}}
+.sid .sd-world{cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.sid .sd-cow.hit{animation:none}
+.sid .sd-glow{position:absolute;z-index:4;width:150px;height:150px;margin:-75px 0 0 -75px;border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle,rgba(255,246,220,.95) 0,rgba(255,190,110,.55) 22%,color-mix(in srgb,var(--vio) 25%,transparent) 45%,transparent 68%);animation:sdGl .7s ease-out forwards;mix-blend-mode:screen}
+.sid .sd-ring{position:absolute;z-index:4;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;pointer-events:none;border:2px solid #ffd9a0;box-shadow:0 0 12px rgba(255,190,110,.7),inset 0 0 12px rgba(255,190,110,.5);animation:sdRing .6s cubic-bezier(.2,.7,.3,1) forwards}
+@keyframes sdRing{from{transform:scale(.1);opacity:1}to{transform:scale(1);opacity:0}}
+:root:not([data-theme=dark]) .sid .sd-glow{mix-blend-mode:normal;opacity:.8}
+@keyframes sdGl{from{transform:scale(.2);opacity:1}to{transform:scale(1.25);opacity:0}}
+.sid .sd-part{position:absolute;z-index:4;border-radius:50%;pointer-events:none;box-shadow:0 0 6px currentColor;animation:sdPt .7s cubic-bezier(.2,.7,.3,1) forwards}
+.sid .sd-part{box-shadow:0 0 8px 2px currentColor}
+@keyframes sdPt{from{transform:translate(-50%,-50%) scale(1.3)}70%{opacity:1}to{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy) + 30px)) scale(.4);opacity:0}}`;
   document.head.append(css);
 
   // ---------------------------------------------------------------- interfaccia
@@ -1539,7 +1550,7 @@ html.mxsid .gamebtn{display:none!important}
   const TIMELINE = ["Preistoria", "Antichità", "Medioevo", "Rivoluzione scientifica", "Ottocento", "Novecento", "Oggi"];
   const box = document.createElement("div"); box.className = "sid"; box.hidden = true;
   box.innerHTML = `<div class="sd-world" id="sdStage"><div id="sdScene"></div>
-      <div class="sd-pod" id="sdPod"><button class="sd-cow" id="sdCow" type="button" aria-label="Pensa: aggiungi idee"></button></div>
+      <div class="sd-pod" id="sdPod"><button class="sd-cow" id="sdCow" type="button" aria-label="Pensa: aggiungi intuizioni"></button></div>
       <div class="sd-count glass"><span class="sd-k"><var>I</var>(<var>t</var>) =</span><b id="sdIdeas">0</b><span id="sdRate"></span><span class="sd-boost" id="sdBoost" hidden></span></div>
       <div class="sd-time glass" id="sdTime"></div></div>
     <div class="sd-top"><span class="mxleft" style="display:flex;gap:8px;align-items:center"><button class="mxhome" type="button" title="Torna alla home (Esc)" aria-label="Torna alla home">${window.MX_HOME_ICON || "⌂"}<span>Home</span></button></span>
@@ -1676,7 +1687,7 @@ html.mxsid .gamebtn{display:none!important}
       : [Object.assign(document.createElement("p"), { className: "sd-empty", textContent: "Le scoperte che fai finiscono qui, con la loro storia." })]));
   }
   function tickUi() {
-    $("#sdIdeas").innerHTML = fmt(S.ideas) + "<small>idee</small>";
+    $("#sdIdeas").innerHTML = fmt(S.ideas) + "<small>intuizioni</small>";
     $("#sdRate").innerHTML = `<var>dI/dt</var> = <em>${fmt(rate())}</em> s⁻¹ · <var>ΔI</var><sub>clic</sub> = <em>${fmt(clickVal())}</em>`;
     const bo = $("#sdBoost"); bo.hidden = !boostOn(); $("#sdPod").classList.toggle("boost", boostOn()); if (boostOn()) bo.textContent = "Eureka ×3 · " + Math.ceil((S.boost - Date.now()) / 1000) + " s";
     const pct = c => Math.min(100, S.ideas / c * 100).toFixed(1) + "%";
@@ -1692,23 +1703,27 @@ html.mxsid .gamebtn{display:none!important}
     if (nb.dataset.k !== key) { nb.dataset.k = key; nb.hidden = !show;
       nb.innerHTML = `<div class="nb"><span class="big">N</span><div><b>${S.nobel} Premi Nobel</b><small>produzione ×${(1 + .1 * S.nobel).toFixed(1).replace(".", ",")} · ricominciando ne ricevi ${g}</small></div></div><button class="sd-btn" type="button" ${g ? "" : "disabled"}>Ricomincia la storia</button>`;
       nb.querySelector("button").onclick = () => rebirth(false); }
-    $("#sdStats").innerHTML = `<div><b>${fmt(S.total)}</b><span>idee in tutto</span></div><div><b>${S.clicks.toLocaleString("it-IT")}</b><span>clic</span></div>` +
+    $("#sdStats").innerHTML = `<div><b>${fmt(S.total)}</b><span>intuizioni in tutto</span></div><div><b>${S.clicks.toLocaleString("it-IT")}</b><span>clic</span></div>` +
       `<div><b>${S.quiz.ok}</b><span>risposte giuste</span></div><div><b>${S.quiz.ko}</b><span>risposte sbagliate</span></div>` +
       `<div><b>${Object.keys(S.seen).length} / ${DISC.length}</b><span>scoperte nell'enciclopedia</span></div><div><b>${S.runs + 1}</b><span>storia</span></div>`;
   }
 
   // ---------------------------------------------------------------- azioni
   function buy(p) { const n = howMany(p), c = costN(p, n); if (S.ideas < c) return; S.ideas -= c; S.own[p.id] = (S.own[p.id] || 0) + n; SFX("clic"); renderLists(); tickUi(); save(); }
-  $("#sdCow").addEventListener("click", e => {
+  // si clicca dappertutto sulla scena: nel punto del clic un bagliore e uno sciame di particelle; la mucca resta ferma dov'è
+  $("#sdStage").addEventListener("click", e => {
+    if (e.target.closest(".sd-count,.sd-time")) return;
     const v = clickVal(); add(v); S.clicks++;
-    const r = $("#sdStage").getBoundingClientRect(), pop = document.createElement("span"); pop.className = "sd-pop"; pop.textContent = "+" + fmt(v);
-    pop.style.left = ((e.clientX || r.left + r.width / 2) - r.left - 10 + (Math.random() * 30 - 15)) + "px"; pop.style.top = ((e.clientY || r.top + r.height / 2) - r.top - 30) + "px";
-    $("#sdStage").append(pop); setTimeout(() => pop.remove(), 900);
-    // stelline intorno al punto del clic e la mucca che si schiaccia un attimo
-    const cx = parseFloat(pop.style.left) + 10, cy = parseFloat(pop.style.top) + 30;
-    for (let k = 0; k < 4; k++) { const sp = document.createElement("span"); sp.className = "sd-spark"; sp.textContent = "✦"; const a = Math.random() * 6.28, d = 26 + Math.random() * 30;
-      sp.style.cssText = `left:${cx}px;top:${cy}px;--dx:${Math.cos(a) * d}px;--dy:${Math.sin(a) * d}px;color:${k % 2 ? "var(--acc)" : "var(--vio)"}`; $("#sdStage").append(sp); setTimeout(() => sp.remove(), 700); }
-    const cw = $("#sdCow"); cw.classList.remove("hit"); void cw.offsetWidth; cw.classList.add("hit"); if (Math.random() < .25) moo = 1;
+    const r = $("#sdStage").getBoundingClientRect(), kb = !e.clientX && !e.clientY;
+    const cx = kb ? r.width / 2 : e.clientX - r.left, cy = kb ? r.height * .7 : e.clientY - r.top, st = $("#sdStage");
+    const pop = document.createElement("span"); pop.className = "sd-pop"; pop.textContent = "+" + fmt(v);
+    pop.style.left = (cx - 10 + (Math.random() * 24 - 12)) + "px"; pop.style.top = (cy - 34) + "px"; st.append(pop); setTimeout(() => pop.remove(), 900);
+    const lv = fxLevel();
+    if (lv > 0) for (const c of ["sd-glow", "sd-ring"]) { const g = document.createElement("span"); g.className = c; g.style.cssText = `left:${cx}px;top:${cy}px`; st.append(g); setTimeout(() => g.remove(), 800); }
+    if (lv === 2) for (let k = 0; k < 14; k++) { const sp = document.createElement("span"); sp.className = "sd-part"; const a = k / 14 * 6.28 + Math.random() * .4, d = 55 + Math.random() * 60, z = 4 + Math.random() * 5;
+      sp.style.cssText = `left:${cx}px;top:${cy}px;width:${z}px;height:${z}px;--dx:${Math.cos(a) * d}px;--dy:${Math.sin(a) * d - 20}px;background:currentColor;color:${["#ff9a4c", "#b18cff", "#ffd36b"][k % 3]};animation-duration:${.8 + Math.random() * .4}s`;
+      st.append(sp); setTimeout(() => sp.remove(), 1250); }
+    if (Math.random() < .12) moo = 1;
     tickUi();
   });
 
@@ -1739,7 +1754,7 @@ html.mxsid .gamebtn{display:none!important}
     });
   }
   function showCard(d, fresh) {
-    const e = d.eff, eff = e.click ? `clic ×${e.click}` : e.prod ? `${PBY[e.prod].name} ×${e.x}` : e.all ? `tutta la produzione ×${e.all}` : `ogni clic vale anche il ${Math.round(e.clickPct * 100)}% delle idee al secondo`;
+    const e = d.eff, eff = e.click ? `clic ×${e.click}` : e.prod ? `${PBY[e.prod].name} ×${e.x}` : e.all ? `tutta la produzione ×${e.all}` : `ogni clic vale anche il ${Math.round(e.clickPct * 100)}% delle intuizioni al secondo`;
     const m = modal(`<div class="big">${PIC[d.id] || ""}</div><div class="k">${fresh ? "Nuova scoperta · " : ""}${d.year}</div><h3>${d.name}</h3><p>${d.card}</p><span class="eff">effetto · ${eff}</span><div class="sd-acts"><button class="sd-btn" type="button">Avanti</button></div>`);
     m.querySelector(".sd-btn").onclick = () => m.remove();
   }
@@ -1765,7 +1780,7 @@ html.mxsid .gamebtn{display:none!important}
     const g = nobelGain();
     if (!sure) {
       const m = modal(`<div class="big">N</div><div class="k">Premi Nobel</div><h3>Ricominciare la storia?</h3>
-        <p>Torni alla Preistoria: idee, studiosi e scoperte si azzerano. Tieni l'Enciclopedia, le statistiche e i Premi Nobel.</p>
+        <p>Torni alla Preistoria: intuizioni, studiosi e scoperte si azzerano. Tieni l'Enciclopedia, le statistiche e i Premi Nobel.</p>
         <p>Ne ricevi <b style="color:var(--acc)">${g}</b> nuovi: in tutto ${S.nobel + g}, cioè tutta la produzione ×${(1 + .1 * (S.nobel + g)).toFixed(1).replace(".", ",")}.</p>
         <div class="sd-acts"><button class="sd-btn" type="button" data-a="no" style="background:none;color:var(--mut);box-shadow:none">Annulla</button><button class="sd-btn" type="button" data-a="go" ${g ? "" : "disabled"}>Ricomincia</button></div>`);
       m.querySelector('[data-a="no"]').onclick = () => m.remove();
@@ -1812,14 +1827,14 @@ html.mxsid .gamebtn{display:none!important}
     const s = Math.min(OFFLINE_MAX, (Date.now() - (S.last || Date.now())) / 1000), wasBoost = S.boost; S.boost = 0;
     const gain = rate() * s; S.boost = wasBoost;
     if (s > 30 && gain >= 1) { add(gain); const h = Math.floor(s / 3600), mi = Math.floor(s % 3600 / 60);
-      const m = modal(`<div class="k">Bentornata</div><h3>Mentre eri via</h3><p>In ${h ? h + " h " : ""}${mi} min i tuoi studiosi hanno avuto <b style="color:var(--acc)">${fmt(gain)}</b> idee.</p><div class="sd-acts"><button class="sd-btn" type="button">Bene</button></div>`);
+      const m = modal(`<div class="k">Bentornata</div><h3>Mentre eri via</h3><p>In ${h ? h + " h " : ""}${mi} min i tuoi studiosi hanno avuto <b style="color:var(--acc)">${fmt(gain)}</b> intuizioni.</p><div class="sd-acts"><button class="sd-btn" type="button">Bene</button></div>`);
       m.querySelector(".sd-btn").onclick = () => m.remove(); }
     save();
   }
   function intro() {
     if (S.total > 0) return;
     const m = modal(`<div class="big">✦</div><div class="k">Sidereus Muuuuncius · il messaggero delle stelle</div><h3>La storia della scienza</h3>
-      <p>Accompagna Mimì e Mumù dalla preistoria a oggi. Clicca la mucca per avere <b>idee</b>, assumi studiosi che ne producono da soli e spendile in <b>scoperte</b>.</p>
+      <p>Accompagna Mimì e Mumù dalla preistoria a oggi. Clicca sulla scena per avere <b>intuizioni</b>, assumi studiosi che ne producono da soli e spendile in <b>scoperte</b>.</p>
       <p>Ogni scoperta si conquista rispondendo alla sua domanda. Ogni tanto compare un <b>!</b>: è un lampo di Eureka, una domanda facoltativa che triplica la produzione per un minuto.</p>
       <p>Il gioco va avanti anche quando lo chiudi.</p><div class="sd-acts"><button class="sd-btn" type="button">Comincia</button></div>`);
     m.querySelector(".sd-btn").onclick = () => { m.remove(); tutorial(); };
@@ -1827,9 +1842,9 @@ html.mxsid .gamebtn{display:none!important}
 
   // tutorial a passi: un riflettore sull'elemento e un fumetto con la spiegazione
   const TUT = [
-    ["#sdPod", "La mucca", "Clicca su Mimì (o Mumù, col tema scuro): ogni clic è un'idea. Quanto vale un clic lo trovi nel contatore, <var>ΔI</var><sub>clic</sub>."],
-    [".sd-count", "Le idee", "<var>I</var>(<var>t</var>) sono le idee che hai; <var>dI/dt</var> quante ne arrivano al secondo grazie agli studiosi, anche a gioco chiuso (fino a 48 ore)."],
-    ["#sdPanel", "Studiosi", "Assumi studiosi con le idee: ognuno ne produce <var>Ṗ</var> al secondo e il prezzo <var>c</var> cresce a ogni acquisto. Con ×1, ×10 e Max scegli quanti prenderne.", "prod"],
+    ["#sdPod", "Le intuizioni", "Clicca dove vuoi sulla scena, accanto a Mimì (o Mumù, col tema scuro): ogni clic è un'intuizione. Quanto vale un clic lo trovi nel contatore, <var>ΔI</var><sub>clic</sub>."],
+    [".sd-count", "Il contatore", "<var>I</var>(<var>t</var>) sono le intuizioni che hai; <var>dI/dt</var> quante ne arrivano al secondo grazie agli studiosi, anche a gioco chiuso (fino a 48 ore)."],
+    ["#sdPanel", "Studiosi", "Assumi studiosi con le intuizioni: ognuno ne produce <var>Ṗ</var> al secondo e il prezzo <var>c</var> cresce a ogni acquisto. Con ×1, ×10 e Max scegli quanti prenderne.", "prod"],
     ["#sdPanel", "Scoperte", "Nell'albero compri le scoperte: per conquistarle rispondi alla domanda. Moltiplicano la produzione o i clic e aprono le scoperte successive.", "disc"],
     ["#sdTime", "Le ere", "Sette ere, dalla Preistoria a oggi. Con le scoperte di un'era passi alla successiva: arrivano nuovi studiosi, Mimì cambia vestito e il paesaggio si riempie di nuove case."],
     [null, "Eureka", "Ogni tanto sulla scena compare un <b>!</b>: è un lampo di genio. Cliccalo e rispondi giusto: per un minuto la produzione è tripla."],
