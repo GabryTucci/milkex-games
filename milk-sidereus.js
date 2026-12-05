@@ -1392,7 +1392,7 @@ html.mxsid .gamebtn{display:none!important}
 .sid .sd-acts{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}
 .sid .sd-btn{border:0;border-radius:999px;padding:11px 26px;font-size:16px;cursor:pointer;background:var(--grad);color:#fff;box-shadow:0 10px 24px -10px rgba(224,112,58,.7);transition:transform .15s}
 .sid .sd-btn:hover{transform:translateY(-1px)}
-.sid .sd-eureka{position:absolute;z-index:3;width:66px;height:66px;border-radius:50%;border:0;cursor:pointer;padding:0;color:#5b2fc0;font:italic 30px "Latin Modern",Georgia,serif;
+.sid .sd-eureka{position:absolute;z-index:1;width:66px;height:66px;border-radius:50%;border:0;cursor:pointer;padding:0;color:#5b2fc0;font:700 30px "Geist",system-ui,sans-serif;line-height:66px;text-align:center;
   background:radial-gradient(circle,#fffaf0 0 34%,rgba(255,200,120,.9) 46%,rgba(255,154,92,0) 70%);animation:sdEu 1.6s ease-in-out infinite}
 @keyframes sdEu{50%{transform:translateY(-8px) scale(1.08)}}
 @media (max-width:1100px){.sid{--pw:380px}.sid .sd-pod{width:min(56%,380px)}}
@@ -1522,7 +1522,7 @@ html.mxsid .gamebtn{display:none!important}
 .sid .sd-count{position:absolute}
 .sid .sd-modal>div::after{display:block}
 @media (max-width:760px){.sid #sdHelp{position:absolute;right:56px;top:98px}.sid .sd-fxw{position:absolute;right:12px;top:98px}.sid .sd-fxp{left:auto;right:0}}
-.sid .sd-world{cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.sid .sd-world{cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:none;user-select:none;-webkit-user-select:none}
 .sid .sd-cow.hit{animation:none}
 .sid .sd-glow{position:absolute;z-index:4;width:150px;height:150px;margin:-75px 0 0 -75px;border-radius:50%;pointer-events:none;
   background:radial-gradient(circle,rgba(255,246,220,.95) 0,rgba(255,190,110,.55) 22%,color-mix(in srgb,var(--vio) 25%,transparent) 45%,transparent 68%);animation:sdGl .7s ease-out forwards;mix-blend-mode:screen}
@@ -1532,7 +1532,23 @@ html.mxsid .gamebtn{display:none!important}
 @keyframes sdGl{from{transform:scale(.2);opacity:1}to{transform:scale(1.25);opacity:0}}
 .sid .sd-part{position:absolute;z-index:4;border-radius:50%;pointer-events:none;box-shadow:0 0 6px currentColor;animation:sdPt .7s cubic-bezier(.2,.7,.3,1) forwards}
 .sid .sd-part{box-shadow:0 0 8px 2px currentColor}
-@keyframes sdPt{from{transform:translate(-50%,-50%) scale(1.3)}70%{opacity:1}to{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy) + 30px)) scale(.4);opacity:0}}`;
+@keyframes sdPt{from{transform:translate(-50%,-50%) scale(1.3)}70%{opacity:1}to{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy) + 30px)) scale(.4);opacity:0}}
+.sid .sd-reset{display:block;margin:18px auto 6px;border:1px solid color-mix(in srgb,var(--ko,#d9534f) 45%,transparent);background:none;color:var(--ko,#d9534f);font:500 13px "Geist",system-ui,sans-serif;padding:8px 18px;border-radius:999px;cursor:pointer}
+.sid .sd-reset:hover{background:color-mix(in srgb,var(--ko,#d9534f) 10%,transparent)}
+.sid .sd-btn.sd-danger{background:var(--ko,#d9534f)}
+.sid .sd-in{width:100%;box-sizing:border-box;margin:2px 0 4px;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--paper2,transparent);color:var(--ink);font:500 15px "Geist Mono",ui-monospace,monospace;letter-spacing:.06em}
+.sid .sd-in:focus{outline:2px solid var(--ko,#d9534f);outline-offset:1px}
+/* risposta al tocco dei pulsanti */
+.sid .sd-press{position:fixed;z-index:9;pointer-events:none;overflow:hidden;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--acc) 80%,transparent);animation:sdPrB .6s ease-out forwards}
+.sid .sd-press::after{content:"";position:absolute;left:var(--x);top:var(--y);width:calc(var(--r) * 2);height:calc(var(--r) * 2);margin:calc(var(--r) * -1) 0 0 calc(var(--r) * -1);border-radius:50%;background:color-mix(in srgb,var(--acc) 30%,transparent);transform:scale(0);animation:sdPrW .55s cubic-bezier(.2,.8,.2,1) forwards}
+.sid .sd-press.no{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--mut) 60%,transparent)}
+.sid .sd-press.no::after{background:color-mix(in srgb,var(--mut) 22%,transparent)}
+@keyframes sdPrW{to{transform:scale(1);opacity:0}}
+@keyframes sdPrB{0%,40%{opacity:1}100%{opacity:0}}
+.sid .sd-nope{animation:sdNo .35s ease}
+@keyframes sdNo{20%{transform:translateX(-5px)}45%{transform:translateX(4px)}70%{transform:translateX(-2px)}100%{transform:none}}
+.sid.fx0 .sd-press::after{animation:none;transform:scale(1);opacity:.5}
+.sid.fx0 .sd-press{animation:sdPrB .3s steps(1) forwards}`;
   document.head.append(css);
 
   // ---------------------------------------------------------------- interfaccia
@@ -1562,7 +1578,7 @@ html.mxsid .gamebtn{display:none!important}
         <button class="sd-fold" id="sdFold" type="button" aria-label="Chiudi il pannello" title="Chiudi o apri il pannello"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10l4-4 4 4"/></svg></button></div>
       <div class="pane on" data-p="prod"><div class="sd-h"><span id="sdOwn"></span><span class="sd-bm" id="sdBm"><button data-m="1">×1</button><button data-m="10">×10</button><button data-m="max">Max</button></span></div><div id="sdProd"></div></div>
       <div class="pane" data-p="disc"><div class="sd-h"><span id="sdDc"></span></div><div id="sdDisc"></div></div>
-      <div class="pane" data-p="enc"><div class="sd-nobel" id="sdNobel"></div><div class="sd-enc" id="sdEnc"></div><div class="sd-stats" id="sdStats"></div></div>
+      <div class="pane" data-p="enc"><div class="sd-nobel" id="sdNobel"></div><div class="sd-enc" id="sdEnc"></div><div class="sd-stats" id="sdStats"></div><button class="sd-reset" id="sdReset" type="button">Ricomincia da zero…</button></div>
     </div>`;
   document.body.append(box);
   const $ = s => box.querySelector(s);
@@ -1711,8 +1727,24 @@ html.mxsid .gamebtn{display:none!important}
   // ---------------------------------------------------------------- azioni
   function buy(p) { const n = howMany(p), c = costN(p, n); if (S.ideas < c) return; S.ideas -= c; S.own[p.id] = (S.own[p.id] || 0) + n; SFX("clic"); renderLists(); tickUi(); save(); }
   // si clicca dappertutto sulla scena: nel punto del clic un bagliore e uno sciame di particelle; la mucca resta ferma dov'è
-  $("#sdStage").addEventListener("click", e => {
-    if (e.target.closest(".sd-count,.sd-time")) return;
+  // pointerdown invece di click: conta subito al tocco (senza aspettare che il dito si alzi) e ogni dito conta a sé, così si può tamburellare veloce
+  $("#sdStage").addEventListener("pointerdown", e => { if (e.button > 0 || e.target.closest(".sd-count,.sd-time")) return; e.preventDefault(); tap(e); });
+  $("#sdStage").addEventListener("click", e => { if (e.detail === 0 && !e.target.closest(".sd-count,.sd-time")) tap(e); });   // tastiera (Invio sulla mucca)
+  // ogni pulsante del gioco risponde al tocco: un'onda dal punto premuto; grigia e con un piccolo "no" se il pulsante è spento (es. intuizioni insufficienti)
+  box.addEventListener("pointerdown", e => {
+    if (e.button > 0) return;
+    let b = e.target.closest("button,[role=button]");
+    if (!b) b = document.elementsFromPoint(e.clientX, e.clientY).find(x => x.matches?.("button:disabled") && box.contains(x));
+    if (!b || !box.contains(b) || b.classList.contains("sd-eureka")) return;
+    const r = b.getBoundingClientRect(), no = b.disabled || b.classList.contains("next");
+    const w = document.createElement("i"); w.className = "sd-press" + (no ? " no" : "");
+    const R = Math.hypot(Math.max(e.clientX - r.left, r.right - e.clientX), Math.max(e.clientY - r.top, r.bottom - e.clientY));
+    w.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;border-radius:${getComputedStyle(b).borderRadius};--x:${e.clientX - r.left}px;--y:${e.clientY - r.top}px;--r:${R}px`;
+    box.append(w); setTimeout(() => w.remove(), 650);
+    if (no) { b.classList.remove("sd-nope"); void b.offsetWidth; b.classList.add("sd-nope"); setTimeout(() => b.classList.remove("sd-nope"), 400); }
+  }, true);
+
+  function tap(e) {
     const v = clickVal(); add(v); S.clicks++;
     const r = $("#sdStage").getBoundingClientRect(), kb = !e.clientX && !e.clientY;
     const cx = kb ? r.width / 2 : e.clientX - r.left, cy = kb ? r.height * .7 : e.clientY - r.top, st = $("#sdStage");
@@ -1720,12 +1752,12 @@ html.mxsid .gamebtn{display:none!important}
     pop.style.left = (cx - 10 + (Math.random() * 24 - 12)) + "px"; pop.style.top = (cy - 34) + "px"; st.append(pop); setTimeout(() => pop.remove(), 900);
     const lv = fxLevel();
     if (lv > 0) for (const c of ["sd-glow", "sd-ring"]) { const g = document.createElement("span"); g.className = c; g.style.cssText = `left:${cx}px;top:${cy}px`; st.append(g); setTimeout(() => g.remove(), 800); }
-    if (lv === 2) for (let k = 0; k < 14; k++) { const sp = document.createElement("span"); sp.className = "sd-part"; const a = k / 14 * 6.28 + Math.random() * .4, d = 55 + Math.random() * 60, z = 4 + Math.random() * 5;
+    if (lv === 2 && st.querySelectorAll(".sd-part").length < 90) for (let k = 0; k < 14; k++) { const sp = document.createElement("span"); sp.className = "sd-part"; const a = k / 14 * 6.28 + Math.random() * .4, d = 55 + Math.random() * 60, z = 4 + Math.random() * 5;
       sp.style.cssText = `left:${cx}px;top:${cy}px;width:${z}px;height:${z}px;--dx:${Math.cos(a) * d}px;--dy:${Math.sin(a) * d - 20}px;background:currentColor;color:${["#ff9a4c", "#b18cff", "#ffd36b"][k % 3]};animation-duration:${.8 + Math.random() * .4}s`;
       st.append(sp); setTimeout(() => sp.remove(), 1250); }
     if (Math.random() < .12) moo = 1;
     tickUi();
-  });
+  }
 
   function modal(html) { const m = document.createElement("div"); m.className = "sd-modal"; m.innerHTML = `<div>${html}</div>`; box.append(m);
     m.addEventListener("click", e => { if (e.target === m && m.dataset.close !== "0") m.remove(); }); return m; }
@@ -1794,6 +1826,21 @@ html.mxsid .gamebtn{display:none!important}
     m.querySelector(".sd-btn").onclick = () => m.remove();
   }
 
+  // ricominciare da zero: tre conferme, l'ultima scrivendo una parola, perché si perde tutto (anche Nobel ed enciclopedia)
+  function wipe(step = 1) {
+    const no = `<button class="sd-btn" type="button" data-a="no" style="background:none;color:var(--mut);box-shadow:none">Annulla</button>`;
+    const txt = [, `<div class="k">Ricomincia da zero · 1/3</div><h3>Cancellare la partita?</h3><p>Torni alla Preistoria come la prima volta. A differenza dei Premi Nobel, <b>non tieni niente</b>.</p>`,
+      `<div class="k">Ricomincia da zero · 2/3</div><h3>Sicura?</h3><p>Perdi ${fmt(S.total + S.past)} intuizioni, ${Object.keys(S.disc).length} scoperte di questa storia, ${Object.keys(S.seen).length} voci dell'enciclopedia, ${S.nobel} Premi Nobel e tutte le statistiche. Non si può annullare.</p>`,
+      `<div class="k">Ricomincia da zero · 3/3</div><h3>Ultima conferma</h3><p>Scrivi <b>RICOMINCIA</b> per cancellare tutto.</p><input class="sd-in" type="text" autocomplete="off" spellcheck="false" placeholder="RICOMINCIA">`][step];
+    const m = modal(`<div class="big">0</div>${txt}<div class="sd-acts">${no}<button class="sd-btn sd-danger" type="button" data-a="go" ${step === 3 ? "disabled" : ""}>${step === 3 ? "Cancella tutto" : "Continua"}</button></div>`);
+    const go = m.querySelector('[data-a="go"]'), inp = m.querySelector(".sd-in");
+    m.querySelector('[data-a="no"]').onclick = () => m.remove();
+    if (inp) { inp.oninput = () => { go.disabled = inp.value.trim().toUpperCase() !== "RICOMINCIA"; }; inp.onkeydown = e => { if (e.key === "Enter" && !go.disabled) go.click(); }; setTimeout(() => inp.focus(), 50); }
+    go.onclick = () => { m.remove(); if (step < 3) return wipe(step + 1);
+      S = fresh(); save(); sceneKey = ""; drawScene(); renderLists(); tickUi(); box.querySelector('#sdTabs button[data-p="prod"]').click(); intro(); };
+  }
+  $("#sdReset").onclick = () => wipe();
+
   // ---------------------------------------------------------------- Eureka: domanda facoltativa sulle scoperte già fatte, ×3 per un minuto
   let euT = 0, euEl = null;
   const nextEureka = () => { euT = Date.now() + (90 + Math.random() * 150) * 1000; };
@@ -1801,8 +1848,12 @@ html.mxsid .gamebtn{display:none!important}
     const got = DISC.filter(d => S.disc[d.id]); if (!got.length || euEl || box.querySelector(".sd-modal")) return nextEureka();
     const st = $("#sdStage").getBoundingClientRect();
     euEl = document.createElement("button"); euEl.className = "sd-eureka"; euEl.type = "button"; euEl.textContent = "!"; euEl.title = "Eureka: rispondi e triplica la produzione per un minuto";
-    const pr = $("#sdPanel").getBoundingClientRect(), w = phone() ? st.width : pr.left - st.left, h = phone() ? pr.top - st.top : st.height;
-    euEl.style.left = (st.left + 20 + Math.random() * Math.max(10, w - 100)) + "px"; euEl.style.top = (st.top + 80 + Math.random() * Math.max(10, Math.min(h - 170, h * .45))) + "px";
+    // solo nello spazio libero della scena: sotto contatore e pulsanti, sopra (o a sinistra di) il pannello
+    const pr = $("#sdPanel").getBoundingClientRect(), cr = box.querySelector(".sd-count").getBoundingClientRect(), hr = $("#sdHelp").getBoundingClientRect();
+    const x0 = st.left + 16, x1 = (phone() || box.classList.contains("min") ? st.right : pr.left) - 82;
+    const y0 = Math.max(cr.bottom, hr.bottom) + 20, y1 = (phone() ? pr.top : st.bottom) - 150;   // in basso resta la mucca
+    if (x1 - x0 < 20 || y1 - y0 < 10) { euEl = null; return nextEureka(); }   // pannello aperto, niente spazio: riprova più tardi
+    euEl.style.left = (x0 + Math.random() * (x1 - x0)) + "px"; euEl.style.top = (y0 + Math.random() * (y1 - y0)) + "px";
     box.append(euEl);
     const gone = setTimeout(() => { euEl && euEl.remove(); euEl = null; nextEureka(); }, 12000);
     euEl.onclick = () => { clearTimeout(gone); euEl.remove(); euEl = null; SFX("clic");
