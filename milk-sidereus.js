@@ -1399,7 +1399,7 @@ html.mxsid .gamebtn{display:none!important}
 @media (max-width:760px){
   .sid{--pw:0px}
   .sid .sd-world{bottom:auto;height:44%;right:0}
-  .sid .sd-title{font-size:20px;padding:5px 14px}.sid .sd-title i{display:none}
+  .sid .sd-title{font-size:19px;padding:5px 12px}
   .sid .sd-count{top:auto;bottom:24px;left:12px;translate:none;min-width:0;padding:8px 14px;text-align:left;border-radius:18px}
   .sid .sd-count b{font-size:30px}
   .sid .sd-pod{width:min(44%,220px);bottom:calc(14px + 9%);left:70%}
@@ -1470,12 +1470,63 @@ html.mxsid .gamebtn{display:none!important}
   .sid.min .sd-ph{padding-bottom:calc(10px + env(safe-area-inset-bottom))}
   .sid .sd-grab{display:block;flex-basis:100%;height:18px;cursor:grab;position:relative}
   .sid .sd-grab::after{content:"";position:absolute;left:50%;top:7px;width:40px;height:4px;margin-left:-20px;border-radius:2px;background:color-mix(in srgb,var(--mut) 45%,transparent)}
-  .sid .sd-fold svg{transform:rotate(180deg)}.sid.min .sd-fold svg{transform:none}}`;
+  .sid .sd-fold svg{transform:rotate(180deg)}.sid.min .sd-fold svg{transform:none}}
+/* dettagli da quaderno di fisica, come nel resto di MILKeX */
+.sid .sd-row .ic,.sid .sd-node .o,.sid .sd-enc summary i,.sid .sd-modal .big{font-style:normal!important;font-family:"Latin Modern","CMU Serif","Segoe UI Symbol","Noto Sans Symbols 2",Georgia,serif;font-variant-emoji:text}
+.sid var{font:italic 1.08em "Latin Modern","CMU Serif",Georgia,serif;color:var(--vio)}
+.sid sub{font-size:.75em}
+.sid .sd-count .sd-k{display:block;font:400 11px "Geist Mono",ui-monospace,monospace;color:var(--mut);margin:0 0 2px}
+.sid .sd-row small var,.sid .sd-row .c var{color:inherit}
+.sid .sd-time .e small{font-size:9.5px;opacity:.6;margin-left:4px}
+.sid .pane{background-image:linear-gradient(color-mix(in srgb,var(--mut) 9%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--mut) 9%,transparent) 1px,transparent 1px);background-size:20px 20px;background-attachment:local}
+.sid .sd-row,.sid .sd-enc details{background:color-mix(in srgb,var(--paper) 92%,transparent)}
+.sid .sd-h span{font-variant-numeric:tabular-nums}
+/* guida */
+.sid .sd-help{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);font:italic 18px "Latin Modern",Georgia,serif;color:var(--ink);cursor:pointer;display:grid;place-items:center;padding:0;flex:none;align-self:center}
+.sid .sd-tut{position:absolute;inset:0;z-index:7}
+.sid .sd-tut .hole{position:fixed;border-radius:20px;box-shadow:0 0 0 9999px rgba(14,9,26,.55);outline:2px solid var(--acc);outline-offset:2px;transition:all .35s cubic-bezier(.2,.8,.2,1);pointer-events:none}
+.sid .sd-tut .tb{position:fixed;box-sizing:border-box;width:340px;padding:18px 18px 14px;border-radius:20px;background:var(--paper);color:var(--ink);border:1px solid var(--line);box-shadow:0 24px 60px -24px rgba(10,5,30,.6);animation:sdIn .3s cubic-bezier(.2,.8,.2,1);transition:left .35s,top .35s;
+  background-image:linear-gradient(color-mix(in srgb,var(--mut) 9%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--mut) 9%,transparent) 1px,transparent 1px);background-size:18px 18px}
+.sid .sd-tut .k{font:500 11px "Geist Mono",ui-monospace,monospace;color:var(--vio)}
+.sid .sd-tut h4{font:400 24px "Latin Modern",Georgia,serif;margin:3px 0 6px}
+.sid .sd-tut p{margin:0;color:var(--mut);font-size:14px;line-height:1.5}
+.sid .sd-tut .ta{display:flex;gap:8px;align-items:center;margin-top:14px}
+.sid .sd-tut .ta button:not(.sd-btn){border:0;background:none;color:var(--mut);font:inherit;font-size:13px;cursor:pointer;padding:6px 8px}
+.sid .sd-tut .sk{margin-right:auto}
+.sid .sd-tut .sd-btn{padding:8px 20px;font-size:14px}
+.sid .sd-tut .tb{background-color:#fffcf6}:root[data-theme=dark] .sid .sd-tut .tb{background-color:#1d1730}
+/* effetti */
+.sid .sd-fxw{position:relative;display:flex;align-self:center}
+.sid .sd-fxp{position:absolute;top:calc(100% + 8px);left:0;width:270px;box-sizing:border-box;padding:14px;border-radius:18px;background:#fffcf6;color:var(--ink);border:1px solid var(--line);box-shadow:0 20px 50px -20px rgba(10,5,30,.5);z-index:5;animation:sdIn .2s ease}
+:root[data-theme=dark] .sid .sd-fxp{background:#1d1730}
+.sid .sd-fxp[hidden]{display:none}
+.sid .sd-fxp .k{font:500 11px "Geist Mono",ui-monospace,monospace;color:var(--vio);margin-bottom:8px}
+.sid .sd-fxp .sd-bm{display:flex}.sid .sd-fxp .sd-bm button{flex:1;padding:6px 4px}
+.sid .sd-fxp p{margin:10px 2px 0;font-size:13px;line-height:1.45;color:var(--mut)}
+.sid.fx1 .sd-scene *,.sid.fx0 .sd-scene *{animation:none!important}
+.sid.fx1 .glass,.sid.fx0 .glass,.sid.fx1 .sd-modal,.sid.fx0 .sd-modal{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.sid.fx1 .glass,.sid.fx0 .glass{background:color-mix(in srgb,#fffcf6 95%,transparent)!important}
+:root[data-theme=dark] .sid.fx1 .glass,:root[data-theme=dark] .sid.fx0 .glass{background:color-mix(in srgb,#1d1730 95%,transparent)!important}
+.sid.fx1 .sd-cowcv,.sid.fx0 .sd-cowcv{filter:none}
+.sid.fx1 .sd-spark,.sid.fx0 .sd-spark,.sid.fx0 .sd-pop{display:none}
+.sid.fx0 *,.sid.fx0 *::before,.sid.fx0 *::after{transition:none!important;animation:none!important}
+/* la stessa carta millimetrata delle altre schermate di MILKeX (home, PDF, telefono) */
+.sid{--mmk:rgba(29,23,38,.06);--mmc:rgba(29,23,38,.045);
+  --mm:linear-gradient(var(--mmk) 1px,transparent 1px) 0 0/120px 120px,linear-gradient(90deg,var(--mmk) 1px,transparent 1px) 0 0/120px 120px,
+    linear-gradient(var(--mmc) 1px,transparent 1px) 0 0/24px 24px,linear-gradient(90deg,var(--mmc) 1px,transparent 1px) 0 0/24px 24px}
+:root[data-theme=dark] .sid{--mmk:rgba(239,234,248,.045);--mmc:rgba(239,234,248,.03)}
+.sid .pane{background:none}
+.sid .sd-panel,.sid .sd-modal>div,.sid .sd-tut .tb,.sid .sd-fxp,.sid .sd-count{background-image:none}
+.sid .sd-panel::before,.sid .sd-modal>div::after,.sid .sd-tut .tb::before,.sid .sd-fxp::before,.sid .sd-count::before{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--mm);pointer-events:none;z-index:0}
+.sid .sd-panel>*,.sid .sd-tut .tb>*,.sid .sd-fxp>*,.sid .sd-count>*,.sid .sd-modal>div>*{position:relative;z-index:1}
+.sid .sd-count{position:absolute}
+.sid .sd-modal>div::after{display:block}
+@media (max-width:760px){.sid #sdHelp{position:absolute;right:56px;top:98px}.sid .sd-fxw{position:absolute;right:12px;top:98px}.sid .sd-fxp{left:auto;right:0}}`;
   document.head.append(css);
 
   // ---------------------------------------------------------------- interfaccia
   // simboli: un segno per ogni studioso e scoperta (niente emoji: segni tipografici e lettere)
-  const PIC = { racc: "✿", osse: "☾", arti: "◈", scri: "✎", filo: "φ", bibl: "▤",
+  const PIC0 = { racc: "✿", osse: "☾", arti: "◈", scri: "✎", filo: "φ", bibl: "▤",
     fuoco: "△", pietra: "◆", luna: "☽", agri: "❦", ruota: "⊕", scrittura: "ℵ", babi: "60", ippo: "⚕", pita: "a²", atomi: "⚛", euclide: "∴", archi: "π", erato: "⊙", tolomeo: "☉",
     copi: "✠", alch: "☿", univ: "Ⅲ", acca: "℘", osso: "✶", labo: "⚖", soci: "§", poli: "⚙", indu: "⌁", isti: "Ψ", acce: "◎", calc: "01", rete: "⌘", tele: "✧", ia: "∂",
     zero: "0", sapienza: "ب", algebra: "x²", ottica: "◐", canone: "⚕", bussola: "✣", fibonacci: "φ", occhiali: "∞", orologio: "◷", impeto: "→", polvere: "✺", stampa: "A",
@@ -1483,14 +1534,18 @@ html.mxsid .gamebtn{display:none!important}
     volta: "+−", dalton: "●", carnot: "η", faraday: "Φ", pasteur: "✹", darwin: "✤", maxwell: "∇", mendel: "Aa", mendeleev: "Fe", boltzmann: "S", michelson: "c", raggix: "X", elettrone: "e⁻",
     planck: "h", ristretta: "γ", rutherford: "α", bohr: "n", generale: "G", quantistica: "ψ", penicillina: "✚", hubble: "H₀", turing: "T", fissione: "U", transistor: "⏚", dna: "§", apollo: "☾", web: "www",
     esopianeti: "♁", oscura: "Λ", genoma: "ATG", higgs: "H", crispr: "✂", onde: "∿", quantico: "|ψ⟩", buconero: "●", alphafold: "∑", mrna: "μ", webb: "⬡", prossimo: "?" };
+  const PIC = new Proxy(PIC0, { get: (o, k) => o[k] && o[k] + "︎" });
+  const YEARS = ["~10⁵ a.C.", "~500 a.C.", "~1000", "1543", "1800", "1900", "2000"];
   const TIMELINE = ["Preistoria", "Antichità", "Medioevo", "Rivoluzione scientifica", "Ottocento", "Novecento", "Oggi"];
   const box = document.createElement("div"); box.className = "sid"; box.hidden = true;
   box.innerHTML = `<div class="sd-world" id="sdStage"><div id="sdScene"></div>
       <div class="sd-pod" id="sdPod"><button class="sd-cow" id="sdCow" type="button" aria-label="Pensa: aggiungi idee"></button></div>
-      <div class="sd-count glass"><b id="sdIdeas">0</b><span id="sdRate"></span><span class="sd-boost" id="sdBoost" hidden></span></div>
+      <div class="sd-count glass"><span class="sd-k"><var>I</var>(<var>t</var>) =</span><b id="sdIdeas">0</b><span id="sdRate"></span><span class="sd-boost" id="sdBoost" hidden></span></div>
       <div class="sd-time glass" id="sdTime"></div></div>
     <div class="sd-top"><span class="mxleft" style="display:flex;gap:8px;align-items:center"><button class="mxhome" type="button" title="Torna alla home (Esc)" aria-label="Torna alla home">${window.MX_HOME_ICON || "⌂"}<span>Home</span></button></span>
-      <span class="sd-title glass">Sidereus <i>M<u>uuuu</u>ncius</i></span></div>
+      <span class="sd-title glass">Sidereus <i>M<u>uuuu</u>ncius</i></span><button class="sd-help glass" id="sdHelp" type="button" title="Come si gioca" aria-label="Come si gioca">?</button>
+      <span class="sd-fxw"><button class="sd-help glass" id="sdFx" type="button" title="Effetti e animazioni" aria-label="Effetti e animazioni" aria-expanded="false"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg></button>
+      <div class="sd-fxp" id="sdFxP" hidden><div class="k">Effetti</div><div class="sd-bm" id="sdFxB"><button data-f="2">Pieni</button><button data-f="1">Ridotti</button><button data-f="0">Spenti</button></div><p id="sdFxT"></p></div></span></div>
     <div class="sd-panel glass" id="sdPanel">
       <div class="sd-ph" id="sdPh"><span class="sd-grab" aria-hidden="true"></span><div class="sd-tabs" id="sdTabs"><button data-p="prod" class="on">Studiosi</button><button data-p="disc">Scoperte</button><button data-p="enc">Enciclopedia</button></div>
         <button class="sd-fold" id="sdFold" type="button" aria-label="Chiudi il pannello" title="Chiudi o apri il pannello"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10l4-4 4 4"/></svg></button></div>
@@ -1537,7 +1592,8 @@ html.mxsid .gamebtn{display:none!important}
     if (!w) return;
     if (cowCv.width !== w || cowCv.height !== h) { cowCv.width = w; cowCv.height = h; }
     const dt = Math.min(100, t - (AI.last || t)); AI.last = t;
-    const still = document.documentElement.classList.contains("noanim");
+    const lv = fxLevel(), still = lv === 0;
+    if (lv === 1 && t - (paintCow.l || 0) < 66) return; paintCow.l = t;   // effetti ridotti: la mucca si muove a 15 fotogrammi al secondo
     if (!still) think(t);
     const moving = !still && Math.abs(AI.tx - AI.x) > .3;
     if (moving) { const sg = Math.sign(AI.tx - AI.x); AI.dir = sg; AI.x += sg * Math.min(Math.abs(AI.tx - AI.x), dt * .006); POSE.p += dt * .011; }
@@ -1582,18 +1638,18 @@ html.mxsid .gamebtn{display:none!important}
     const era = ERAS[S.era];
     const inEra = DISC.filter(d => d.era === S.era), frac = inEra.length ? inEra.filter(d => S.disc[d.id]).length / inEra.length : 0;
     $("#sdTime").innerHTML = TIMELINE.map((n, i) => (i ? `<span class="ln"><b style="width:${i <= S.era ? 100 : i === S.era + 1 ? Math.round(frac * 100) : 0}%"></b></span>` : "") +
-      `<span class="e ${i < S.era ? "done" : i === S.era ? "now" : "lock"}" title="${i === S.era ? era.when : ""}"><i></i>${n}</span>`).join("");
+      `<span class="e ${i < S.era ? "done" : i === S.era ? "now" : "lock"}" title="${i === S.era ? era.when : ""}"><i></i>${n}<small>${YEARS[i]}</small></span>`).join("");
     box.querySelectorAll("#sdBm button").forEach(b => b.classList.toggle("on", String(S.bm || 1) === b.dataset.m));
     const prods = PRODUCERS.filter(p => p.era <= S.era).reverse(), m = mult();   // i più recenti in cima
     const rows = prods.map(p => {
       const b = document.createElement("button"); b.className = "sd-row"; b.dataset.id = p.id; b.type = "button";
       const each = p.rate * (m[p.id] || 1) * m.all;
-      b.innerHTML = `<span class="ic">${PIC[p.id] || "?"}</span><b>${p.name}</b><span class="n">${S.own[p.id] || 0}</span><small>${p.desc} · ${fmt(each)}/s</small><span class="c"></span><span class="pr"></span>`;
+      b.innerHTML = `<span class="ic">${PIC[p.id] || "?"}</span><b>${p.name}</b><span class="n">${S.own[p.id] || 0}</span><small>${p.desc} · <var>Ṗ</var> = ${fmt(each)} s⁻¹</small><span class="c"></span><span class="pr"></span>`;
       b.onclick = () => buy(p); return b; });
     const nx = PRODUCERS.find(p => p.era === S.era + 1);   // il prossimo studioso, ancora da sbloccare
     if (nx) { const b = document.createElement("div"); b.className = "sd-row next"; b.innerHTML = `<span class="ic">?</span><b>${nx.name}</b><small>arriva con l'era successiva</small>`; rows.unshift(b); }
     $("#sdProd").replaceChildren(...rows);
-    $("#sdOwn").textContent = PRODUCERS.reduce((a, p) => a + (S.own[p.id] || 0), 0) + " al lavoro";
+    $("#sdOwn").innerHTML = "<var>N</var> = " + PRODUCERS.reduce((a, p) => a + (S.own[p.id] || 0), 0) + " al lavoro";
     // albero delle scoperte, un blocco per era (dalla più recente)
     const parts = [];
     for (let e = S.era; e >= 0; e--) {
@@ -1614,18 +1670,18 @@ html.mxsid .gamebtn{display:none!important}
       parts.push(h, t);
     }
     $("#sdDisc").replaceChildren(...parts);
-    $("#sdDc").textContent = DISC.filter(d => S.disc[d.id]).length + " scoperte di " + DISC.length;
+    $("#sdDc").innerHTML = "<var>n</var> = " + DISC.filter(d => S.disc[d.id]).length + "/" + DISC.length + " scoperte";
     const got = DISC.filter(d => S.seen[d.id]);
     $("#sdEnc").replaceChildren(...(got.length ? got.map(d => { const x = document.createElement("details"); x.innerHTML = `<summary><i>${PIC[d.id] || ""}</i>${d.name}<small>${d.year}</small></summary><p>${d.card}</p>`; return x; })
       : [Object.assign(document.createElement("p"), { className: "sd-empty", textContent: "Le scoperte che fai finiscono qui, con la loro storia." })]));
   }
   function tickUi() {
     $("#sdIdeas").innerHTML = fmt(S.ideas) + "<small>idee</small>";
-    $("#sdRate").innerHTML = `<em>${fmt(rate())}</em> al secondo · un clic <em>${fmt(clickVal())}</em>`;
+    $("#sdRate").innerHTML = `<var>dI/dt</var> = <em>${fmt(rate())}</em> s⁻¹ · <var>ΔI</var><sub>clic</sub> = <em>${fmt(clickVal())}</em>`;
     const bo = $("#sdBoost"); bo.hidden = !boostOn(); $("#sdPod").classList.toggle("boost", boostOn()); if (boostOn()) bo.textContent = "Eureka ×3 · " + Math.ceil((S.boost - Date.now()) / 1000) + " s";
     const pct = c => Math.min(100, S.ideas / c * 100).toFixed(1) + "%";
     box.querySelectorAll("#sdProd .sd-row[data-id]").forEach(b => { const p = PBY[b.dataset.id], n = howMany(p), c = costN(p, n), ok = S.ideas >= c; b.disabled = !ok;
-      const el = b.querySelector(".c"); el.classList.toggle("no", !ok); el.textContent = (n > 1 ? "×" + n + " · " : "") + fmt(c); b.querySelector(".pr").style.width = pct(c); });
+      const el = b.querySelector(".c"); el.classList.toggle("no", !ok); el.innerHTML = (n > 1 ? "×" + n + " · " : "") + "<var>c</var> = " + fmt(c); b.querySelector(".pr").style.width = pct(c); });
     let ready = false;
     box.querySelectorAll("#sdDisc .sd-node.open").forEach(n => { const d = DBY[n.dataset.id];
       const w = (S.wait[d.id] || 0) - Date.now(), ok = S.ideas >= d.cost && w <= 0; ready = ready || ok;
@@ -1766,19 +1822,69 @@ html.mxsid .gamebtn{display:none!important}
       <p>Accompagna Mimì e Mumù dalla preistoria a oggi. Clicca la mucca per avere <b>idee</b>, assumi studiosi che ne producono da soli e spendile in <b>scoperte</b>.</p>
       <p>Ogni scoperta si conquista rispondendo alla sua domanda. Ogni tanto compare un <b>!</b>: è un lampo di Eureka, una domanda facoltativa che triplica la produzione per un minuto.</p>
       <p>Il gioco va avanti anche quando lo chiudi.</p><div class="sd-acts"><button class="sd-btn" type="button">Comincia</button></div>`);
-    m.querySelector(".sd-btn").onclick = () => m.remove();
+    m.querySelector(".sd-btn").onclick = () => { m.remove(); tutorial(); };
   }
+
+  // tutorial a passi: un riflettore sull'elemento e un fumetto con la spiegazione
+  const TUT = [
+    ["#sdPod", "La mucca", "Clicca su Mimì (o Mumù, col tema scuro): ogni clic è un'idea. Quanto vale un clic lo trovi nel contatore, <var>ΔI</var><sub>clic</sub>."],
+    [".sd-count", "Le idee", "<var>I</var>(<var>t</var>) sono le idee che hai; <var>dI/dt</var> quante ne arrivano al secondo grazie agli studiosi, anche a gioco chiuso (fino a 48 ore)."],
+    ["#sdPanel", "Studiosi", "Assumi studiosi con le idee: ognuno ne produce <var>Ṗ</var> al secondo e il prezzo <var>c</var> cresce a ogni acquisto. Con ×1, ×10 e Max scegli quanti prenderne.", "prod"],
+    ["#sdPanel", "Scoperte", "Nell'albero compri le scoperte: per conquistarle rispondi alla domanda. Moltiplicano la produzione o i clic e aprono le scoperte successive.", "disc"],
+    ["#sdTime", "Le ere", "Sette ere, dalla Preistoria a oggi. Con le scoperte di un'era passi alla successiva: arrivano nuovi studiosi, Mimì cambia vestito e il paesaggio si riempie di nuove case."],
+    [null, "Eureka", "Ogni tanto sulla scena compare un <b>!</b>: è un lampo di genio. Cliccalo e rispondi giusto: per un minuto la produzione è tripla."],
+    ["#sdPanel", "Enciclopedia e Nobel", "Qui rileggi le scoperte fatte. Finita la storia puoi ricominciare con i premi Nobel: ogni premio fa produrre di più nella partita dopo.", "enc"],
+    ["#sdFold", "La scena", "Con questa freccia chiudi o riapri il pannello (sul telefono puoi anche trascinarlo) e lasci tutto lo spazio alla mucca. Rivedi questa guida dal <b>?</b> in alto."]];
+  function tutorial(i = 0) {
+    box.querySelector(".sd-tut")?.remove();
+    if (i >= TUT.length) { box.querySelector('#sdTabs button[data-p="prod"]').click(); return; }
+    const [sel, title, text, pane] = TUT[i];
+    if (pane) { if (box.classList.contains("min")) setFold(false, true); box.querySelector(`#sdTabs button[data-p="${pane}"]`).click(); }
+    const t = document.createElement("div"); t.className = "sd-tut";
+    t.innerHTML = `<div class="hole"></div><div class="tb"><div class="k">Guida · ${i + 1}/${TUT.length}</div><h4>${title}</h4><p>${text}</p>
+      <div class="ta"><button type="button" class="sk">Salta</button>${i ? '<button type="button" class="bk">Indietro</button>' : ""}<button type="button" class="sd-btn nx">${i === TUT.length - 1 ? "Gioca" : "Avanti"}</button></div></div>`;
+    box.append(t);
+    const hole = t.querySelector(".hole"), tb = t.querySelector(".tb");
+    const place = () => {
+      const el = sel && box.querySelector(sel), W = innerWidth, H = innerHeight;
+      if (!el) { hole.style.cssText = `left:${W / 2}px;top:${H / 2}px;width:0;height:0`; tb.style.cssText = `left:${Math.max(12, W / 2 - 170)}px;top:${H / 2 - 90}px`; return; }
+      const r = el.getBoundingClientRect(), pad = 8;
+      hole.style.cssText = `left:${r.left - pad}px;top:${r.top - pad}px;width:${r.width + 2 * pad}px;height:${r.height + 2 * pad}px`;
+      const bw = Math.min(340, W - 24), bh = tb.offsetHeight || 180;
+      let x, y;
+      if (r.width > W * .6 || r.height > H * .5) {   // elemento grande (pannello): fumetto accanto o sopra
+        if (r.left > bw + 30) { x = r.left - bw - 18; y = Math.min(H - bh - 12, r.top + 40); } else { x = (W - bw) / 2; y = Math.max(12, r.top - bh - 18); }
+      } else { x = Math.min(W - bw - 12, Math.max(12, r.left + r.width / 2 - bw / 2)); y = r.bottom + bh + 30 < H ? r.bottom + 18 : Math.max(12, r.top - bh - 18); }
+      tb.style.cssText = `left:${x}px;top:${y}px;width:${bw}px`;
+    };
+    requestAnimationFrame(() => { place(); setTimeout(place, 450); });
+    t.querySelector(".nx").onclick = () => tutorial(i + 1);
+    t.querySelector(".sk").onclick = () => tutorial(TUT.length);
+    const bk = t.querySelector(".bk"); if (bk) bk.onclick = () => tutorial(i - 1);
+  }
+  $("#sdHelp").onclick = () => tutorial();
+  // effetti del gioco: pieni, ridotti (paesaggio fermo, niente sfocature né scintille, mucca più leggera) o spenti (tutto fermo)
+  const FXK = "milkex.sidereus.fx", FXT = ["Tutto fermo: la mucca e il paesaggio non si muovono, niente transizioni. Il più leggero per la batteria.",
+    "Il paesaggio è fermo, niente sfocature né scintille; la mucca si muove ancora, ma più piano.", "Tutto animato: mezzi che passano, fumo, bandiere, scintille e sfocature."];
+  function fxLevel() { if (document.documentElement.classList.contains("noanim")) return 0; let v = null; try { v = localStorage.getItem(FXK); } catch { } return v == null ? 2 : +v; }
+  function fxApply() { const v = fxLevel(); box.classList.toggle("fx1", v === 1); box.classList.toggle("fx0", v === 0);
+    box.querySelectorAll("#sdFxB button").forEach(b => b.classList.toggle("on", +b.dataset.f === v)); $("#sdFxT").textContent = FXT[v]; }
+  fxApply();
+  const fxOpen = on => { $("#sdFxP").hidden = !on; $("#sdFx").setAttribute("aria-expanded", String(on)); if (on) fxApply(); };
+  $("#sdFx").onclick = e => { e.stopPropagation(); fxOpen($("#sdFxP").hidden); };
+  $("#sdFxB").onclick = e => { const b = e.target.closest("button"); if (!b) return; try { localStorage.setItem(FXK, b.dataset.f); } catch { } fxApply(); };
+  box.addEventListener("click", e => { if (!$("#sdFxP").hidden && !e.target.closest(".sd-fxw")) fxOpen(false); });
 
   const RC = document.documentElement.classList;
   const withVeil = fn => (window.MX_VEIL && !RC.contains("noanim") ? window.MX_VEIL(fn) : fn());
   function close() {
     if (box.hidden) return;
     save();
-    withVeil(() => { cancelAnimationFrame(raf); box.hidden = true; box.querySelectorAll(".sd-modal,.sd-eureka").forEach(x => x.remove()); euEl = null;
+    withVeil(() => { cancelAnimationFrame(raf); box.hidden = true; box.querySelectorAll(".sd-modal,.sd-eureka,.sd-tut").forEach(x => x.remove()); euEl = null;
       RC.remove("mxplaying", "mxsid"); document.documentElement.style.overflow = ""; });
   }
   $(".mxhome").onclick = close;
-  addEventListener("keydown", e => { if (!box.hidden && e.key === "Escape") { const m = box.querySelector(".sd-modal"); if (m && m.dataset.close !== "0") m.remove(); else if (!m) close(); } });
+  addEventListener("keydown", e => { if (!box.hidden && e.key === "Escape" && box.querySelector(".sd-tut")) { box.querySelector(".sd-tut").remove(); return; } if (!box.hidden && e.key === "Escape") { const m = box.querySelector(".sd-modal"); if (m && m.dataset.close !== "0") m.remove(); else if (!m) close(); } });
   addEventListener("visibilitychange", () => { if (!box.hidden && document.visibilityState === "hidden") save(); });
   addEventListener("pagehide", () => { if (!box.hidden) save(); });
   window.MX_SIDEREUS_CLOSE = close;

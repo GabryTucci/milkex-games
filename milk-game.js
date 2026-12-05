@@ -17,10 +17,11 @@
 .gamebtn.on{background:#f2914f}
 :root:not([data-theme="dark"]) .gamebtn,html.noanim .gamebtn{display:none}
 /* Quantum Mimì: nella stessa fila, con tutti e due i temi (scuro: accanto a Nightmare; chiaro: accanto agli strumenti della mucca) */
-:root .gamebtn.qm{display:grid;right:170px}
+:root .gamebtn.qm{display:grid;right:22px}
+html:not(.mxpg) .gamebtn:not(.qm){display:none!important}
 :root:not([data-theme="dark"]) .gamebtn.qm{right:var(--qmr,244px);background:#fffcf6;border-color:rgba(42,34,54,.14);box-shadow:0 6px 16px -8px rgba(42,34,54,.35)}
 html.mxwaitonly .gamebtn.qm,html.noanim .gamebtn.qm{display:none!important}
-@media (max-width:699px){:root .gamebtn.qm{right:120px}}
+@media (max-width:699px){:root .gamebtn.qm{right:12px}}
 .mxwait{display:none;position:fixed;left:50%;top:var(--mxwt,64px);transform:translateX(-50%);z-index:8150;align-items:center;gap:8px;
   padding:4px 6px 4px 10px;font-size:11px!important;opacity:.85;border-radius:999px;background:rgba(26,21,41,.92);border:1px solid rgba(196,168,255,.3);color:#efeaf8;font:500 13px system-ui,sans-serif;white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.4)}
 html.mxplaying .mxwait{display:flex}
@@ -183,11 +184,12 @@ html.mxplaying.mxmini{overflow:auto!important}
   const btn = document.createElement("div"); btn.className = "gamebtn"; btn.title = "Nightmare before the exam: clic per giocare, di nuovo clic per tornare"; btn.innerHTML = ICON;
   document.body.append(btn);
   // pulsante di Quantum Mimì (home del computer, entrambi i temi)
-  const qbtn = document.createElement("div"); qbtn.className = "gamebtn qm"; qbtn.title = "Quantum Mimì: Mimì attraversa le barriere di potenziale";
-  qbtn.innerHTML = `<svg viewBox="0 0 48 40"><defs><radialGradient id="qmg"><stop offset="0" stop-color="#fff0be"/><stop offset=".5" stop-color="#ff9a5c" stop-opacity=".55"/><stop offset="1" stop-color="#7a4fd0" stop-opacity="0"/></radialGradient></defs>
-<circle cx="24" cy="20" r="17" fill="url(#qmg)"/><g fill="none" stroke="#b18cff" stroke-width="1.4"><ellipse cx="24" cy="20" rx="19" ry="6.5"/><ellipse cx="24" cy="20" rx="19" ry="6.5" transform="rotate(60 24 20)"/><ellipse cx="24" cy="20" rx="19" ry="6.5" transform="rotate(-60 24 20)"/></g>
-<circle cx="24" cy="20" r="8.5" fill="#fffaf0" stroke="#7a4fd0" stroke-width="1.4"/><text x="24" y="24.6" text-anchor="middle" font-family="Latin Modern,Georgia,serif" font-style="italic" font-size="13" fill="#5b2fc0">ψ</text></svg>`;
-  qbtn.onclick = () => window.MX_FLAPPY && window.MX_FLAPPY(true);
+  if (window.MX_PLAYGROUND) document.documentElement.classList.add("mxpg");
+  const qbtn = document.createElement("div"); qbtn.className = "gamebtn qm"; qbtn.title = "MILKeX Games: tutti i giochi"; qbtn.setAttribute("role", "button"); qbtn.setAttribute("aria-label", "Giochi");
+  qbtn.innerHTML = `<svg viewBox="0 0 48 40"><path d="M14 10h20c7 0 11 5 12 13l1 6c.6 4-2 7-5 7-2.6 0-4-1.6-5.6-4L34 29H14l-2.4 3c-1.6 2.4-3 4-5.6 4-3 0-5.6-3-5-7l1-6C3 15 7 10 14 10z" fill="#fbf7ef" stroke="#2a2236" stroke-width="1.6"/>
+<path d="M13 16v8M9 20h8" stroke="#7a4fd0" stroke-width="2.6" stroke-linecap="round"/><circle cx="33" cy="17.5" r="2.2" fill="#db6a2c"/><circle cx="37.5" cy="22" r="2.2" fill="#7a4fd0"/><circle cx="28.5" cy="22" r="2.2" fill="#7a4fd0"/><circle cx="33" cy="26.5" r="2.2" fill="#db6a2c"/>
+<path d="M21 6l-1.5-3M27 6l1.5-3" stroke="#d8c9a8" stroke-width="1.6" stroke-linecap="round"/></svg>`;
+  qbtn.onclick = () => window.MX_GAMES_OPEN && window.MX_GAMES_OPEN();
   if (!window.MX_PLAYGROUND) document.body.append(qbtn);
   // tema chiaro: si mette subito a sinistra degli strumenti della mucca (la loro larghezza cambia con lo schermo)
   const placeQ = () => { const d = document.querySelector(".cowdock"); if (d && d.offsetWidth) qbtn.style.setProperty("--qmr", (innerWidth - d.getBoundingClientRect().left + 10) + "px"); };
@@ -792,6 +794,61 @@ html.mxplaying.mxmini{overflow:auto!important}
     if (!window.MX_SIDEREUS_OPEN) await load("milk-sidereus.js");
     window.MX_SIDEREUS_OPEN();
   };
+
+  // MILKeX Games sul computer: la stessa schermata del telefono, con le stesse icone animate (prese da mobile/app.js)
+  let ART = null;
+  async function art() {
+    if (ART) return ART;
+    const [js, cssT] = await Promise.all(["mobile/app.js", "mobile/app.css"].map(f => fetch((window.ROOT || "/") + f).then(r => r.text())));
+    const a = js.indexOf("function cowArt("), b = js.indexOf("function labScreen(");
+    ART = new Function(js.slice(a, b) + "\nreturn { labArt, nightArt, flapArt, sidArt, svgEl };")();
+    const keep = cssT.split("\n").filter(l => /^(\.gpic|\.glab|\.gflap|\.gsid|\.gnight|html\.noanim \.gpic|@media \(prefers-reduced-motion:reduce\)\{\.gpic|@keyframes g)/.test(l) && /\}\s*$/.test(l) && !/::after/.test(l));
+    const st = document.createElement("style"); st.textContent = keep.join("\n").replace(/\.gnight \.gpic\{background:[^}]*\}/, "") + "\n.mxgm .gpic{width:132px;height:132px;border-radius:22px;flex:none}.mxgm .gpic svg{border-radius:22px}"; document.head.append(st);
+    return ART;
+  }
+  const gcss = document.createElement("style");
+  gcss.textContent = `
+.mxgm{position:fixed;inset:0;z-index:8300;display:grid;place-items:center;padding:24px;box-sizing:border-box;background:rgba(20,14,32,.42);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);animation:mxcIn .2s ease}
+.mxgm .w{width:min(980px,100%);max-height:100%;overflow:auto;box-sizing:border-box;padding:26px 28px 28px;border-radius:28px;background:#fffcf6;color:#1d1726;border:1px solid rgba(42,34,54,.12);box-shadow:0 30px 80px -30px rgba(20,10,40,.6);
+  background-image:linear-gradient(rgba(42,34,54,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(42,34,54,.05) 1px,transparent 1px);background-size:22px 22px}
+:root[data-theme="dark"] .mxgm .w{background-color:#171226;color:#efeaf8;border-color:rgba(239,234,248,.12);background-image:linear-gradient(rgba(239,234,248,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(239,234,248,.04) 1px,transparent 1px)}
+.mxgm .hd{display:flex;align-items:center;gap:14px;margin-bottom:20px}
+.mxgm h2{font:400 34px "Latin Modern","CMU Serif",Georgia,serif;margin:0;line-height:1}
+.mxgm h2 .lxk{color:#7a4fd0}.mxgm h2 .lxe{color:#db6a2c;display:inline-block;transform:translateY(.12em);margin:0 -.04em}
+.mxgm .hd small{display:block;font:500 11px "Geist Mono",ui-monospace,monospace;color:#8a7f99;margin-top:6px}
+.mxgm .x{margin-left:auto;width:40px;height:40px;border-radius:12px;border:1px solid rgba(42,34,54,.14);background:none;color:inherit;font-size:20px;cursor:pointer;display:grid;place-items:center}
+:root[data-theme="dark"] .mxgm .x{border-color:rgba(239,234,248,.14)}
+.mxgm .g{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.mxgm .gcard{display:flex;gap:16px;align-items:center;text-align:left;padding:14px;border-radius:22px;cursor:pointer;font:inherit;color:inherit;background:rgba(255,255,255,.7);border:1px solid rgba(42,34,54,.12);transition:border-color .15s,transform .15s}
+:root[data-theme="dark"] .mxgm .gcard{background:rgba(255,255,255,.035);border-color:rgba(239,234,248,.1)}
+.mxgm .gcard:hover{border-color:#db6a2c;transform:translateY(-1px)}
+.mxgm .gcard:focus-visible{outline:2px solid #db6a2c;outline-offset:3px}
+.mxgm .gtx small{font:500 10.5px "Geist Mono",ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase;color:#db6a2c}
+.mxgm .gtx b{display:block;font:400 23px "Latin Modern","CMU Serif",Georgia,serif;margin:3px 0 5px}
+.mxgm .gtx p{margin:0;font-size:13.5px;line-height:1.45;color:#8a7f99}
+.mxgm .ft{margin-top:16px;font:500 11px "Geist Mono",ui-monospace,monospace;color:#8a7f99}
+@media (max-width:760px){.mxgm .g{grid-template-columns:1fr}.mxgm .gpic{width:96px!important;height:96px!important}}`;
+  document.head.append(gcss);
+  window.MX_GAMES_OPEN = async () => {
+    if (document.querySelector(".mxgm")) return;
+    const A = await art().catch(() => null); if (!A) { window.MX_FLAPPY && window.MX_FLAPPY(true); return; }
+    const d = document.createElement("div"); d.className = "mxgm";
+    d.innerHTML = `<div class="w" role="dialog" aria-label="MILKeX Games"><div class="hd"><div><h2>MIL<span class="lxk">K</span><span class="lxe">e</span>X Games</h2><small>giochi di fisica per le pause · <i>t</i><sub>pausa</sub> ≈ 5 min</small></div>
+      <button class="x" type="button" aria-label="Chiudi">×</button></div><div class="g"></div><div class="ft">Esc per chiudere · anche sul telefono, da MILKeX Games</div></div>`;
+    const dk = dark(), close = () => { d.remove(); removeEventListener("keydown", esc); }, esc = e => { if (e.key === "Escape") close(); };
+    const games = [
+      ["glab", "laboratorio", "Mimì e Mumù nel mondo della fisica", dk ? "Mumù fluttua nello spazio: prendila e lanciala, la gravità delle galassie la attira. Col tema chiaro trovi Mimì." : "Mimì è qui in home: lanciala, prova la pietra di uranio, la scatola e lo scanner a raggi X. Col tema scuro trovi Mumù.", A.labArt(), true, () => { }],
+      ["gnight", "minigioco", "Nightmare before the exam", "La notte prima dell'esame i concetti che fanno paura attaccano Mumù nella sua navicella. Difendila ed entra in classifica.", A.nightArt(), "ship", () => { if (box.hidden) { mini = false; btn.click(); } }],
+      ["gflap", "minigioco", "Quantum Mimì", "Mimì vola tra le barriere di potenziale: prendi la ψ e le attraversa per effetto tunnel. Attenta agli alieni.", A.flapArt(), "mimi", () => window.MX_FLAPPY(true)],
+      ["gsid", "incrementale", "Sidereus Muuuuncius", "La storia della scienza dalla preistoria a oggi: idee, studiosi e scoperte, con le domande da indovinare.", A.sidArt(), "sid", () => window.MX_SIDEREUS()]];
+    for (const [cls, sub, title, text, svg, cows, go] of games) {
+      const b = document.createElement("button"); b.type = "button"; b.className = "gcard " + cls;
+      b.append(A.svgEl(svg, cows)); b.insertAdjacentHTML("beforeend", `<div class="gtx"><small>${sub}</small><b>${title}</b><p>${text}</p></div>`);
+      b.onclick = () => { close(); go(); }; d.querySelector(".g").append(b);
+    }
+    d.onclick = e => { if (e.target === d || e.target.closest(".x")) close(); };
+    addEventListener("keydown", esc); document.body.append(d); d.querySelector(".gcard").focus();
+  };
   // nell'attesa si sceglie il gioco
   function chooser() {
     document.getElementById("mxchoose")?.remove();
@@ -799,7 +856,7 @@ html.mxplaying.mxmini{overflow:auto!important}
     d.innerHTML = `<div class="mxc"><div class="k">Gioca nell'attesa</div><h3>Quale gioco?</h3>
       <button data-g="f"><b>Quantum <em>Mimì</em></b><span>Mimì vola nel campo quantistico e attraversa le barriere di potenziale per effetto tunnel</span></button>
       <button data-g="n"><b class="gth">Nightmare</b><span>before the exam: difendi Mumù, la mucca astronauta, dai concetti che fanno paura</span></button>
-      <button data-g="s"><b>Sidereus</b><span>gioco incrementale: la storia della scienza con Mimì e Mumù, dalla preistoria a oggi</span></button>
+      <button data-g="s"><b>Sidereus Muuuuncius</b><span>gioco incrementale: la storia della scienza con Mimì e Mumù, dalla preistoria a oggi</span></button>
       <button data-g="x" class="no">Annulla</button></div>`;
     d.onclick = e => { const b = e.target.closest("button"); if (!b && e.target !== d) return; d.remove(); if (!b) return;
       if (b.dataset.g === "f") window.MX_FLAPPY(); else if (b.dataset.g === "n") openNight(); else if (b.dataset.g === "s") window.MX_SIDEREUS(); };
