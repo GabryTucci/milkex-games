@@ -17,11 +17,11 @@
 .gamebtn.on{background:#f2914f}
 :root:not([data-theme="dark"]) .gamebtn,html.noanim .gamebtn{display:none}
 /* Quantum Mimì: nella stessa fila, con tutti e due i temi (scuro: accanto a Nightmare; chiaro: accanto agli strumenti della mucca) */
-:root .gamebtn.qm{display:grid;right:22px}
+:root .gamebtn.qm{display:grid;right:96px}   /* a sinistra della guida (?) che sta nell'angolo */
 html:not(.mxpg) .gamebtn:not(.qm){display:none!important}
 :root:not([data-theme="dark"]) .gamebtn.qm{right:var(--qmr,244px);background:#fffcf6;border-color:rgba(42,34,54,.14);box-shadow:0 6px 16px -8px rgba(42,34,54,.35)}
 html.mxwaitonly .gamebtn.qm{display:none!important}   /* con le animazioni ridotte il pulsante Giochi resta: è un comando, non un effetto */
-@media (max-width:699px){:root .gamebtn.qm{right:12px}}
+@media (max-width:699px){:root .gamebtn.qm{right:68px}}
 .mxwait{display:none;position:fixed;left:50%;top:var(--mxwt,64px);transform:translateX(-50%);z-index:8150;align-items:center;gap:8px;
   padding:4px 6px 4px 10px;font-size:11px!important;opacity:.85;border-radius:999px;background:rgba(26,21,41,.92);border:1px solid rgba(196,168,255,.3);color:#efeaf8;font:500 13px system-ui,sans-serif;white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.4)}
 html.mxplaying .mxwait{display:flex}
