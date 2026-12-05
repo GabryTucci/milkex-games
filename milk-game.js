@@ -20,7 +20,7 @@
 :root .gamebtn.qm{display:grid;right:22px}
 html:not(.mxpg) .gamebtn:not(.qm){display:none!important}
 :root:not([data-theme="dark"]) .gamebtn.qm{right:var(--qmr,244px);background:#fffcf6;border-color:rgba(42,34,54,.14);box-shadow:0 6px 16px -8px rgba(42,34,54,.35)}
-html.mxwaitonly .gamebtn.qm,html.noanim .gamebtn.qm{display:none!important}
+html.mxwaitonly .gamebtn.qm{display:none!important}   /* con le animazioni ridotte il pulsante Giochi resta: è un comando, non un effetto */
 @media (max-width:699px){:root .gamebtn.qm{right:12px}}
 .mxwait{display:none;position:fixed;left:50%;top:var(--mxwt,64px);transform:translateX(-50%);z-index:8150;align-items:center;gap:8px;
   padding:4px 6px 4px 10px;font-size:11px!important;opacity:.85;border-radius:999px;background:rgba(26,21,41,.92);border:1px solid rgba(196,168,255,.3);color:#efeaf8;font:500 13px system-ui,sans-serif;white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.4)}
@@ -689,12 +689,16 @@ html.mxplaying.mxmini{overflow:auto!important}
       return { me: (j.me && j.me.name) || name || "", top: j.top.map(x => ({ login: x.name, score: x.score, milkex: x.milkex })) };
     }
     // MILKeX sul computer: passa dal server, che firma con l'account GitHub dell'utente
-    const r = await fetch("/api/score?game=" + (game === "mimi" ? "mimi" : ""), score ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ score }) } : {});
+    const r = await fetch("/api/score?game=" + (game === "mimi" || game === "sid" ? game : ""), score ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ score }) } : {});
     const j = await r.json(); if (!r.ok) throw new Error(j.error || "");
     return j;
   }
+  // punteggi grandi (le intuizioni di Sidereus) in notazione scientifica: 2,83 × 10⁶
+  const SUP = "⁰¹²³⁴⁵⁶⁷⁸⁹";
+  window.MX_FMT_SCORE = n => { n = Number(n) || 0; if (n < 1e6) return Math.floor(n).toLocaleString("it-IT");
+    const e = Math.floor(Math.log10(n)), m = n / 10 ** e; return m.toFixed(2).replace(".", ",") + " × 10" + String(e).replace(/\d/g, d => SUP[d]); };
   function drawTop(el, j) {
-    el.innerHTML = j.top.length ? j.top.map(x => `<li class="${String(x.login).toLowerCase() === String(j.me).toLowerCase() ? "me" : ""}">${esc(x.login)}${x.milkex ? ' <i class="mxu" title="utente di MILKeX">μ</i>' : ""} — ${x.score}</li>`).join("") : "<li>sei il primo!</li>";
+    el.innerHTML = j.top.length ? j.top.map(x => `<li data-s="${+x.score || 0}" class="${String(x.login).toLowerCase() === String(j.me).toLowerCase() ? "me" : ""}">${esc(x.login)}${x.milkex ? ' <i class="mxu" title="utente di MILKeX">μ</i>' : ""} — ${window.MX_FMT_SCORE(x.score)}</li>`).join("") : "<li>sei il primo!</li>";
   }
   // el: l'elenco della classifica nel pannello di fine partita
   window.MX_SCORE_UI = async (el, game, score) => {

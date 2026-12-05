@@ -1330,7 +1330,7 @@ function trophyButton() {   // coppa (il percorso è qui dentro: la schermata de
 function podium(ol, game) {
   const rows = [...ol.querySelectorAll("li")].map(li => {
     const mx = !!li.querySelector(".mxu"), t = li.textContent, k = t.lastIndexOf(" — ");
-    return { name: t.slice(0, k).replace(/\s*μ\s*$/, "").trim(), score: +t.slice(k + 3) || 0, mx, me: li.classList.contains("me") };
+    return { name: t.slice(0, k).replace(/\s*μ\s*$/, "").trim(), score: +(li.dataset.s || t.slice(k + 3)) || 0, mx, me: li.classList.contains("me") };
   }).filter(r => r.name);
   if (!rows.length) return;
   const E = [["79", "Au", "Oro", "196,97"], ["47", "Ag", "Argento", "107,87"], ["29", "Cu", "Rame", "63,546"]];
@@ -1356,13 +1356,13 @@ function podium(ol, game) {
       h("span", { class: "pn" }, "n=" + (k + 4)),
       h("span", { class: "pnm2" }, r.name, r.mx ? h("i", { class: "mxu", title: "utente di MILKeX" }, " μ") : null),
       h("span", { class: "pbar" }, h("i", { style: `width:${Math.max(4, 100 * r.score / top)}%` })),
-      h("span", { class: "psc" }, r.score.toLocaleString("it-IT")))));
+      h("span", { class: "psc" }, window.MX_FMT_SCORE ? window.MX_FMT_SCORE(r.score) : r.score.toLocaleString("it-IT")))));
   const wrap = h("div", { class: "lbpod" }, pod, rows.length > 3 ? rest : null);
   ol.replaceWith(wrap);
 }
 function leaderboardSheet(game = "nightmare") {
   const list = h("ol", { class: "lbl" }, h("li", {}, "classifica in arrivo…"));
-  const tabs = h("div", { class: "seg" }, [["nightmare", "Nightmare"], ["mimi", "Quantum Mimì"]].map(([g, l]) =>
+  const tabs = h("div", { class: "seg" }, [["nightmare", "Nightmare"], ["mimi", "Quantum Mimì"], ["sid", "Sidereus"]].map(([g, l]) =>
     h("button", { class: g === game ? "on" : "", onclick: e => { tabs.querySelectorAll("button").forEach(b => b.classList.toggle("on", b === e.currentTarget)); load(g); } }, l)));
   const load = g => {
     const ol = h("ol", { class: "lbl" }, h("li", {}, "classifica in arrivo…"));
@@ -1384,7 +1384,7 @@ async function gamesSettings() {
   let cur = ""; try { cur = localStorage.getItem("milkex.games.name") || ""; } catch { }
   const inp = h("input", { class: "field", maxlength: "18", placeholder: "Il tuo nome per la classifica", value: cur, autocomplete: "nickname" });
   const v = await sheet("Impostazioni", h("div", {},
-    h("p", {}, "Il nome con cui compari nella classifica di Nightmare e di Quantum Mimì, insieme agli utenti di MILKeX (quelli con la μ)."), inp, fxControl()),
+    h("p", {}, "Il nome con cui compari nella classifica di Nightmare, Quantum Mimì e Sidereus, insieme agli utenti di MILKeX (quelli con la μ)."), inp, fxControl()),
     [{ label: "Salva", value: "ok" }, { label: "Chiudi", ghost: true }]);
   if (v !== "ok") return;
   const n = inp.value.trim();

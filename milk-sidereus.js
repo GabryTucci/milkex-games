@@ -1548,7 +1548,18 @@ html.mxsid .gamebtn{display:none!important}
 .sid .sd-nope{animation:sdNo .35s ease}
 @keyframes sdNo{20%{transform:translateX(-5px)}45%{transform:translateX(4px)}70%{transform:translateX(-2px)}100%{transform:none}}
 .sid.fx0 .sd-press::after{animation:none;transform:scale(1);opacity:.5}
-.sid.fx0 .sd-press{animation:sdPrB .3s steps(1) forwards}`;
+.sid.fx0 .sd-press{animation:sdPrB .3s steps(1) forwards}
+/* classifica */
+.sid .sd-lb{margin-top:14px;padding:14px;border-radius:18px;border:1px solid var(--line)}
+.sid .sd-lb .k{font:500 11px "Geist Mono",ui-monospace,monospace;color:var(--vio);margin-bottom:8px}
+.sid .sd-lb ol{margin:0;padding-left:26px;font:500 12.5px "Geist Mono",ui-monospace,monospace;color:var(--ink)}
+.sid .sd-lb li{padding:5px 0;border-bottom:1px solid var(--line)}.sid .sd-lb li:last-child{border:0}
+.sid .sd-lb li.me{color:var(--acc)}
+.sid .sd-lb .mxu{color:var(--vio);font-style:normal}
+.sid .sd-lb small{color:var(--mut);font-size:12px}
+.sid .sd-lb .mxname label{display:block;font-size:13px;margin-bottom:6px}.sid .sd-lb .mxname div{display:flex;gap:8px}
+.sid .sd-lb .mxname input{flex:1;min-width:0;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:none;color:var(--ink);font:inherit}
+.sid .sd-lb .mxname button{padding:8px 14px;border-radius:10px;border:0;background:var(--acc);color:#fff;font:inherit;cursor:pointer}`;
   document.head.append(css);
 
   // ---------------------------------------------------------------- interfaccia
@@ -1578,7 +1589,7 @@ html.mxsid .gamebtn{display:none!important}
         <button class="sd-fold" id="sdFold" type="button" aria-label="Chiudi il pannello" title="Chiudi o apri il pannello"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10l4-4 4 4"/></svg></button></div>
       <div class="pane on" data-p="prod"><div class="sd-h"><span id="sdOwn"></span><span class="sd-bm" id="sdBm"><button data-m="1">×1</button><button data-m="10">×10</button><button data-m="max">Max</button></span></div><div id="sdProd"></div></div>
       <div class="pane" data-p="disc"><div class="sd-h"><span id="sdDc"></span></div><div id="sdDisc"></div></div>
-      <div class="pane" data-p="enc"><div class="sd-nobel" id="sdNobel"></div><div class="sd-enc" id="sdEnc"></div><div class="sd-stats" id="sdStats"></div><button class="sd-reset" id="sdReset" type="button">Ricomincia da zero…</button></div>
+      <div class="pane" data-p="enc"><div class="sd-nobel" id="sdNobel"></div><div class="sd-enc" id="sdEnc"></div><div class="sd-stats" id="sdStats"></div><div class="sd-lb"><div class="k">Classifica · <var>I</var><sub>tot</sub>, intuizioni di tutte le storie</div><ol id="sdTop"><li>classifica in arrivo…</li></ol></div><button class="sd-reset" id="sdReset" type="button">Ricomincia da zero…</button></div>
     </div>`;
   document.body.append(box);
   const $ = s => box.querySelector(s);
@@ -1592,7 +1603,16 @@ html.mxsid .gamebtn{display:none!important}
       addEventListener("pointerup", u => { if (y0 == null) return; const dy = u.clientY - y0; y0 = null;
         if (dy > 28) setFold(true); else if (dy < -28) setFold(false); else if (grab) setFold(!box.classList.contains("min")); }, { once: true }); }); }
   $("#sdTabs").onclick = e => { const b = e.target.closest("button"); if (!b) return; if (box.classList.contains("min")) setFold(false); box.querySelectorAll("#sdTabs button").forEach(x => x.classList.toggle("on", x === b));
-    box.querySelectorAll(".pane").forEach(p => p.classList.toggle("on", p.dataset.p === b.dataset.p)); };
+    box.querySelectorAll(".pane").forEach(p => p.classList.toggle("on", p.dataset.p === b.dataset.p)); if (b.dataset.p === "enc") board(); };
+  // classifica comune dei giochi: il punteggio sono le intuizioni di tutte le storie; si invia solo se è cresciuto
+  let lbAt = 0;
+  function board() {
+    const lb = box.querySelector(".sd-lb"); if (lb.querySelector(".mxname")) return;
+    if (!$("#sdTop")) { lb.querySelector("small")?.remove(); lb.insertAdjacentHTML("beforeend", '<ol id="sdTop"><li>classifica in arrivo…</li></ol>'); }
+    const ol = $("#sdTop"); if (!ol || !window.MX_SCORE_UI || Date.now() - lbAt < 20000) return; lbAt = Date.now();
+    const sc = Math.floor(S.past + S.total), sent = +(localStorage.getItem("milkex.sidereus.sent") || 0), send = sc > sent && sc >= 100 ? sc : 0;
+    Promise.resolve(window.MX_SCORE_UI(ol, "sid", send)).then(() => { if (send && $("#sdTop")?.querySelector("li")) try { localStorage.setItem("milkex.sidereus.sent", send); } catch { } });
+  }
   $("#sdBm").onclick = e => { const b = e.target.closest("button"); if (!b) return; S.bm = b.dataset.m === "max" ? "max" : +b.dataset.m; renderLists(); tickUi(); };
   if (window.MX_SOUND_BTN) $(".mxhome").after(window.MX_SOUND_BTN());
   const SFX = n => window.MX_SFX && window.MX_SFX(n);
