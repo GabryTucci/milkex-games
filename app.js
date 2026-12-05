@@ -1416,7 +1416,7 @@ function gamesScreen() {
       card("gflap", "Quantum Mimì", "minigioco", "Mimì vola nel campo quantistico tra le barriere di potenziale: prendi la ψ e le attraversa per effetto tunnel. Attenta agli alieni.",
         () => window.MX_FLAPPY && window.MX_FLAPPY(), flapArt(), "mimi"),
       card("gsid", "Sidereus", "incrementale", "La storia della scienza dalla preistoria a oggi: Mimì e Mumù hanno idee, assumono studiosi e conquistano le scoperte rispondendo alle domande.",
-        () => window.MX_SIDEREUS && window.MX_SIDEREUS(), sidArt(), null))));
+        () => window.MX_SIDEREUS && window.MX_SIDEREUS(), sidArt(), "sid"))));
 }
 
 function cowArt(x, y, s, spots, flip, rot = 0, helmet = false) {
@@ -1467,15 +1467,28 @@ function labArt() {
     <path class="gdash" d="M0 120L120 0" stroke="#db6a2c" stroke-width="1.5" stroke-dasharray="3 4"/>
   </svg>`.replace(/<circle (cx="[\d.]+" cy="[\d.]+" r="[\d.]+" fill="#(?:fff|ffe6c4)")/g, (m, rest) => `<circle class="tw" style="animation-delay:-${(Math.random() * 3).toFixed(1)}s" ${rest}`);   // le stelle brillano
 }
-function sidArt() {   // Sidereus: cielo stellato, cannocchiale e costellazione
-  const st = Array.from({ length: 22 }, (_, i) => `<circle cx="${(i * 37) % 120}" cy="${(i * 23) % 80}" r="${.5 + (i % 3) * .35}" fill="#e8ddff" opacity="${.3 + (i % 4) * .15}"/>`).join("");
-  return `<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="sdbg" cx=".3" cy=".2" r="1"><stop offset="0" stop-color="#2a1858"/><stop offset="1" stop-color="#0b0716"/></radialGradient></defs>
-    <rect width="120" height="120" fill="url(#sdbg)"/>${st}
-    <g stroke="#b18cff" stroke-opacity=".55" fill="#fff"><path d="M18 30L40 22L58 34L80 20M40 22L46 48" fill="none"/><circle cx="18" cy="30" r="1.6"/><circle cx="40" cy="22" r="2"/><circle cx="58" cy="34" r="1.6"/><circle cx="80" cy="20" r="2.2"/><circle cx="46" cy="48" r="1.4"/></g>
-    <circle class="sdmoon" cx="96" cy="30" r="10" fill="#fff6dc"/><circle cx="92" cy="27" r="2" fill="#e9dcb8"/><circle cx="99" cy="34" r="1.4" fill="#e9dcb8"/>
-    <path d="M0 120V96Q30 86 60 92T120 90V120z" fill="#1b1428"/>
-    <g transform="translate(66 92) rotate(-32)"><rect x="-4" y="-5" width="40" height="10" rx="2" fill="#c9a86a" stroke="#2a2236" stroke-width="1.4"/><rect x="34" y="-6.5" width="6" height="13" rx="1.5" fill="#8a5a33" stroke="#2a2236" stroke-width="1.2"/><rect x="-10" y="-3.5" width="7" height="7" rx="1" fill="#8a5a33" stroke="#2a2236" stroke-width="1.2"/></g>
-    <path d="M60 108l8-18l8 18M68 90v-4" stroke="#8a5a33" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>`;
+function sidArt() {   // Sidereus: il cielo di Galileo (la Luna col terminatore, Giove e i suoi quattro satelliti) e la mucca che pascola accanto al cannocchiale
+  const st = Array.from({ length: 26 }, (_, i) => { const x = (i * 37 + 11) % 120, y = (i * 23 + 5) % 70;
+    return `<circle class="${i % 3 ? "" : "tw"}" style="animation-delay:-${(i % 5) * .5}s" cx="${x}" cy="${y}" r="${.45 + (i % 3) * .3}" fill="${i % 4 ? "#efe6ff" : "#ffe6c4"}" opacity="${.35 + (i % 4) * .14}"/>`; }).join("");
+  // Luna di Galileo: metà illuminata, crateri lungo il terminatore
+  const moon = `<g transform="translate(98 26)"><circle r="15" fill="#2b2245"/><path d="M0 -15A15 15 0 0 1 0 15Q-5 0 0 -15z" fill="#f3e6c6"/>
+    <path d="M0 -15Q-5 0 0 15Q-3 0 0 -15z" fill="#d9c79c"/>${[[-1, -8, 2.2], [1.5, -2, 1.6], [-.5, 5, 2.4], [3, 10, 1.3], [6, -6, 1.8], [8, 4, 1.4]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#cdb98a"/>`).join("")}
+    <circle r="15" fill="none" stroke="#f3e6c6" stroke-opacity=".25"/></g>`;
+  // Giove con i satelliti medicei che oscillano avanti e indietro, ciascuno col suo periodo
+  const jove = `<g transform="translate(30 30)"><circle r="4.6" fill="#f0d6a8"/><path d="M-4.4 -1.4h8.8M-4.2 1.6h8.4" stroke="#c99a62" stroke-width="1"/>
+    ${[[-13, 2.6, 3.4], [-7.5, 1.6, 2.2], [8.5, 2, 2.8], [16, 3.4, 4.6]].map(([x, a, d]) => `<circle class="sjm" style="--a:${a};animation-duration:${d}s" cx="${x}" cy="0" r="1.15" fill="#fff6dc"/>`).join("")}</g>`;
+  const cons = `<g class="scon" fill="none" stroke="#b18cff" stroke-opacity=".5" stroke-width=".8"><path pathLength="100" d="M50 52L60 44L72 48L80 38"/></g>${[[50, 52], [60, 44], [72, 48], [80, 38]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.1" fill="#fff"/>`).join("")}`;
+  const shoot = `<g class="sshoot"><path d="M84 8l14 -7" stroke="url(#sdsh)" stroke-width="1.4" stroke-linecap="round"/><circle cx="84" cy="8" r="1.2" fill="#fff"/></g>`;
+  // cannocchiale di Galileo: tubo in cuoio con anelli dorati, su un treppiede
+  const scope = `<g><path d="M102 82l-7 20M102 82l7 20M102 82v20" stroke="#6b4426" stroke-width="1.8" stroke-linecap="round"/>
+    <g transform="translate(102 82) rotate(-50)"><rect x="-14" y="-3.2" width="36" height="6.4" rx="2" fill="#8a5a33"/><rect x="-14" y="-3.2" width="36" height="2" rx="1" fill="#b07a48"/>
+    ${[-10, 4, 18].map(x => `<rect x="${x}" y="-3.6" width="2.2" height="7.2" fill="#e0b25a"/>`).join("")}<rect x="21" y="-4" width="3.6" height="8" rx="1" fill="#e0b25a"/><rect x="-17" y="-2" width="3.4" height="4" rx="1" fill="#5a3a22"/></g></g>`;
+  return `<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="sdbg" cx=".3" cy=".1" r="1.1"><stop offset="0" stop-color="#2c1a5c"/><stop offset=".7" stop-color="#120c26"/><stop offset="1" stop-color="#0a0714"/></radialGradient>
+    <linearGradient id="sdsh" x1="0" x2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
+    <rect width="120" height="120" fill="url(#sdbg)"/>${st}${cons}${shoot}${moon}${jove}
+    <path d="M0 120V102Q22 94 52 99T120 96V120z" fill="#1d1534"/><path d="M0 120V110Q40 104 80 108T120 106V120z" fill="#150f27"/>
+    ${[[10, 101], [20, 99], [88, 98], [114, 97]].map(([x, y]) => `<path d="M${x} ${y}l-1.5 -3.5M${x} ${y}l0 -4M${x} ${y}l1.5 -3.5" stroke="#3b2c5e" stroke-width=".9" stroke-linecap="round"/>`).join("")}
+    ${scope}</svg>`;
 }
 function flapArt() {   // Quantum Mimì: campo quantistico, barriere di energia e la ψ
   const wall = (x, top, bot) => `<rect x="${x}" y="-4" width="18" height="${top + 4}" rx="3" fill="url(#qw)" stroke="#d9c6ff" stroke-opacity=".6"/><rect x="${x - 3}" y="${top - 2}" width="24" height="4" rx="2" fill="#ff9a5c"/>
@@ -1511,7 +1524,7 @@ function nightArt() {
 function svgEl(markup, cows) {
   const d = document.createElement("div"); d.className = "gpic"; d.innerHTML = markup;
   const addCows = () => {
-  if (cows && (window.MILK_COW_PIC || cows === "ship")) {
+  if (cows && (window.MILK_COW_PIC || cows === "ship" || cows === "sid")) {
     // le stesse mucche dell'app: Mimì in alto a sinistra, Mumù in basso a destra
     const pic = (astro, css) => { const c = document.createElement("canvas"); c.width = c.height = astro ? 260 : 200; c.className = "gcow" + (astro ? " big" : ""); c.style.cssText = css; window.MILK_COW_PIC(c, astro, astro ? 2.1 : 2.3); d.append(c); };
     if (cows === "ship") {   // Nightmare: la navicella di Mumù, la stessa del gioco (con la lucina dell'antenna che lampeggia)
@@ -1520,12 +1533,24 @@ function svgEl(markup, cows) {
       let last = 0; const tick = t => { if (!c.isConnected && last) return; requestAnimationFrame(tick); if (t - last < 100) return; last = t;
         if (!window.MX_DRAW_SHIP) return; const g = c.getContext("2d"); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); window.MX_DRAW_SHIP(c, 60 * R, 84 * R, 1.5 * R, t); };
       requestAnimationFrame(tick);
+    } else if (cows === "sid") {   // Sidereus: la mucca dell'app che pascola sulla collina, alza la testa, mastica e sbatte le palpebre
+      const c = document.createElement("canvas"), R = Math.min(3, devicePixelRatio || 1);
+      c.width = c.height = 120 * R; c.className = "gcow"; c.style.cssText = "left:0;top:0;width:100%;height:100%"; d.append(c);
+      const pose = { p: 0, walk: 0, crouch: 0, lie: 0, graze: 0, chew: 0, closed: 0, moo: 0 };
+      let last = 0; const tick = t => { if (!c.isConnected && last) return; requestAnimationFrame(tick);
+        const still = document.documentElement.classList.contains("noanim") || matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (t - last < 80 || (still && last)) return; last = t; if (!window.MX_COW) { last = 0; return; }
+        const k = (t % 9000) / 9000, g = still ? .9 : k < .45 ? Math.min(1, k / .08) : k < .55 ? 1 - (k - .45) / .1 : 0;   // pascola, poi alza la testa e guarda il cielo
+        pose.graze = g; pose.chew = g > .9 ? 1 : 0; pose.closed = !still && (t % 4300) < 140 ? 1 : 0;
+        const x = c.getContext("2d"); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, c.width, c.height); x.translate(50 * R, 104 * R); x.scale(1.12 * R, 1.12 * R);
+        window.MX_COW.draw(x, still ? 1200 : t, pose, false); };
+      requestAnimationFrame(tick);
     } else if (cows === "mimi") pic(false, "left:-6%;top:22%;transform:rotate(-12deg)");
     else { pic(false, "left:0;top:-4%"); pic(true, "right:-6%;bottom:-8%"); }
   }
   };
   // in MILKeX Games la lista dei giochi compare prima che milk-cow.js sia caricato: le mucche arrivano appena c'è
-  if (cows && cows !== "ship" && !window.MILK_COW_PIC) addEventListener("load", addCows, { once: true }); else addCows();
+  if (cows && cows !== "ship" && cows !== "sid" && !window.MILK_COW_PIC) addEventListener("load", addCows, { once: true }); else addCows();
   return d;
 }
 function labScreen() {

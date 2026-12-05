@@ -328,6 +328,9 @@ html.mxplaying .gamebtn{display:none!important}
 @keyframes gPsi{50%{transform:translateY(-3px) scale(1.08)}}
 .gflap .qglow{animation:gGlow 2.2s ease-in-out infinite}@keyframes gGlow{50%{opacity:.55}}
 .gflap .qwave{animation:gDash 1.2s linear infinite reverse}
+.gsid .sjm{animation:gJm 3s ease-in-out infinite alternate}@keyframes gJm{from{transform:translateX(calc(var(--a) * -1px))}to{transform:translateX(calc(var(--a) * 1px))}}
+.gsid .sshoot{opacity:0;animation:gShoot 7s linear infinite 1.5s}@keyframes gShoot{0%{opacity:0;transform:translate(0,0)}2%{opacity:1}11%{opacity:0;transform:translate(-46px,23px)}100%{opacity:0;transform:translate(-46px,23px)}}
+.gsid .scon path{stroke-dasharray:100;animation:gCon 9s ease-in-out infinite}@keyframes gCon{0%{stroke-dashoffset:100;opacity:1}35%,85%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:0;opacity:0}}
 html.noanim .gpic *,html.noanim .gpic .gcow{animation:none!important}
 @media (prefers-reduced-motion:reduce){.gpic *,.gpic .gcow{animation:none!important}}
 

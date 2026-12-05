@@ -1025,7 +1025,7 @@
         const pocket = new Path2D(lat(.02, -3, 8) + `L10.4 ${latY(.66, 10.4)}` + lat(.66, 10.4, -5.4, 0, 0, "L") + "Z");
         P(c, pocket, "rgba(40,20,110,.18)", .5, "rgba(30,15,90,.55)");
         P(c, lat(.02, -3, 8), null, .35, "rgba(230,220,255,.4)");
-        onBody(c, 2.4, -4.6, c => { c.fillStyle = "#ffb27a"; c.font = "italic 700 5px 'Latin Modern',Georgia,serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("χ²", 0, 0); });
+        onBody(c, 2.4, -4.6, c => { if (c.getTransform().a < 0) c.scale(-1, 1); c.fillStyle = "#ffb27a"; c.font = "italic 700 5px 'Latin Modern',Georgia,serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("χ²", 0, 0); });
         vol(c, .45);
       },
       neckBack(c, t, x1, y1, x2, y2) {
@@ -1070,7 +1070,101 @@
   const FITS = NEW_FITS.map((f, i) => Object.assign({}, f, { prop(c, t, by) { c.translate(2.4, 0); if (PROP_SHADOW[i]) shadow(c, PROP_SHADOW[i], 31); OLD_FITS[i].prop.call(this, c, t, by); } }));
   function cowSvg() { return `<canvas class="sd-cowcv"></canvas>`; }
   // scenario a tutto schermo: paesaggio largo, la mucca sta sul terreno al centro
-  function sceneSvg(era) {
+  // il paese intorno alla mucca: case, alberi e mezzi dell'epoca, appoggiati sul terreno (y ≈ 404)
+  function village(era, d) {
+    const P = d ? { wall: "#3a2e5e", wallS: "#2c2250", edge: "#56467c", roof: "#6a3a58", roofS: "#4c2a44", wood: "#3e2d50", leaf: "#2e4a48", leafS: "#233a3b", olive: "#3c4a4c",
+      win: "#ffcf7a", winO: .9, stone: "#4a3f6c", stoneS: "#382f58", thatch: "#5a4a48", thatchS: "#45383a", brick: "#5a3448", glass: "#34406c", hide: "#4c3c62", dark: "#140d22", sh: "rgba(0,0,0,.35)" }
+      : { wall: "#f6ecda", wallS: "#e4d4b6", edge: "#b39a76", roof: "#bd6240", roofS: "#97482c", wood: "#8a6040", leaf: "#93aa78", leafS: "#76905f", olive: "#a3ae8c",
+        win: "#4c3d6a", winO: .5, stone: "#dccdb1", stoneS: "#c7b493", thatch: "#d7ad62", thatchS: "#b88c44", brick: "#c4805f", glass: "#b4d0de", hide: "#dcbc8e", dark: "#5a3a22", sh: "rgba(90,60,30,.2)" };
+    const G = (x, s, body, y = 404) => `<g transform="translate(${x} ${y}) scale(${s})">${body}</g>`;
+    const sh = (w, x = 0) => `<ellipse cx="${x}" cy="1" rx="${w}" ry="${w * .13}" fill="${P.sh}"/>`;
+    const win = (x, y, w, h, arch) => arch ? `<path d="M${x} ${y + h}v${-h + w / 2}a${w / 2} ${w / 2} 0 0 1 ${w} 0v${h - w / 2}z" fill="${P.win}" opacity="${P.winO}"/>`
+      : `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1" fill="${P.win}" opacity="${P.winO}"/>`;
+    const tree = (x, s = 1, leaf = P.leaf, leafS = P.leafS) => G(x, s, sh(28) + `<path d="M-4 0q3-26 -1-46h9q-4 22 2 46z" fill="${P.wood}"/>`
+      + [[-16, -56, 22, 1], [16, -60, 24, 1], [-2, -80, 25, 0], [4, -52, 18, 0]].map(([cx, cy, r, k]) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${k ? leafS : leaf}"/>`).join(""));
+    const cypress = (x, h) => G(x, 1, sh(12) + `<path d="M0 0c-13-30 -13-${h * .7} 0-${h}c13 ${h * .3} 13 ${h * .7} 0 ${h}z" fill="${d ? P.leafS : "#66804f"}"/><path d="M0 -${h}c6 ${h * .3} 7 ${h * .6} 2 ${h * .9}" stroke="${P.leaf}" stroke-width="2" fill="none" opacity=".7"/>`);
+    const smoke = (x, y) => `<g class="sd-puff" fill="${d ? "#5a4c78" : "#e6dccd"}"><circle cx="${x}" cy="${y}" r="5"/><circle cx="${x + 5}" cy="${y - 12}" r="7" style="animation-delay:-1s"/><circle cx="${x + 12}" cy="${y - 26}" r="9" style="animation-delay:-2s"/></g>`;
+    const wheel = (x, y, r, col) => `<g transform="translate(${x} ${y})"><circle r="${r}" fill="none" stroke="${col}" stroke-width="${r * .28}"/><g class="sd-wh" stroke="${col}" stroke-width="1.2"><path d="M-${r} 0h${2 * r}M0 -${r}v${2 * r}M-${r * .7} -${r * .7}l${r * 1.4} ${r * 1.4}M${r * .7} -${r * .7}l-${r * 1.4} ${r * 1.4}"/></g><circle r="${r * .22}" fill="${col}"/></g>`;
+    if (era === 0) {
+      const tepee = (x, s, flip) => G(x, s, sh(44) + `<g transform="scale(${flip ? -1 : 1} 1)"><path d="M-40 0L0 -88L40 0z" fill="${P.hide}"/><path d="M0 -88L40 0H14z" fill="${P.sh}"/>
+        <path d="M-29.5 -24H29.5L27.3 -29H-27.3zM-12.7 -60H12.7L10.9 -64H-10.9z" fill="${P.roof}"/><path d="M-12 0q12-34 24 0z" fill="${P.dark}"/>
+        <path d="M-9 -104L3 -80M9 -104L-3 -80M0 -106V-82" stroke="${P.wood}" stroke-width="2.6" stroke-linecap="round"/></g>`);
+      const mam = `<g class="sd-mam" transform="translate(262 358) scale(.4)" fill="${d ? "#2f2350" : "#c9a982"}"><path d="M-34 0v-24q0-30 34-34q30-2 38 20q6 16 2 38h-9v-14h-14v14h-9v-14h-20v14z"/>
+        <path d="M40 -26q14 6 12 24q-1 10 5 12" fill="none" stroke="${d ? "#2f2350" : "#c9a982"}" stroke-width="7" stroke-linecap="round"/><path d="M38 -12q16 10 26 -2" fill="none" stroke="${d ? "#8a7aa8" : "#f4ead7"}" stroke-width="3" stroke-linecap="round"/></g>`;
+      return mam + tepee(640, 1) + tepee(170, .74, 1);
+    }
+    if (era === 1) {
+      const house = (x, s) => G(x, s, sh(50) + `<rect x="-38" y="-56" width="76" height="56" fill="${P.wall}" stroke="${P.edge}"/><rect x="18" y="-56" width="20" height="56" fill="${P.wallS}"/>
+        <path d="M-45 -55L-6 -76H6L45 -55z" fill="${P.roof}"/><path d="M-45 -55h90v5h-90z" fill="${P.roofS}"/>${[-34, -26, -18, -10, -2, 6, 14, 22, 30].map(x => `<path d="M${x} -56V${-56 - 19 * Math.min(1, (45 - Math.abs(x)) / 39)}" stroke="${P.roofS}" stroke-width="1" opacity=".5"/>`).join("")}
+        <path d="M-10 0v-26q10-9 20 0v26z" fill="${P.wood}"/>${win(-30, -44, 10, 13)}${win(22, -44, 9, 13)}`);
+      const amph = (x, r) => G(x, 1, `<g transform="rotate(${r})"><path d="M0 0c-9-4 -12-18 -7-28c2-4 2-8 0-10h14c-2 2-2 6 0 10c5 10 2 24 -7 28z" fill="${P.roof}"/><path d="M-6 -36q-7 3 -4 10M6 -36q7 3 4 10" fill="none" stroke="${P.roofS}" stroke-width="1.6"/><path d="M-5 -20h10" stroke="${P.roofS}" stroke-width="1.2"/></g>`);
+      const olive = x => G(x, 1, sh(30) + `<path d="M-6 0q-4-18 4-30q-8-8 -14-10M-2 -30q8-6 14-16M0 0h10q-6-14 -2-30" stroke="${P.wood}" stroke-width="5" fill="${P.wood}" stroke-linecap="round"/>`
+        + [[-22, -46, 18], [6, -58, 22], [26, -46, 16], [-8, -64, 16]].map(([cx, cy, r], i) => `<ellipse cx="${cx}" cy="${cy}" rx="${r}" ry="${r * .62}" fill="${i % 2 ? P.olive : P.leafS}"/>`).join(""));
+      return house(585, 1) + house(682, .8) + olive(255) + amph(196, -6) + amph(210, 8);
+    }
+    if (era === 2) {
+      const cottage = (x, s) => G(x, s, sh(52) + `<rect x="-40" y="-50" width="80" height="50" fill="${P.wall}" stroke="${P.edge}"/>
+        <path d="M-40 -48h80M-40 -24h80M-22 -50v50M22 -50v50M-40 -48L-22 -24M22 -24L40 -48M-22 -24L-40 0M40 0L22 -24" stroke="${P.wood}" stroke-width="3"/>
+        <rect x="-11" y="-22" width="22" height="22" fill="${P.wood}"/>${win(-4, -42, 9, 11)}
+        <rect x="16" y="-96" width="11" height="30" fill="${P.stone}" stroke="${P.edge}"/>${smoke(22, -104)}
+        <path d="M-50 -46Q-46 -62 0 -92Q46 -62 50 -46q-50 6 -100 0z" fill="${P.thatch}"/>${[-30, -15, 0, 15, 30].map(x => `<path d="M${x} -50q${x * .1} -14 ${x * .5} -${30 - Math.abs(x) * .5}" stroke="${P.thatchS}" stroke-width="1.4" fill="none"/>`).join("")}`);
+      const hay = x => G(x, 1, sh(30) + `<path d="M-30 0q-2-40 30-44q32 4 30 44z" fill="${P.thatch}"/><path d="M-20 -8q20-6 40 0M-24 -22q24-8 48 0M-14 -34q14-6 28 0" stroke="${P.thatchS}" stroke-width="1.6" fill="none"/>`);
+      const tower = x => G(x, 1, sh(30) + `<rect x="-20" y="-136" width="40" height="136" fill="${P.stone}" stroke="${P.edge}"/><rect x="8" y="-136" width="12" height="136" fill="${P.stoneS}"/>
+        <path d="M-24 -136v-14h8v7h8v-7h8v7h8v-7h8v7h8v-7h8v14z" fill="${P.stone}" stroke="${P.edge}"/>${[-110, -84, -58, -32].map((y, i) => `<path d="M-20 ${y}h40M${i % 2 ? -6 : 4} ${y}v26" stroke="${P.edge}" stroke-width=".8" opacity=".6"/>`).join("")}
+        <rect x="-3" y="-104" width="6" height="16" rx="3" fill="${P.dark}"/><path d="M-10 0v-22q10-10 20 0v22z" fill="${P.wood}"/>
+        <path d="M0 -150v-36" stroke="${P.wood}" stroke-width="2.4"/><path class="sd-flag" d="M1 -186q10 -4 20 0t20 0v15q-10 -4 -20 0t-20 0z" fill="${P.roof}"/>`);
+      const cart = x => G(x, 1, `<path d="M-34 -22h50l4 -12h-58z" fill="${P.wood}"/><path d="M16 -24l30 8" stroke="${P.wood}" stroke-width="3" stroke-linecap="round"/>${wheel(-14, -10, 11, d ? "#5a4670" : "#6b4a30")}`);
+      return cottage(560, 1) + hay(648, .9) + tower(760) + cart(250);
+    }
+    if (era === 3) {
+      const palazzo = x => G(x, 1, sh(66) + `<rect x="-62" y="-86" width="124" height="86" fill="${P.wall}" stroke="${P.edge}"/><rect x="-66" y="-92" width="132" height="7" fill="${P.stoneS}"/><rect x="-62" y="-46" width="124" height="4" fill="${P.stoneS}"/>
+        ${[-50, -26, -2, 22, 46].map(x => win(x - 5, -78, 10, 22, 1)).join("")}${[-50, -26, 22, 46].map(x => win(x - 5, -36, 10, 20, 1)).join("")}
+        <path d="M-10 0v-26a10 10 0 0 1 20 0v26z" fill="${P.wood}"/>${[-16, -11, -6].map(y => `<path d="M-62 ${y}h124" stroke="${P.edge}" stroke-width=".7" opacity=".5"/>`).join("")}`);
+      const dome = x => G(x, 1, `<rect x="-30" y="-150" width="60" height="64" fill="${P.wall}" stroke="${P.edge}"/>${[-18, -6, 6, 18].map(x => win(x - 3, -136, 6, 14, 1)).join("")}
+        <path d="M-34 -150Q-34 -214 0 -222Q34 -214 34 -150z" fill="${P.roof}"/><path d="M0 -222V-150M-18 -214Q-24 -184 -22 -150M18 -214Q24 -184 22 -150" stroke="${P.wall}" stroke-width="2.4" fill="none"/>
+        <rect x="-6" y="-238" width="12" height="16" fill="${P.wall}" stroke="${P.edge}"/><path d="M-7 -238L0 -250L7 -238z" fill="${P.roofS}"/>`);
+      return dome(232) + palazzo(232) + cypress(540, 92) + cypress(560, 70) + cypress(700, 104) + cypress(726, 80);
+    }
+    if (era === 4) {
+      const brick = (x, h, w, peak) => `<g transform="translate(${x} 404)">${sh(w * .6)}<rect x="${-w / 2}" y="${-h}" width="${w}" height="${h}" fill="${P.brick}" stroke="${P.edge}"/>
+        ${peak ? `<path d="M${-w / 2 - 3} ${-h}L0 ${-h - 22}L${w / 2 + 3} ${-h}z" fill="${P.roofS}"/>` : `<rect x="${-w / 2 - 3}" y="${-h - 5}" width="${w + 6}" height="6" fill="${P.roofS}"/>`}
+        <rect x="${w / 2 - 12}" y="${-h - (peak ? 26 : 18)}" width="8" height="16" fill="${P.brick}" stroke="${P.edge}"/>
+        ${Array.from({ length: Math.floor((h - 26) / 24) }, (_, k) => win(-w / 2 + 8, -h + 10 + k * 24, 8, 12) + win(w / 2 - 16, -h + 10 + k * 24, 8, 12)).join("")}<rect x="-6" y="-20" width="12" height="20" fill="${P.wood}"/></g>`;
+      const lamp = x => `<g transform="translate(${x} 404)">${d ? `<circle cx="0" cy="-74" r="30" fill="url(#sdglow)"/>` : ""}<path d="M0 0v-66M-6 0h12" stroke="${d ? "#8a7aa8" : "#3a3550"}" stroke-width="3"/>
+        <path d="M-7 -66h14l-3 -14h-8z" fill="${d ? "#ffd36b" : "#f4e1a0"}" stroke="${d ? "#8a7aa8" : "#3a3550"}"/><path d="M-9 -80h18l-9 -6z" fill="${d ? "#8a7aa8" : "#3a3550"}"/></g>`;
+      const loco = d ? "#2a2340" : "#3a3550", car = P.roof;
+      const train = `<g class="sd-train" transform="translate(520 414)">
+        <path d="M-12 -2L0 -22V-2z" fill="${loco}"/><rect x="0" y="-38" width="62" height="28" rx="11" fill="${loco}"/><rect x="8" y="-56" width="11" height="20" fill="${loco}"/><path d="M5 -60h17l-3 6h-11z" fill="${loco}"/>
+        <rect x="52" y="-56" width="34" height="46" rx="3" fill="${loco}"/><rect x="48" y="-60" width="42" height="6" rx="2" fill="${P.roofS}"/>${win(60, -50, 16, 14)}
+        <rect x="0" y="-12" width="88" height="6" fill="${P.roofS}"/>${smoke(14, -68)}
+        ${[12, 34, 70].map(x => wheel(x, -5, 9, d ? "#8a7aa8" : "#2a2438")).join("")}
+        ${[100, 186].map(x => `<rect x="${x}" y="-46" width="78" height="36" rx="4" fill="${car}"/><rect x="${x - 2}" y="-50" width="82" height="6" rx="3" fill="${P.roofS}"/>${[8, 26, 44, 62].map(k => win(x + k, -40, 10, 12)).join("")}${wheel(x + 14, -5, 7, d ? "#8a7aa8" : "#2a2438")}${wheel(x + 64, -5, 7, d ? "#8a7aa8" : "#2a2438")}`).join("")}
+        <path d="M88 -18h12M178 -18h8" stroke="${loco}" stroke-width="3"/></g>`;
+      return brick(196, 118, 46, 1) + brick(246, 96, 50, 0) + brick(294, 130, 44, 1) + lamp(560) + lamp(700) + train;
+    }
+    if (era === 5) {
+      const radio = x => G(x, 1, `<path d="M-16 0L0 -164L16 0" fill="none" stroke="${d ? "#8a7aa8" : "#6a5a80"}" stroke-width="2.4"/><path d="${Array.from({ length: 8 }, (_, k) => { const y = -k * 20, w = 16 * (1 - k * 20 / 164), w2 = 16 * (1 - (k + 1) * 20 / 164); return `M${-w} ${y}L${w2} ${y - 20}M${w} ${y}L${-w2} ${y - 20}`; }).join("")}" stroke="${d ? "#8a7aa8" : "#6a5a80"}" stroke-width="1"/>
+        <circle class="sd-blink" cx="0" cy="-168" r="4" fill="#ff5a4a"/>${d ? `<circle class="sd-blink" cx="0" cy="-168" r="14" fill="#ff5a4a" opacity=".25"/>` : ""}
+        ${[-52, -80].map((y, i) => `<path d="M${-12 + i * 4} ${y}h${24 - i * 8}" stroke="${d ? "#8a7aa8" : "#6a5a80"}" stroke-width="2"/>`).join("")}`);
+      const car = `<g class="sd-car" transform="translate(240 442)"><path d="M-44 -6q0-14 14-16l14-14q6-5 16-5h20q10 0 16 6l12 13q16 2 16 16v2h-108z" fill="${d ? "#5e9aa6" : "#5f9fa8"}"/>
+        <path d="M-12 -32h14v12h-24zM6 -32h14q6 0 10 5l6 7h-30z" fill="${d ? "#ffe2a8" : "#e9f4f6"}" opacity=".9"/><path d="M-46 -2h112" stroke="${d ? "#c9c2dd" : "#fffcf6"}" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="62" cy="-12" r="3" fill="${d ? "#ffe07a" : "#fff6dc"}"/>${wheel(-24, -2, 8, d ? "#1b1428" : "#2a2438")}${wheel(42, -2, 8, d ? "#1b1428" : "#2a2438")}</g>`;
+      return radio(570) + tree(760, .9) + `<path d="M0 446H800" stroke="${d ? "#2a2040" : "#c4a682"}" stroke-width="10"/>` + car;
+    }
+    if (era === 6) {
+      const tower = x => G(x, 1, sh(40) + `<rect x="-36" y="-170" width="72" height="170" fill="${P.glass}" stroke="${P.edge}"/>
+        ${Array.from({ length: 10 }, (_, k) => `<path d="M-36 ${-17 * (k + 1)}h72" stroke="${d ? "#6a86c0" : "#fffcf6"}" stroke-width="1.2" opacity=".7"/>`).join("")}<path d="M-12 -170v170M12 -170v170" stroke="${d ? "#6a86c0" : "#fffcf6"}" stroke-width="1.2" opacity=".7"/>
+        <path d="M-36 -120L20 -170H36L-36 -96z" fill="#fff" opacity="${d ? .1 : .4}"/>${d ? [[-30, -150], [-6, -116], [18, -82], [-30, -48], [18, -31]].map(([x, y]) => `<rect x="${x}" y="${y}" width="18" height="11" fill="${P.win}" opacity=".7"/>`).join("") : ""}
+        <rect x="-40" y="-176" width="80" height="6" fill="${d ? "#c9c2dd" : "#e8e4f0"}"/>`);
+      const bus = `<g class="sd-bus" transform="translate(560 442)"><rect x="-60" y="-44" width="124" height="40" rx="10" fill="${d ? "#e8e4f0" : "#fffcf6"}" stroke="${P.edge}"/>
+        <rect x="-52" y="-38" width="104" height="16" rx="3" fill="${d ? "#3e5a92" : "#9ec2d4"}"/><path d="M-60 -16h124" stroke="#5aa86c" stroke-width="5"/><rect x="54" y="-38" width="8" height="18" rx="3" fill="${d ? "#3e5a92" : "#9ec2d4"}"/>
+        <path d="M-30 -50h40l4 6h-48z" fill="#5aa86c"/>${wheel(-34, -4, 8, d ? "#1b1428" : "#2a2438")}${wheel(38, -4, 8, d ? "#1b1428" : "#2a2438")}</g>`;
+      return tower(240) + tree(565, .85) + `<path d="M0 446H800" stroke="${d ? "#2a2040" : "#c4a682"}" stroke-width="10"/>` + bus;
+    }
+    return "";
+  }
+  function sceneSvg(era) { return sceneBase(era).replace(/<\/svg>$/, village(era, dark()) + "</svg>"); }
+  function sceneBase(era) {
     const d = dark();
     const stars = Array.from({ length: 70 }, (_, i) => { const x = (i * 137) % 800, y = (i * 61) % 230, r = .6 + (i % 3) * .45;
       return `<circle class="${i % 5 ? "" : "tw"}" style="animation-delay:${-(i % 7) * .6}s" cx="${x}" cy="${y}" r="${r}" fill="${d ? "#efe6ff" : "#7a4fd0"}" opacity="${d ? .35 + (i % 4) * .15 : .1 + (i % 3) * .05}"/>`; }).join("");
@@ -1155,6 +1249,15 @@ html.mxsid .gamebtn{display:none!important}
 .sid .sd-rocket{animation:sdRk 4s ease-in-out infinite}@keyframes sdRk{50%{translate:0 -8px}}
 .sid .sd-sat{animation:sdSat 9s ease-in-out infinite}@keyframes sdSat{50%{translate:30px 6px}}
 :root.noanim .sid .sd-scene *{animation:none!important}
+.sid .sd-puff circle{transform-box:fill-box;transform-origin:center;animation:sdPuff 3s ease-out infinite}@keyframes sdPuff{0%{opacity:0;transform:translate(0,4px) scale(.6)}30%{opacity:.9}100%{opacity:0;transform:translate(8px,-16px) scale(1.5)}}
+.sid .sd-wh{transform-box:fill-box;transform-origin:center;animation:sdSpin 1.1s linear infinite}.sid .sd-train .sd-wh{animation-direction:reverse}
+.sid .sd-train{animation:sdTrain 28s linear infinite}@keyframes sdTrain{from{translate:440px 0}to{translate:-880px 0}}
+.sid .sd-car{animation:sdCar 16s linear infinite}@keyframes sdCar{from{translate:-360px 0}to{translate:720px 0}}
+.sid .sd-bus{animation:sdBus 20s linear infinite}@keyframes sdBus{from{translate:-680px 0}to{translate:360px 0}}
+.sid .sd-flag{transform-box:fill-box;transform-origin:0 50%;animation:sdFlag 1.4s ease-in-out infinite alternate}@keyframes sdFlag{to{transform:skewY(7deg) scaleX(.9)}}
+.sid .sd-blink{animation:sdBlink 1.6s steps(2,jump-none) infinite}@keyframes sdBlink{50%{opacity:.1}}
+.sid .sd-mam{animation:sdMam 26s ease-in-out infinite alternate}@keyframes sdMam{to{translate:-50px 0}}
+@media (prefers-reduced-motion:reduce){.sid .sd-scene *{animation:none!important}}
 .sid .sd-flame{transform-box:fill-box;transform-origin:50% 100%;animation:sdFl .5s ease-in-out infinite alternate}.sid .sd-flame.b{animation-duration:.35s}
 @keyframes sdFl{to{transform:scale(.86,1.1) skewX(4deg)}}
 .sid .sd-top{position:absolute;left:14px;right:14px;top:calc(12px + env(safe-area-inset-top));display:flex;align-items:flex-start;gap:8px;z-index:3;pointer-events:none}
@@ -1302,7 +1405,72 @@ html.mxsid .gamebtn{display:none!important}
   .sid .sd-pod{width:min(44%,220px);bottom:calc(14px + 9%);left:70%}
   .sid .sd-time{top:calc(58px + env(safe-area-inset-top));bottom:auto;left:12px;translate:none;max-width:calc(100% - 24px);padding:6px 12px}
   .sid .sd-panel{top:calc(44% - 14px);left:0;right:0;bottom:0;width:auto;border-radius:24px 24px 0 0;border-bottom:0}
-  .sid .pane{padding-bottom:calc(16px + env(safe-area-inset-bottom))}}`;
+  .sid .pane{padding-bottom:calc(16px + env(safe-area-inset-bottom))}}
+/* ---- la scena in primo piano: interfaccia sobria, un solo accento, pannello a tendina ---- */
+.sid{--pv:var(--pw)}.sid.min{--pv:0px}
+.sid .sd-world{inset:0;right:0;height:auto}
+.sid #sdScene{position:absolute;inset:0;right:max(0px,calc(var(--pv) - 140px));transition:bottom .4s cubic-bezier(.2,.8,.2,1),right .4s cubic-bezier(.2,.8,.2,1)}
+.sid .sd-pod{left:calc((100% - var(--pv)) / 2);width:min(calc((100% - var(--pv)) * .54),600px);bottom:5%;transition:left .4s cubic-bezier(.2,.8,.2,1),bottom .4s cubic-bezier(.2,.8,.2,1),width .4s}
+.sid .sd-pod::before{bottom:-3%;height:16%}
+.sid .sd-pod::after{display:none}
+.sid .sd-cow{animation:none}
+.sid .sd-count{left:16px;top:calc(68px + env(safe-area-inset-top));translate:none;min-width:0;text-align:left;padding:10px 16px 11px;border-radius:16px}
+.sid .sd-count b{font-size:34px}
+.sid .sd-boost{background:var(--acc);animation:none;margin:8px 0 0}
+.sid .sd-time{left:calc((100% - var(--pv)) / 2);max-width:calc(100% - var(--pv) - 28px);transition:left .4s cubic-bezier(.2,.8,.2,1),max-width .4s}
+.sid .sd-time .e.now i{background:var(--acc);box-shadow:none}
+.sid .sd-time .e.done i{background:var(--vio)}
+.sid .sd-time .ln b{background:var(--acc)}
+.sid .sd-title{padding:6px 14px}
+.sid .sd-title i{background:none;color:var(--acc);-webkit-text-fill-color:currentColor}
+.sid .sd-panel{transition:height .4s cubic-bezier(.2,.8,.2,1),bottom .4s cubic-bezier(.2,.8,.2,1)}
+.sid.min .sd-panel{bottom:auto}
+.sid .sd-ph{display:flex;align-items:center;gap:6px;padding:10px 10px 0;touch-action:none;user-select:none;-webkit-user-select:none}
+.sid.min .sd-ph{padding-bottom:10px}
+.sid .sd-ph .sd-tabs{flex:1;margin:0}
+.sid .sd-grab{display:none}
+.sid .sd-fold{flex:none;width:36px;height:36px;border-radius:12px;border:1px solid var(--line);background:none;color:var(--mut);display:grid;place-items:center;cursor:pointer}
+.sid .sd-fold:hover{color:var(--ink)}
+.sid .sd-fold svg{transition:transform .3s}
+.sid.min .sd-fold svg{transform:rotate(180deg)}
+.sid.min .pane{display:none!important}
+.sid .pane{padding-top:12px}
+.sid .sd-tabs{background:color-mix(in srgb,var(--mut) 12%,transparent)}
+.sid .sd-tabs button.on{background:var(--paper);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.14)}
+.sid .sd-tabs button .dot{box-shadow:none;top:6px;right:10px}
+.sid .sd-row{border-radius:14px}
+.sid .sd-row:hover:not(:disabled){transform:none;border-color:color-mix(in srgb,var(--ink) 24%,transparent)}
+.sid .sd-row .ic{width:42px;height:42px;border-radius:12px;background:color-mix(in srgb,var(--vio) 11%,transparent);color:var(--vio)}
+.sid .sd-row:disabled .ic{background:color-mix(in srgb,var(--mut) 10%,transparent);color:var(--mut)}
+.sid .sd-row .c{background:none;padding:0;color:var(--acc)}
+.sid .sd-row .c.no{background:none;color:var(--mut)}
+.sid .sd-row .pr{height:2px;background:var(--acc);opacity:.55}
+.sid .sd-node.done .o{background:var(--vio);color:#fff}
+.sid .sd-node.ready .o{animation:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 22%,transparent)}
+.sid .sd-tree svg.ln path.on{stroke:var(--vio)}
+.sid .sd-enc summary i{background:color-mix(in srgb,var(--vio) 11%,transparent);color:var(--vio)}
+.sid .sd-btn{background:var(--acc);box-shadow:none}
+.sid .sd-btn:hover{transform:none;filter:brightness(1.07)}
+.sid .sd-modal>div::before{display:none}
+.sid .sd-modal .big{background:color-mix(in srgb,var(--vio) 11%,transparent);color:var(--vio)}
+@media (max-width:760px){
+  .sid{--pv:0px;--sheet:60%}
+  .sid.min{--sheet:calc(76px + env(safe-area-inset-bottom))}
+  .sid #sdScene{bottom:calc(var(--sheet) - 24px)}
+  .sid .sd-pod{left:50%;width:min(62%,320px);bottom:calc(var(--sheet) - 24px + 2%)}
+  .sid:not(.min) .sd-pod{width:min(52%,250px)}
+  .sid .sd-count{top:calc(108px + env(safe-area-inset-top));bottom:auto;left:12px;padding:7px 12px 8px;border-radius:14px}
+  .sid .sd-count b{font-size:26px}
+  .sid #sdScene{right:0;background:#f6efe2}:root[data-theme=dark] .sid #sdScene{background:#0e0a1c}
+  .sid .sd-scene{top:auto;bottom:0;height:min(100%,calc(100vw * .94))}
+  .sid .sd-time{left:12px;max-width:calc(100% - 24px)}
+  .sid .sd-panel{top:auto;bottom:0;height:var(--sheet);left:0;right:0;width:auto;border-radius:24px 24px 0 0;border-bottom:0}
+  .sid.min .sd-panel{bottom:0}
+  .sid .sd-ph{flex-wrap:wrap;padding:0 10px 0}
+  .sid.min .sd-ph{padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+  .sid .sd-grab{display:block;flex-basis:100%;height:18px;cursor:grab;position:relative}
+  .sid .sd-grab::after{content:"";position:absolute;left:50%;top:7px;width:40px;height:4px;margin-left:-20px;border-radius:2px;background:color-mix(in srgb,var(--mut) 45%,transparent)}
+  .sid .sd-fold svg{transform:rotate(180deg)}.sid.min .sd-fold svg{transform:none}}`;
   document.head.append(css);
 
   // ---------------------------------------------------------------- interfaccia
@@ -1323,15 +1491,25 @@ html.mxsid .gamebtn{display:none!important}
       <div class="sd-time glass" id="sdTime"></div></div>
     <div class="sd-top"><span class="mxleft" style="display:flex;gap:8px;align-items:center"><button class="mxhome" type="button" title="Torna alla home (Esc)" aria-label="Torna alla home">${window.MX_HOME_ICON || "⌂"}<span>Home</span></button></span>
       <span class="sd-title glass">Sidereus <i>M<u>uuuu</u>ncius</i></span></div>
-    <div class="sd-panel glass">
-      <div class="sd-tabs" id="sdTabs"><button data-p="prod" class="on">Studiosi</button><button data-p="disc">Scoperte</button><button data-p="enc">Enciclopedia</button></div>
+    <div class="sd-panel glass" id="sdPanel">
+      <div class="sd-ph" id="sdPh"><span class="sd-grab" aria-hidden="true"></span><div class="sd-tabs" id="sdTabs"><button data-p="prod" class="on">Studiosi</button><button data-p="disc">Scoperte</button><button data-p="enc">Enciclopedia</button></div>
+        <button class="sd-fold" id="sdFold" type="button" aria-label="Chiudi il pannello" title="Chiudi o apri il pannello"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10l4-4 4 4"/></svg></button></div>
       <div class="pane on" data-p="prod"><div class="sd-h"><span id="sdOwn"></span><span class="sd-bm" id="sdBm"><button data-m="1">×1</button><button data-m="10">×10</button><button data-m="max">Max</button></span></div><div id="sdProd"></div></div>
       <div class="pane" data-p="disc"><div class="sd-h"><span id="sdDc"></span></div><div id="sdDisc"></div></div>
       <div class="pane" data-p="enc"><div class="sd-nobel" id="sdNobel"></div><div class="sd-enc" id="sdEnc"></div><div class="sd-stats" id="sdStats"></div></div>
     </div>`;
   document.body.append(box);
   const $ = s => box.querySelector(s);
-  $("#sdTabs").onclick = e => { const b = e.target.closest("button"); if (!b) return; box.querySelectorAll("#sdTabs button").forEach(x => x.classList.toggle("on", x === b));
+  // pannello a tendina: sul computer si chiude verso l'alto, sul telefono scende in basso lasciando le sole schede
+  const PKEY = "milkex.sidereus.ui", phone = () => innerWidth <= 760;
+  function setFold(min, keep) { box.classList.toggle("min", min); $("#sdFold").setAttribute("aria-label", min ? "Apri il pannello" : "Chiudi il pannello"); if (!keep) try { localStorage.setItem(PKEY, min ? "min" : "open"); } catch { } }
+  { let v = null; try { v = localStorage.getItem(PKEY); } catch { } setFold(v ? v === "min" : phone(), true); }
+  $("#sdFold").onclick = () => setFold(!box.classList.contains("min"));
+  { let y0 = null; const ph = $("#sdPh");
+    ph.addEventListener("pointerdown", e => { if (!phone()) return; y0 = e.clientY; const grab = e.target.classList.contains("sd-grab");
+      addEventListener("pointerup", u => { if (y0 == null) return; const dy = u.clientY - y0; y0 = null;
+        if (dy > 28) setFold(true); else if (dy < -28) setFold(false); else if (grab) setFold(!box.classList.contains("min")); }, { once: true }); }); }
+  $("#sdTabs").onclick = e => { const b = e.target.closest("button"); if (!b) return; if (box.classList.contains("min")) setFold(false); box.querySelectorAll("#sdTabs button").forEach(x => x.classList.toggle("on", x === b));
     box.querySelectorAll(".pane").forEach(p => p.classList.toggle("on", p.dataset.p === b.dataset.p)); };
   $("#sdBm").onclick = e => { const b = e.target.closest("button"); if (!b) return; S.bm = b.dataset.m === "max" ? "max" : +b.dataset.m; renderLists(); tickUi(); };
   if (window.MX_SOUND_BTN) $(".mxhome").after(window.MX_SOUND_BTN());
@@ -1342,15 +1520,47 @@ html.mxsid .gamebtn{display:none!important}
   // la mucca degli altri giochi: Mimì in piedi (tema chiaro) o Mumù astronauta (tema scuro); muggisce al clic
   let cowCv = null, moo = 0;
   const POSE = { p: 0, walk: 0, crouch: 0, lie: 0, graze: 0, chew: 0, closed: 0, moo: 0 };
+  const FITS_COW = FITS.map(f => Object.assign({}, f, { prop: null }));   // l'oggetto dell'era resta fermo: lo disegno a parte
+  // la mucca vive: pascola, si guarda intorno, va a usare l'oggetto dell'era e torna a brucare
+  const AI = { st: "idle", until: 0, x: 0, tx: 0, dir: 1, use: 0, last: 0 };
+  function think(t) {
+    if (Math.abs(AI.tx - AI.x) > .3 || t < AI.until) return;
+    const r = Math.random();
+    if (AI.st !== "use" && r < .35) { AI.st = "use"; AI.tx = 4.5; AI.until = t + 4000 + Math.random() * 3000; }
+    else if (r < .7) { AI.st = "graze"; AI.tx = -10 + Math.random() * 9; AI.until = t + 4000 + Math.random() * 4000; }
+    else { AI.st = "idle"; AI.until = t + 2000 + Math.random() * 2000; if (Math.random() < .3) moo = 1; }
+  }
+  const ease = (v, to, dt, ms) => v + (to - v) * Math.min(1, dt / ms);
   function paintCow(t) {
     if (!cowCv || !window.MX_COW) return;
     const r = cowCv.getBoundingClientRect(), dpr = Math.min(2.5, devicePixelRatio || 1), w = Math.round(r.width * dpr), h = Math.round(r.height * dpr);
     if (!w) return;
     if (cowCv.width !== w || cowCv.height !== h) { cowCv.width = w; cowCv.height = h; }
+    const dt = Math.min(100, t - (AI.last || t)); AI.last = t;
+    const still = document.documentElement.classList.contains("noanim");
+    if (!still) think(t);
+    const moving = !still && Math.abs(AI.tx - AI.x) > .3;
+    if (moving) { const sg = Math.sign(AI.tx - AI.x); AI.dir = sg; AI.x += sg * Math.min(Math.abs(AI.tx - AI.x), dt * .006); POSE.p += dt * .011; }
+    else if (AI.st === "use") AI.dir = 1;
+    const using = !moving && AI.st === "use";
+    POSE.walk = ease(POSE.walk, moving ? 1 : 0, dt, 180);
+    POSE.graze = ease(POSE.graze, moving ? 0 : AI.st === "graze" ? 1 : using ? .4 : 0, dt, 450);
+    POSE.chew = !moving && AI.st === "graze" ? 1 : 0;
+    AI.use = ease(AI.use, using ? 1 : 0, dt, 400);
     const c = cowCv.getContext("2d"), k = w / 96;
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, w, h); c.setTransform(k, 0, 0, k, 48 * k, 60 * k);
     moo = Math.max(0, moo - .06); POSE.moo = Math.sin(Math.min(1, moo) * Math.PI);
-    window.MX_COW.draw(c, t, POSE, false, FITS[S.era]);   // anche Mumù senza casco: in Sidereus sta sulla Terra
+    c.save(); c.translate(AI.x, 0); if (AI.dir < 0) c.scale(-1, 1);
+    window.MX_COW.draw(c, t, POSE, false, FITS_COW[S.era]);
+    c.restore();
+    c.save(); FITS[S.era].prop(c, t, -24); c.restore();
+    // mentre usa l'oggetto le vengono le idee: scintille che salgono
+    if (AI.use > .05) for (let i = 0; i < 4; i++) {
+      const u = ((t / 1300) + i / 4) % 1, x = 33.4 + Math.sin(i * 2.1 + u * 5) * 4, y = -16 - u * 22;
+      c.globalAlpha = AI.use * Math.sin(u * Math.PI); c.fillStyle = i % 2 ? "#f0884a" : "#7b4fd6";
+      c.beginPath(); const R = 1.3 - u * .5; c.moveTo(x, y - R); c.quadraticCurveTo(x, y, x + R, y); c.quadraticCurveTo(x, y, x, y + R); c.quadraticCurveTo(x, y, x - R, y); c.quadraticCurveTo(x, y, x, y - R); c.fill();
+    }
+    c.globalAlpha = 1;
   }
 
   // acquisti multipli: quanti se ne comprano e quanto costano (serie geometrica dei costi ×1,15)
@@ -1520,7 +1730,8 @@ html.mxsid .gamebtn{display:none!important}
     const got = DISC.filter(d => S.disc[d.id]); if (!got.length || euEl || box.querySelector(".sd-modal")) return nextEureka();
     const st = $("#sdStage").getBoundingClientRect();
     euEl = document.createElement("button"); euEl.className = "sd-eureka"; euEl.type = "button"; euEl.textContent = "!"; euEl.title = "Eureka: rispondi e triplica la produzione per un minuto";
-    euEl.style.left = (st.left + 20 + Math.random() * Math.max(10, st.width - 100)) + "px"; euEl.style.top = (st.top + 60 + Math.random() * Math.max(10, st.height * .4)) + "px";
+    const pr = $("#sdPanel").getBoundingClientRect(), w = phone() ? st.width : pr.left - st.left, h = phone() ? pr.top - st.top : st.height;
+    euEl.style.left = (st.left + 20 + Math.random() * Math.max(10, w - 100)) + "px"; euEl.style.top = (st.top + 80 + Math.random() * Math.max(10, Math.min(h - 170, h * .45))) + "px";
     box.append(euEl);
     const gone = setTimeout(() => { euEl && euEl.remove(); euEl = null; nextEureka(); }, 12000);
     euEl.onclick = () => { clearTimeout(gone); euEl.remove(); euEl = null; SFX("clic");
