@@ -370,7 +370,7 @@ html.mxflappy .gamebtn{display:none!important}
     if (!again) G.boom.push({ x: G.x, y: G.y - 24 * CS, t, c: "#ff9a5c" });
     const best = rec(), isRec = G.score > best;
     if (isRec) { try { localStorage.setItem("milkex.flappy", G.score); } catch { } }
-    hud(); MUSIC(false); SFX(isRec ? "record" : !again && why === "muro" ? "sbagliato" : "mimi-fine");
+    hud(); MUSIC(false); SFX("mimi-fine"); if (isRec) setTimeout(() => SFX("record"), 700);   // a ogni sconfitta il suono della fine, e col record anche la fanfara
     const msg = { muro: "Mimì ha urtato una barriera di potenziale.", alieno: "Un concetto che fa paura ha catturato Mimì.", terra: "La funzione d'onda di Mimì è collassata." }[why];
     setTimeout(() => {
       if (!G || !G.over) return;
