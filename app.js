@@ -1526,7 +1526,12 @@ function svgEl(markup, cows) {
   const addCows = () => {
   if (cows && (window.MILK_COW_PIC || cows === "ship" || cows === "sid")) {
     // le stesse mucche dell'app: Mimì in alto a sinistra, Mumù in basso a destra
-    const pic = (astro, css) => { const c = document.createElement("canvas"); c.width = c.height = astro ? 260 : 200; c.className = "gcow" + (astro ? " big" : ""); c.style.cssText = css; window.MILK_COW_PIC(c, astro, astro ? 2.1 : 2.3); d.append(c); };
+    const pic = (astro, css) => { const c = document.createElement("canvas"); c.width = c.height = astro ? 260 : 200; c.className = "gcow" + (astro ? " big" : ""); c.style.cssText = css;
+      // il telefono può svuotare le tele quando l'app va in secondo piano: si ridisegnano quando torna visibile
+      const draw = () => { if (c.isConnected || !d.isConnected) window.MILK_COW_PIC(c, astro, astro ? 2.1 : 2.3); };
+      draw(); d.append(c); c.addEventListener("contextrestored", draw);
+      const again = () => { if (!c.isConnected && d.dataset.on) { removeEventListener("pageshow", again); document.removeEventListener("visibilitychange", again); return; } d.dataset.on = 1; if (!document.hidden) draw(); };
+      addEventListener("pageshow", again); document.addEventListener("visibilitychange", again); requestAnimationFrame(again); };
     if (cows === "ship") {   // Nightmare: la navicella di Mumù, la stessa del gioco (con la lucina dell'antenna che lampeggia)
       const c = document.createElement("canvas"), R = Math.min(3, devicePixelRatio || 1);
       c.width = c.height = 120 * R; c.className = "gcow"; c.style.cssText = "left:0;top:0;width:100%;height:100%"; d.append(c);

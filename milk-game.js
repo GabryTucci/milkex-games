@@ -295,6 +295,9 @@ html.mxplaying.mxmini{overflow:auto!important}
   const size = () => { D = Math.min(innerWidth < 700 ? 1.5 : 2, devicePixelRatio || 1); W = box.clientWidth || innerWidth; H = box.clientHeight || innerHeight; cv.width = W * D; cv.height = H * D;
     LIFT = TOUCH ? Math.round(Math.min(104, Math.max(72, H * .115))) : 0; BY = H - LIFT; };
   addEventListener("resize", () => { if (!box.hidden) size(); });
+  // il telefono può svuotare le tele quando l'app va in secondo piano: al ritorno si ricostruiscono
+  const back = () => { if (document.hidden) return; for (const k in LABELS) delete LABELS[k]; if (!box.hidden) size(); };
+  document.addEventListener("visibilitychange", back); addEventListener("pageshow", back); cv.addEventListener("contextrestored", back);
 
   // ---------- alieni: concetti di fisica e matematica che fanno paura ----------
   // ogni alieno è il disegno del concetto, con gli occhi: la paura prende forma

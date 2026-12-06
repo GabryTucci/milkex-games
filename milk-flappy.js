@@ -74,6 +74,9 @@ html.mxflappy .gamebtn{display:none!important}
   // nitidezza piena: tutta la risoluzione dello schermo (fino a 3×)
   const size = () => { D = Math.min(LITE ? 1.25 : LOW ? 2.5 : 3, devicePixelRatio || 1); W = box.clientWidth || innerWidth; H = box.clientHeight || innerHeight; cv.width = Math.round(W * D); cv.height = Math.round(H * D); CS = H < 560 ? 1.1 : H < 760 ? 1.3 : 1.5; bgKey = ""; };
   addEventListener("resize", () => { if (!box.hidden) size(); });
+  // il telefono può svuotare le tele quando l'app va in secondo piano: al ritorno si ricostruiscono
+  const back = () => { if (document.hidden) return; bgKey = ""; if (!box.hidden) size(); };
+  document.addEventListener("visibilitychange", back); addEventListener("pageshow", back); cv.addEventListener("contextrestored", back);
   const rec = () => { try { return +localStorage.getItem("milkex.flappy") || 0; } catch { return 0; } };
   const dark = () => document.documentElement.dataset.theme === "dark";
   // tavolozza: campo quantistico scuro o laboratorio luminoso

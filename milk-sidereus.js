@@ -1815,13 +1815,54 @@ html.mxsid .gamebtn{display:none!important}
   const POSE = { p: 0, walk: 0, crouch: 0, lie: 0, graze: 0, chew: 0, closed: 0, moo: 0 };
   const FITS_COW = FITS.map(f => Object.assign({}, f, { prop: null }));   // l'oggetto dell'era resta fermo: lo disegno a parte
   // la mucca vive: pascola, si guarda intorno, va a usare l'oggetto dell'era e torna a brucare
-  const AI = { st: "idle", until: 0, x: 0, tx: 0, dir: 1, use: 0, last: 0 };
+  // l'oggetto sta a destra (x ≈ 36): per usarlo si ferma a distanza e lo guarda a testa alta; per brucare si sposta a sinistra e si gira
+  const AI = { st: "idle", until: 0, x: 0, tx: 0, dir: 1, use: 0, act: 0, sky: 0, t0: 0, last: 0, moo: 0 };
+  const MUS = [];   // le «μ» che escono quando muggisce, come nella home di MILKeX
+  function doMoo(t) { moo = 1; MUS.push({ t0: t + 200, x: AI.x + AI.dir * 40, dir: AI.dir }); AI.moo = t + 9000 + Math.random() * 9000; }
   function think(t) {
+    if (!AI.moo) AI.moo = t + 5000;
+    if (t > AI.moo && AI.st !== "graze" && AI.sky < .3) doMoo(t);
     if (Math.abs(AI.tx - AI.x) > .3 || t < AI.until) return;
-    const r = Math.random();
-    if (AI.st !== "use" && r < .35) { AI.st = "use"; AI.tx = 4.5; AI.until = t + 4000 + Math.random() * 3000; }
-    else if (r < .7) { AI.st = "graze"; AI.tx = -10 + Math.random() * 9; AI.until = t + 4000 + Math.random() * 4000; }
-    else { AI.st = "idle"; AI.until = t + 2000 + Math.random() * 2000; if (Math.random() < .3) moo = 1; }
+    const r = Math.random(), was = AI.st; AI.t0 = t;
+    if (was !== "use" && r < .25) { AI.st = "use"; AI.tx = -13; AI.until = t + 4000 + Math.random() * 3000; }
+    else if (r < .47) { AI.st = "graze"; AI.tx = -26 + Math.random() * 8; AI.until = t + 4000 + Math.random() * 4000; }
+    else if (was !== "act" && r < .72) { AI.st = "act"; AI.tx = -30 + Math.random() * 3; AI.until = t + 5500 + Math.random() * 2500; }
+    else if (was !== "sky" && r < .86) { AI.st = "sky"; AI.tx = AI.x; AI.until = t + 5000 + Math.random() * 3000; }
+    else { AI.st = "idle"; AI.until = t + 2000 + Math.random() * 2000; if (Math.random() < .5) doMoo(t); }
+  }
+  // un'attività per ogni era, disegnata davanti al muso (x0 = punto davanti alla mucca, a = quanto è visibile, u = tempo in secondi)
+  const star4 = (c, x, y, R) => { c.beginPath(); c.moveTo(x, y - R); c.quadraticCurveTo(x, y, x + R, y); c.quadraticCurveTo(x, y, x, y + R); c.quadraticCurveTo(x, y, x - R, y); c.quadraticCurveTo(x, y, x, y - R); c.fill(); };
+  function eraAct(c, e, x0, a, u) {
+    c.save(); c.globalAlpha = a; c.lineCap = "round"; c.lineJoin = "round"; c.translate(x0, 0); c.scale(1.7, 1.7); c.translate(-x0, 0);
+    if (e === 0) {   // Preistoria: batte due selci e fa scintille
+      const hit = (u * 1.6) % 1;
+      c.fillStyle = "#8a7a6a"; c.beginPath(); c.ellipse(x0 - 1, -1.2, 2.2, 1.3, .3, 0, 6.3); c.fill(); c.beginPath(); c.ellipse(x0 + 2.4 - Math.max(0, .3 - hit) * 6, -1.6, 1.8, 1.1, -.4, 0, 6.3); c.fill();
+      if (hit < .45) for (let i = 0; i < 6; i++) { const g = hit / .45, an = -.4 - i * .45; c.globalAlpha = a * (1 - g); c.fillStyle = i % 2 ? "#ffb347" : "#ffe08a"; star4(c, x0 + Math.cos(an) * g * 9, -2 + Math.sin(an) * g * 9, .9); }
+    } else if (e === 1) {   // Antichità: disegna nella sabbia il cerchio e il triangolo di Euclide
+      const g = Math.min(1, (u % 6) / 3.5); c.strokeStyle = "#b08a52"; c.lineWidth = .6;
+      c.save(); c.translate(x0 + 3, -1); c.scale(1, .32); c.beginPath(); c.arc(0, 0, 6, 0, 6.283 * g); c.stroke();
+      if (g > .5) { const h = (g - .5) * 2; c.beginPath(); c.moveTo(-5.2, 3); c.lineTo(-5.2 + 5.2 * h, 3 - 9 * h); if (h > .99) { c.lineTo(5.2, 3); c.closePath(); } c.stroke(); } c.restore();
+    } else if (e === 2) {   // Medioevo: le lettere del manoscritto volano via
+      c.font = "italic 5px 'Latin Modern',Georgia,serif"; c.textAlign = "center"; c.fillStyle = "#6b4a2a";
+      c.fillStyle = "#efe3c4"; c.fillRect(x0 - 3, -3.2, 7, 2.2); c.fillStyle = "#6b4a2a";
+      for (let i = 0; i < 4; i++) { const k = (u * .5 + i / 4) % 1; c.globalAlpha = a * Math.sin(k * Math.PI); c.fillText("αβγδ"[i], x0 + 1 + Math.sin(k * 6 + i) * 3, -4 - k * 16); }
+    } else if (e === 3) {   // Rivoluzione scientifica: la mela di Newton cade e rimbalza
+      const k = (u % 3.2) / 3.2, y = k < .5 ? -34 + 33 * (k / .5) ** 2 : -1 - Math.abs(Math.sin((k - .5) * 9)) * 5 * (1 - k);
+      c.fillStyle = "#d8402e"; c.beginPath(); c.arc(x0 + 2, y - 1.6, 1.8, 0, 6.3); c.fill(); c.strokeStyle = "#6b4426"; c.lineWidth = .4; c.beginPath(); c.moveTo(x0 + 2, y - 3.3); c.lineTo(x0 + 2.4, y - 4.4); c.stroke();
+      c.fillStyle = "#5fa04a"; c.beginPath(); c.ellipse(x0 + 3.2, y - 4, 1, .5, -.5, 0, 6.3); c.fill();
+    } else if (e === 4) {   // Ottocento: la pila di Volta fa scoccare le scintille
+      c.fillStyle = "#b87333"; for (let i = 0; i < 4; i++) { c.fillStyle = i % 2 ? "#c9c9c9" : "#b87333"; c.fillRect(x0 - 1.5, -1.2 - i * 1.3, 3, 1.1); }
+      if ((u * 2.3) % 1 < .55) { c.strokeStyle = "#8fd3ff"; c.lineWidth = .5; c.beginPath(); let x = x0, y = -6.5; c.moveTo(x, y); for (let i = 0; i < 5; i++) { x += 1.2 + Math.random(); y -= 1.2 + Math.random() * 1.5; c.lineTo(x + (Math.random() - .5) * 2, y); } c.stroke(); }
+    } else if (e === 5) {   // Novecento: un atomo che gira sopra la testa
+      const cx = x0 - 2, cy = -22; c.strokeStyle = "#b18cff"; c.lineWidth = .4;
+      for (let i = 0; i < 3; i++) { c.save(); c.translate(cx, cy); c.rotate(i * 1.05); c.beginPath(); c.ellipse(0, 0, 6, 2, 0, 0, 6.3); c.stroke(); const an = u * (2 + i) + i; c.fillStyle = i ? "#7b4fd6" : "#f0884a"; c.beginPath(); c.arc(Math.cos(an) * 6, Math.sin(an) * 2, .7, 0, 6.3); c.fill(); c.restore(); }
+      c.fillStyle = "#f0884a"; c.beginPath(); c.arc(cx, cy, 1.1, 0, 6.3); c.fill();
+    } else {   // Oggi: zeri e uni che salgono da un piccolo computer
+      c.fillStyle = "#2a2236"; c.fillRect(x0 - 3, -4.4, 6.4, 4); c.fillStyle = "#7cf0b8"; c.fillRect(x0 - 2.4, -3.8, 5.2, 2.8); c.fillStyle = "#2a2236"; c.fillRect(x0 - 3.6, -.5, 7.6, .7);
+      c.font = "4px ui-monospace,monospace"; c.textAlign = "center";
+      for (let i = 0; i < 5; i++) { const k = (u * .45 + i / 5) % 1; c.globalAlpha = a * Math.sin(k * Math.PI); c.fillStyle = i % 2 ? "#7cf0b8" : "#b18cff"; c.fillText(i % 3 ? "1" : "0", x0 + 1 + Math.sin(i * 2.4) * 4, -6 - k * 16); }
+    }
+    c.restore();
   }
   const ease = (v, to, dt, ms) => v + (to - v) * Math.min(1, dt / ms);
   function paintCow(t) {
@@ -1835,10 +1876,13 @@ html.mxsid .gamebtn{display:none!important}
     if (!still) think(t);
     const moving = !still && Math.abs(AI.tx - AI.x) > .3;
     if (moving) { const sg = Math.sign(AI.tx - AI.x); AI.dir = sg; AI.x += sg * Math.min(Math.abs(AI.tx - AI.x), dt * .006); POSE.p += dt * .011; }
-    else if (AI.st === "use") AI.dir = 1;
-    const using = !moving && AI.st === "use";
+    else if (AI.st === "use" || AI.st === "act") AI.dir = 1;
+    else if (AI.st === "graze") AI.dir = -1;
+    const using = !moving && AI.st === "use", acting = !moving && AI.st === "act", sky = !moving && AI.st === "sky";
     POSE.walk = ease(POSE.walk, moving ? 1 : 0, dt, 180);
-    POSE.graze = ease(POSE.graze, moving ? 0 : AI.st === "graze" ? 1 : using ? .4 : 0, dt, 450);
+    POSE.graze = ease(POSE.graze, moving ? 0 : AI.st === "graze" ? 1 : acting ? .25 : 0, dt, 450);
+    POSE.closed = sky && ((t - AI.t0) % 3800) < 140 ? 1 : 0;
+    AI.act = ease(AI.act, acting ? 1 : 0, dt, 500); AI.sky = ease(AI.sky, sky ? 1 : 0, dt, 700);
     POSE.chew = !moving && AI.st === "graze" ? 1 : 0;
     AI.use = ease(AI.use, using ? 1 : 0, dt, 400);
     const E = 140 * r.width / (cowCv.offsetWidth || r.width) * dpr, c = cowCv.getContext("2d"), k = (w - 2 * E) / 96;
@@ -1855,6 +1899,17 @@ html.mxsid .gamebtn{display:none!important}
       c.beginPath(); const R = 1.3 - u * .5; c.moveTo(x, y - R); c.quadraticCurveTo(x, y, x + R, y); c.quadraticCurveTo(x, y, x, y + R); c.quadraticCurveTo(x, y, x - R, y); c.quadraticCurveTo(x, y, x, y - R); c.fill();
     }
     c.globalAlpha = 1;
+    if (AI.act > .03) eraAct(c, vEra(), AI.x + 44, AI.act, (t - AI.t0) / 1000);
+    if (AI.sky > .03) for (let i = 0; i < 6; i++) {   // sdraiata a guardare il cielo: le stelle brillano sopra di lei
+      const k = Math.sin(t / 600 + i * 1.7); c.globalAlpha = AI.sky * (.35 + .65 * Math.max(0, k)); c.fillStyle = i % 2 ? "#ffe08a" : "#c4a8ff";
+      star4(c, AI.x + 6 + i * 7.5, -62 - (i * 37 % 11), .8 + Math.max(0, k) * .7);
+    }
+    c.globalAlpha = 1;
+    for (let k = MUS.length - 1; k >= 0; k--) {   // μ che sale e svanisce
+      const m = MUS[k], g = (t - m.t0) / 2200; if (g >= 1) { MUS.splice(k, 1); continue; } if (g < 0) continue;
+      c.save(); c.globalAlpha = Math.sin(g * Math.PI) * .85; c.fillStyle = "#7b4fd6"; c.font = `italic ${7 + g * 6}px 'Latin Modern',Georgia,serif`; c.textAlign = "center";
+      c.fillText("μ", m.x + m.dir * (4 + g * 9), -50 - g * 18); c.restore();
+    }
   }
 
   // acquisti multipli: quanti se ne comprano e quanto costano (serie geometrica dei costi ×1,15)
@@ -2045,7 +2100,7 @@ html.mxsid .gamebtn{display:none!important}
     if (lv === 2 && st.querySelectorAll(".sd-part").length < 90) for (let k = 0; k < 14; k++) { const sp = document.createElement("span"); sp.className = "sd-part"; const a = k / 14 * 6.28 + Math.random() * .4, d = 55 + Math.random() * 60, z = 4 + Math.random() * 5;
       sp.style.cssText = `left:${cx}px;top:${cy}px;width:${z}px;height:${z}px;--dx:${Math.cos(a) * d}px;--dy:${Math.sin(a) * d - 20}px;background:currentColor;color:${["#ff9a4c", "#b18cff", "#ffd36b"][k % 3]};animation-duration:${.8 + Math.random() * .4}s`;
       st.append(sp); setTimeout(() => sp.remove(), 1250); }
-    if (Math.random() < .12) moo = 1;
+    if (Math.random() < .12) doMoo(performance.now());
     tickUi();
   }
 

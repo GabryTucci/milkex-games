@@ -22,6 +22,9 @@
   let W = 0, H = 0, D = 1;
   function size() { D = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * D; cv.height = H * D; }
   size(); addEventListener("resize", size);
+  // il telefono può svuotare le tele quando l'app va in secondo piano: al ritorno si ricostruiscono
+  const back = () => { if (!document.hidden) size(); };
+  document.addEventListener("visibilitychange", back); addEventListener("pageshow", back); cv.addEventListener("contextrestored", back);
 
   // ---------- i tetti ----------
   function roofs() {
