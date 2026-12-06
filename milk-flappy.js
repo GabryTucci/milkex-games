@@ -102,7 +102,7 @@ html.mxflappy .gamebtn{display:none!important}
     if (!G.started) { G.started = true; over.innerHTML = ""; }
     // la spinta non è istantanea: la velocità raggiunge il valore voluto in pochi centesimi di secondo
     G.boost = -.38 * Math.sqrt(H / 700); G.flapT = performance.now();   // salto più contenuto
-    SFX("mimi-salto", .8); MUSIC(true);
+    MUSIC(true);   // il salto non fa più suono
   }
   function addWall(t) {
     const gh = gapH(), m = 80, top = m + Math.random() * Math.max(10, H - 2 * m - gh);
@@ -349,6 +349,7 @@ html.mxflappy .gamebtn{display:none!important}
     if (G.revived || !window.MX_QUIZ) return finish(t, why);
     G.over = true; G.revived = true; G.vy = -.25; G.deadT = t;
     G.boom.push({ x: G.x, y: G.y - 24 * CS, t, c: "#ff9a5c" });
+    MUSIC(false); if (why === "muro") SFX("sbagliato");   // silenzio mentre si risponde; il muro suona come una risposta sbagliata
     setTimeout(() => {
       if (!G || !G.over) return;
       const host = document.createElement("div"); over.replaceChildren(host);
@@ -360,7 +361,7 @@ html.mxflappy .gamebtn{display:none!important}
         G.over = false; G.y = H * .45; G.vy = 0; G.boost = null; G.fogK = 0; G.last = 0; G.trail = [];
         G.tunnel = Math.max(G.tunnel, now + 2200);
         G.aliens = G.aliens.filter(a => a.x > G.x + 260);
-        hud();
+        hud(); MUSIC(true);
       });
     }, 650);
   }
@@ -369,7 +370,7 @@ html.mxflappy .gamebtn{display:none!important}
     if (!again) G.boom.push({ x: G.x, y: G.y - 24 * CS, t, c: "#ff9a5c" });
     const best = rec(), isRec = G.score > best;
     if (isRec) { try { localStorage.setItem("milkex.flappy", G.score); } catch { } }
-    hud(); MUSIC(false); SFX(isRec ? "record" : "mimi-fine");
+    hud(); MUSIC(false); SFX(isRec ? "record" : !again && why === "muro" ? "sbagliato" : "mimi-fine");
     const msg = { muro: "Mimì ha urtato una barriera di potenziale.", alieno: "Un concetto che fa paura ha catturato Mimì.", terra: "La funzione d'onda di Mimì è collassata." }[why];
     setTimeout(() => {
       if (!G || !G.over) return;

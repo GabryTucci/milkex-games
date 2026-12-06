@@ -1566,7 +1566,9 @@ html.mxsid .gamebtn{display:none!important}
 .sid .sd-fig figcaption{margin-top:7px;font-size:12.5px;line-height:1.45;color:var(--mut)}
 .sid .sd-fig figcaption a{display:block;margin-top:2px;font:500 10.5px "Geist Mono",ui-monospace,monospace;color:color-mix(in srgb,var(--mut) 80%,transparent);text-decoration:none}
 .sid .sd-fig figcaption a:hover{color:var(--acc)}
-.sid .sd-enc .sd-fig{margin:8px 0 10px}`;
+.sid .sd-enc .sd-fig{margin:8px 0 10px}
+/* intestazione del pannello (N al lavoro, ×1 ×10 Max) sempre visibile mentre scorri */
+.sid .pane>.sd-h{position:sticky;top:-12px;z-index:2;margin:-12px -14px 12px;padding:12px 16px 10px;background:color-mix(in srgb,var(--paper) 94%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}`;
   document.head.append(css);
 
   // ---------------------------------------------------------------- interfaccia
