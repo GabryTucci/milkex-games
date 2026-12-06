@@ -1528,7 +1528,13 @@ html.mxsid .gamebtn{display:none!important}
 .sid .sd-panel>*,.sid .sd-tut .tb>*,.sid .sd-fxp>*,.sid .sd-count>*,.sid .sd-modal>div>*{position:relative;z-index:1}
 .sid .sd-count{position:absolute}
 .sid .sd-modal>div::after{display:block}
-@media (max-width:760px){.sid #sdHelp{position:absolute;right:56px;top:98px}.sid .sd-fxw{position:absolute;right:12px;top:98px}.sid #sdTheme{position:absolute;right:100px;top:98px}.sid .sd-fxp{left:auto;right:0}}
+@media (max-width:760px){
+  /* sul telefono i tre pulsanti stanno in colonna sul bordo destro, a fianco del contatore e non sopra */
+  .sid #sdTheme,.sid #sdHelp,.sid .sd-fxw{position:absolute;right:0}
+  .sid #sdTheme{top:96px}.sid #sdHelp{top:140px}.sid .sd-fxw{top:184px}
+  .sid #sdTheme,.sid #sdHelp,.sid #sdFx{width:36px;height:36px}
+  .sid .sd-count{max-width:calc(100% - 76px)}
+  .sid .sd-fxp{left:auto;right:44px;top:0}}
 .sid .sd-world{cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:none;user-select:none;-webkit-user-select:none}
 .sid .sd-cow.hit{animation:none}
 .sid .sd-glow{position:absolute;z-index:4;width:150px;height:150px;margin:-75px 0 0 -75px;border-radius:50%;pointer-events:none;
@@ -1782,8 +1788,7 @@ html.mxsid .gamebtn{display:none!important}
     const v = clickVal(); add(v); S.clicks++;
     const r = $("#sdStage").getBoundingClientRect(), kb = !e.clientX && !e.clientY;
     const cx = kb ? r.width / 2 : e.clientX - r.left, cy = kb ? r.height * .7 : e.clientY - r.top, st = $("#sdStage");
-    const pop = document.createElement("span"); pop.className = "sd-pop"; pop.textContent = "+" + fmt(v);
-    pop.style.left = (cx - 10 + (Math.random() * 24 - 12)) + "px"; pop.style.top = (cy - 34) + "px"; st.append(pop); setTimeout(() => pop.remove(), 900);
+    // niente numero "+N" sul clic: solo bagliore, onda e particelle
     const lv = fxLevel();
     if (lv > 0) for (const c of ["sd-glow", "sd-ring"]) { const g = document.createElement("span"); g.className = c; g.style.cssText = `left:${cx}px;top:${cy}px`; st.append(g); setTimeout(() => g.remove(), 800); }
     if (lv === 2 && st.querySelectorAll(".sd-part").length < 90) for (let k = 0; k < 14; k++) { const sp = document.createElement("span"); sp.className = "sd-part"; const a = k / 14 * 6.28 + Math.random() * .4, d = 55 + Math.random() * 60, z = 4 + Math.random() * 5;
