@@ -2327,9 +2327,31 @@ html.mxsid .gamebtn{display:none!important}
   // progressi arrivati da un altro dispositivo (milk-game.js): si ricaricano a gioco chiuso, all'apertura si ridisegna tutto
   window.MX_SIDEREUS_ISOPEN = () => !box.hidden;
   window.MX_SIDEREUS_RELOAD = () => { if (!box.hidden) return; S = loadS(); for (const k in S.disc) S.seen[k] = 1; };
+  // a partita aperta arriva una partita più avanti da un altro dispositivo: si chiede se caricarla
+  let offered = "";
+  window.MX_SIDEREUS_OFFER = v => {
+    let R; try { R = JSON.parse(v); } catch { return; } if (!R || R.v !== 1) return;
+    const key = String(R.last || 0); if (offered === key || box.querySelector(".sd-offer")) return; offered = key;
+    const desc = X => (X.runs ? `${X.runs === 1 ? "una storia completata" : X.runs + " storie completate"}, ${X.nobel || 0} Premi Muubel, ` : "") + `era: ${ERAS[X.era || 0].name}, ${fmt((X.past || 0) + (X.total || 0))} intuizioni in tutto`;
+    const m = modal(`<div class="big">μ</div><div class="k">Due partite diverse</div><h3>Quale partita vuoi tenere?</h3>
+      <p>Con il tuo account MILKeX c'è un'altra partita di Sidereus, diversa da questa. Scegli quale tenere: quella scelta diventa la partita di tutti i tuoi dispositivi, l'altra si perde.</p>
+      <p><b>Su questo dispositivo:</b> ${desc(S)}.</p><p><b>Sull'altro dispositivo:</b> ${desc(R)}.</p>
+      <div class="sd-acts"><button class="sd-btn" type="button" data-a="no">Tengo questa</button><button class="sd-btn" type="button" data-a="go">Prendo l'altra</button></div>`);
+    m.classList.add("sd-offer"); m.dataset.close = "0";
+    // la scelta vale ovunque: wipe più recente, così gli altri dispositivi la prendono senza chiedere di nuovo
+    const chosen = () => { S.wipe = Date.now(); save(); window.MX_SYNC && window.MX_SYNC(); };
+    m.querySelector('[data-a="no"]').onclick = () => { SFX("clic"); m.remove(); chosen(); };
+    m.querySelector('[data-a="go"]').onclick = () => {
+      SFX("clic"); m.remove();
+      try { localStorage.setItem(KEY, v); } catch { }
+      S = loadS(); for (const k in S.disc) S.seen[k] = 1; S.last = Date.now();
+      VE = -1; sceneKey = ""; drawScene(); renderLists(); tickUi(); chosen();
+    };
+  };
   window.MX_SIDEREUS_OPEN = () => withVeil(() => {
     RC.add("mxplaying", "mxsid"); document.documentElement.style.overflow = "hidden";
     box.hidden = false; sceneKey = ""; drawScene(); offline(); renderLists(); tickUi(); intro(); nextEureka();
     prev = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
+    if (window.MX_SID_PENDING) { const p = window.MX_SID_PENDING; window.MX_SID_PENDING = null; setTimeout(() => window.MX_SIDEREUS_OFFER(p), 700); }   // c'è un'altra partita: si chiede quale tenere
   });
 })();

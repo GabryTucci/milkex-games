@@ -719,9 +719,11 @@ html.mxplaying.mxmini{overflow:auto!important}
     return pa !== pb ? (pa > pb ? a : b) : ((A.last || 0) >= (B.last || 0) ? a : b);
   }
   let syncing = null;
+  // stato dell'ultima sincronizzazione, mostrato nelle impostazioni: quando è riuscita o perché no
+  window.MX_SYNC_STATE = { at: 0, err: "" };
   window.MX_SYNC = () => {
     if (syncing) return syncing;
-    if (!syncable()) return Promise.resolve(false);
+    if (!syncable()) { window.MX_SYNC_STATE.err = "nessun account collegato"; return Promise.resolve(false); }
     syncing = run().finally(() => { syncing = null; });
     return syncing;
   };
@@ -733,20 +735,28 @@ html.mxplaying.mxmini{overflow:auto!important}
         let loc = null; try { loc = localStorage.getItem(k); } catch { }
         let v = better(k, loc, rem[k]); if (v == null) continue;
         if (v !== loc) {
-          if (k === "milkex.sidereus" && sidOpen) v = rem[k];   // a partita aperta non la si cambia sotto le mani: la si aggiorna alla prossima apertura
+          // Sidereus: una partita diversa non sostituisce mai quella di questo dispositivo senza chiedere.
+          // Arriva da sola solo se qui non c'è ancora una partita, o se è stata scelta su un altro dispositivo (wipe più recente).
+          const A = k === "milkex.sidereus" && loc != null ? sidOf(loc) : null, B = A ? sidOf(rem[k]) : null;
+          const ask = A && B && (B.wipe || 0) <= (A.wipe || 0);
+          if (k === "milkex.sidereus" && (ask || (A && sidOpen))) {
+            v = rem[k];   // sul server resta quella; qui si tiene la propria finché non si sceglie
+            if (window.MX_SIDEREUS_OFFER && sidOpen) window.MX_SIDEREUS_OFFER(v); else window.MX_SID_PENDING = v;
+          }
           else { try { localStorage.setItem(k, v); } catch { } if (k === "milkex.sidereus" && window.MX_SIDEREUS_RELOAD) window.MX_SIDEREUS_RELOAD(); }
         }
         out[k] = v; if (v !== rem[k]) push = true;
       }
       if (push) await syncCall({ saves: out });
+      window.MX_SYNC_STATE = { at: Date.now(), err: "" };
       return true;
-    } catch { return false; }
+    } catch (e) { window.MX_SYNC_STATE.err = e.message || "rete non raggiungibile"; return false; }
   }
   // all'avvio, ogni due minuti e quando si lascia la pagina
   setTimeout(() => window.MX_SYNC(), 1500);
   setInterval(() => { if (!document.hidden) window.MX_SYNC(); }, 120000);
   document.addEventListener("visibilitychange", () => window.MX_SYNC());
-  const synced = () => Promise.race([window.MX_SYNC(), new Promise(r => setTimeout(r, 3500))]);   // prima di aprire un gioco, senza farlo aspettare troppo
+  const synced = () => Promise.race([window.MX_SYNC(), new Promise(r => setTimeout(r, 6000))]);   // prima di aprire un gioco, senza farlo aspettare troppo
   // punteggi grandi (le intuizioni di Sidereus) in notazione scientifica: 2,83 × 10⁶
   const SUP = "⁰¹²³⁴⁵⁶⁷⁸⁹";
   window.MX_FMT_SCORE = n => { n = Number(n) || 0; if (n < 1e6) return Math.floor(n).toLocaleString("it-IT");

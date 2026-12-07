@@ -369,9 +369,18 @@ function fxControl() {
     h("p", {}, "Più a sinistra l'app è più leggera (e consuma meno batteria), più a destra le animazioni sono al completo."),
     sl, h("div", { class: "fxends" }, h("span", {}, "Prestazioni"), h("span", {}, "Qualità")), list);
 }
+// progressi dei giochi in comune: quando si sono sincronizzati l'ultima volta, o perché no, e un pulsante per riprovare
+function syncBox() {
+  const txt = h("p", {}), say = () => { const st = window.MX_SYNC_STATE || {};
+    txt.textContent = st.at ? `Progressi dei giochi sincronizzati alle ${new Date(st.at).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" })}.` + (st.err ? ` Ultimo tentativo non riuscito: ${st.err}.` : "")
+      : st.err ? `Progressi dei giochi non sincronizzati: ${st.err}.` : "Progressi dei giochi: sincronizzazione in corso…"; };
+  say();
+  const btn = h("button", { class: "cta ghost", type: "button", onclick: async () => { btn.disabled = true; btn.textContent = "Sincronizzo…"; await (window.MX_SYNC ? window.MX_SYNC() : null); say(); btn.disabled = false; btn.textContent = "Sincronizza ora"; } }, "Sincronizza ora");
+  return h("div", { class: "gacct" }, h("b", {}, "Giochi"), txt, btn);
+}
 async function accountSheet() {
   const me = store.get(MEK) || {};
-  const v = await sheet(me.name || "Account", h("div", {}, h("p", {}, `Collegato a GitHub come @${me.login}. Puoi scollegare questo dispositivo: i PDF salvati vengono cancellati.`), fxControl(),
+  const v = await sheet(me.name || "Account", h("div", {}, h("p", {}, `Collegato a GitHub come @${me.login}. Puoi scollegare questo dispositivo: i PDF salvati vengono cancellati.`), fxControl(), syncBox(),
     h("button", { class: "cta ghost fbb", onclick: () => { document.querySelector(".sheet-back")?.click(); setTimeout(feedbackSheet, 320); } }, "Invia un feedback su MILKeX")),
     [{ label: "Scollega", value: "out" }, { label: "Chiudi", ghost: true }]);
   if (v === "out") { store.set(TK, null); store.set("projects", null); try { await caches.delete("milkex-pdf"); } catch { } start(); }
@@ -1404,7 +1413,8 @@ async function gamesSettings() {
     me ? h("p", {}, `Sei collegato come @${me.login}: Sidereus, Quantum Mimì e Nightmare hanno gli stessi progressi di MILKeX sul computer e sul telefono, e in classifica compari col tuo account.`)
        : h("p", {}, "Se hai accesso a MILKeX, entra con GitHub per ritrovare qui gli stessi progressi del computer e del telefono. Per giocare non serve."),
     me ? h("button", { class: "cta ghost", type: "button", onclick: () => { store.set(TK, null); store.set(MEK, null); toast("Account scollegato: i progressi restano su questo dispositivo"); document.querySelector(".sheet-back")?.click(); } }, "Scollega l'account")
-       : h("button", { class: "cta ghbtn", type: "button", onclick: () => { location.href = AUTH_URL + "/login?r=" + encodeURIComponent(location.origin + location.pathname); } }, "Accedi con GitHub"));
+       : h("button", { class: "cta ghbtn", type: "button", onclick: () => { location.href = AUTH_URL + "/login?r=" + encodeURIComponent(location.origin + location.pathname); } }, "Accedi con GitHub"),
+    me ? syncBox() : null);
   const v = await sheet("Impostazioni", h("div", {},
     h("p", {}, "Il nome con cui compari nella classifica di Nightmare, Quantum Mimì e Sidereus, insieme agli utenti di MILKeX (quelli con la μ)."), inp, fxControl(), acct),
     [{ label: "Salva", value: "ok" }, { label: "Chiudi", ghost: true }]);
