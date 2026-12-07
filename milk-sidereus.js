@@ -1909,7 +1909,8 @@ html.mxsid .gamebtn{display:none!important}
     for (let k = MUS.length - 1; k >= 0; k--) {   // μ che sale e svanisce
       const m = MUS[k], g = (t - m.t0) / 2200; if (g >= 1) { MUS.splice(k, 1); continue; } if (g < 0) continue;
       c.save(); c.globalAlpha = Math.sin(g * Math.PI) * .85; c.fillStyle = "#7b4fd6"; c.font = `italic ${7 + g * 6}px 'Latin Modern',Georgia,serif`; c.textAlign = "center";
-      c.fillText("μ", m.x + m.dir * (4 + g * 9), -50 - g * 18); c.restore();
+      const lo = -E / k - 48 + 8, hi = (w - E) / k - 48 - 8;   /* resta dentro la tela, che altrimenti la taglia */
+      c.fillText("μ", Math.min(hi, Math.max(lo, m.x + m.dir * (4 + g * 9))), Math.max(-E / k - 60 + 10, -50 - g * 18)); c.restore();
     }
   }
 
@@ -2112,7 +2113,9 @@ html.mxsid .gamebtn{display:none!important}
   // la foto vera della scoperta, con didascalia e crediti; se manca la rete il riquadro sparisce
   function fig(d) {
     const g = IMG[d.id]; if (!g) return "";
-    const f = encodeURIComponent(g[0]), src = "https://commons.wikimedia.org/wiki/Special:FilePath/" + f + "?width=720";
+    // nell'app per computer la foto passa dal server di MILKeX (la scarica e la conserva); altrove direttamente da Commons
+    const f = encodeURIComponent(g[0]), desk = !window.MX_GH_TOKEN && !window.MX_GAMES && /^(127\.0\.0\.1|localhost)$/.test(location.hostname);
+    const src = desk ? "/api/commons?f=" + f : "https://commons.wikimedia.org/wiki/Special:FilePath/" + f + "?width=720";
     return `<figure class="sd-fig"><div class="ph"><img src="${src}" alt="${g[1].replace(/"/g, "&quot;")}" loading="lazy" decoding="async" onload="this.parentNode.classList.add('in')" onerror="this.closest('figure').remove()"></div>
       <figcaption>${g[1]}<a href="https://commons.wikimedia.org/wiki/File:${f}" target="_blank" rel="noopener">${g[2] ? g[2] + " · " : ""}Wikimedia Commons</a></figcaption></figure>`;
   }
