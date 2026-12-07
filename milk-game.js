@@ -686,7 +686,7 @@ html.mxplaying.mxmini{overflow:auto!important}
   async function scoreCall(game, score, name) {
     if (window.MX_GH_TOKEN || window.MX_GAMES) {   // dal browser direttamente al Worker
       const hd = { "Content-Type": "application/json" };
-      if (window.MX_GH_TOKEN) hd.Authorization = "Bearer " + window.MX_GH_TOKEN();
+      if (window.MX_GH_TOKEN && window.MX_GH_TOKEN()) hd.Authorization = "Bearer " + window.MX_GH_TOKEN();   // su MILKeX Games solo chi ha fatto l'accesso
       const r = score ? await fetch(SCORES, { method: "POST", headers: hd, body: JSON.stringify({ game, score, name, pid: window.MX_GAMES ? mxPid() : undefined }) }) : await fetch(SCORES + "?game=" + game);
       const j = await r.json(); if (!r.ok) throw new Error(j.error || "");
       return { me: (j.me && j.me.name) || name || "", top: j.top.map(x => ({ login: x.name, score: x.score, milkex: x.milkex })) };
@@ -696,6 +696,57 @@ html.mxplaying.mxmini{overflow:auto!important}
     const j = await r.json(); if (!r.ok) throw new Error(j.error || "");
     return j;
   }
+  // ---------- progressi in comune: chi ha accesso a MILKeX ritrova le stesse partite sul computer, sul telefono e su MILKeX Games.
+  // Chi gioca su MILKeX Games senza account non cambia niente: i progressi restano sul dispositivo.
+  const SAVES = SCORES.replace(/scores$/, "saves"), SYNC_KEYS = ["milkex.sidereus", "milkex.flappy", "milkex.invaders"];
+  const ghTok = () => (window.MX_GH_TOKEN && window.MX_GH_TOKEN()) || "";
+  const syncable = () => !!ghTok() || (!window.MX_GH_TOKEN && !window.MX_GAMES);   // sul computer passa dal server di MILKeX
+  async function syncCall(body) {
+    const tok = ghTok(), hd = body ? { "Content-Type": "application/json" } : {};
+    if (tok) hd.Authorization = "Bearer " + tok;
+    const r = await fetch(tok ? SAVES : "/api/gamesave", { method: body ? "POST" : "GET", headers: hd, body: body ? JSON.stringify(body) : undefined, cache: "no-store" });
+    const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || "salvataggi non raggiungibili");
+    return j;
+  }
+  const sidOf = v => { try { const s = JSON.parse(v); return s && s.v === 1 ? s : null; } catch { return null; } };
+  // a = locale, b = remoto: quale tenere (il più avanti vince; «Ricomincia da zero» vince sulla partita vecchia)
+  function better(k, a, b) {
+    if (b == null) return a; if (a == null) return b;
+    if (k !== "milkex.sidereus") return String(Math.max(+a || 0, +b || 0));
+    const A = sidOf(a), B = sidOf(b); if (!B) return a; if (!A) return b;
+    if ((A.wipe || 0) !== (B.wipe || 0)) return (A.wipe || 0) > (B.wipe || 0) ? a : b;
+    const pa = (A.past || 0) + (A.total || 0), pb = (B.past || 0) + (B.total || 0);
+    return pa !== pb ? (pa > pb ? a : b) : ((A.last || 0) >= (B.last || 0) ? a : b);
+  }
+  let syncing = null;
+  window.MX_SYNC = () => {
+    if (syncing) return syncing;
+    if (!syncable()) return Promise.resolve(false);
+    syncing = run().finally(() => { syncing = null; });
+    return syncing;
+  };
+  async function run() {
+    try {
+      const rem = (await syncCall()).saves || {}, out = {}; let push = false;
+      const sidOpen = window.MX_SIDEREUS_ISOPEN && window.MX_SIDEREUS_ISOPEN();
+      for (const k of SYNC_KEYS) {
+        let loc = null; try { loc = localStorage.getItem(k); } catch { }
+        let v = better(k, loc, rem[k]); if (v == null) continue;
+        if (v !== loc) {
+          if (k === "milkex.sidereus" && sidOpen) v = rem[k];   // a partita aperta non la si cambia sotto le mani: la si aggiorna alla prossima apertura
+          else { try { localStorage.setItem(k, v); } catch { } if (k === "milkex.sidereus" && window.MX_SIDEREUS_RELOAD) window.MX_SIDEREUS_RELOAD(); }
+        }
+        out[k] = v; if (v !== rem[k]) push = true;
+      }
+      if (push) await syncCall({ saves: out });
+      return true;
+    } catch { return false; }
+  }
+  // all'avvio, ogni due minuti e quando si lascia la pagina
+  setTimeout(() => window.MX_SYNC(), 1500);
+  setInterval(() => { if (!document.hidden) window.MX_SYNC(); }, 120000);
+  document.addEventListener("visibilitychange", () => window.MX_SYNC());
+  const synced = () => Promise.race([window.MX_SYNC(), new Promise(r => setTimeout(r, 3500))]);   // prima di aprire un gioco, senza farlo aspettare troppo
   // punteggi grandi (le intuizioni di Sidereus) in notazione scientifica: 2,83 × 10⁶
   const SUP = "⁰¹²³⁴⁵⁶⁷⁸⁹";
   window.MX_FMT_SCORE = n => { n = Number(n) || 0; if (n < 1e6) return Math.floor(n).toLocaleString("it-IT");
@@ -794,10 +845,12 @@ html.mxplaying.mxmini{overflow:auto!important}
   window.MX_FLAPPY = async full => {
     if (!window.MX_COW) { window.MX_COW_LIB = 1; await load("milk-cow.js").catch(() => { }); }
     if (!window.MX_FLAPPY_OPEN) await load("milk-flappy.js");
+    await synced();
     window.MX_FLAPPY_OPEN(!full && !window.MX_PLAYGROUND);
   };
   window.MX_SIDEREUS = async () => {
     if (!window.MX_COW) { window.MX_COW_LIB = 1; await load("milk-cow.js").catch(() => { }); }   // la mucca è la stessa degli altri giochi
+    await synced();
     if (!window.MX_SIDEREUS_OPEN) await load("milk-sidereus.js");
     window.MX_SIDEREUS_OPEN();
   };

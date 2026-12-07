@@ -339,7 +339,8 @@
   // nobel, past (idee delle storie precedenti), runs, seen (enciclopedia), quiz e clic restano anche dopo la rinascita
   const fresh = () => ({ v: 1, ideas: 0, total: 0, clicks: 0, era: 0, own: {}, disc: {}, wait: {}, boost: 0, last: Date.now(), quiz: { ok: 0, ko: 0 },
     nobel: 0, past: 0, runs: 0, seen: {}, gold: {}, start: Date.now(), done: 0 });
-  let S = (() => { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 1) return Object.assign(fresh(), s); } catch { } return fresh(); })();
+  const loadS = () => { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 1) return Object.assign(fresh(), s); } catch { } return fresh(); };
+  let S = loadS();
   for (const k in S.disc) S.seen[k] = 1;   // salvataggi della prima versione
   // Premi Muubel: dipendono da tutte le idee avute in tutte le storie; ognuno dà +10% a tutta la produzione
   const NOBEL_UNIT = 1.5e22;   // prima storia completa (circa 2,5·10²⁴ idee): circa 12 Nobel
@@ -2189,7 +2190,7 @@ html.mxsid .gamebtn{display:none!important}
     m.querySelector('[data-a="no"]').onclick = () => m.remove();
     if (inp) { inp.oninput = () => { go.disabled = inp.value.trim().toUpperCase() !== "RICOMINCIA"; }; inp.onkeydown = e => { if (e.key === "Enter" && !go.disabled) go.click(); }; setTimeout(() => inp.focus(), 50); }
     go.onclick = () => { m.remove(); if (step < 3) return wipe(step + 1);
-      S = fresh(); save(); sceneKey = ""; drawScene(); renderLists(); tickUi(); box.querySelector('#sdTabs button[data-p="prod"]').click(); intro(); };
+      S = Object.assign(fresh(), { wipe: Date.now() }); save();   /* wipe: sugli altri dispositivi vince sulla partita vecchia */ sceneKey = ""; drawScene(); renderLists(); tickUi(); box.querySelector('#sdTabs button[data-p="prod"]').click(); intro(); };
   }
   $("#sdReset").onclick = () => wipe();
 
@@ -2320,6 +2321,9 @@ html.mxsid .gamebtn{display:none!important}
   addEventListener("visibilitychange", () => { if (!box.hidden && document.visibilityState === "hidden") save(); });
   addEventListener("pagehide", () => { if (!box.hidden) save(); });
   window.MX_SIDEREUS_CLOSE = close;
+  // progressi arrivati da un altro dispositivo (milk-game.js): si ricaricano a gioco chiuso, all'apertura si ridisegna tutto
+  window.MX_SIDEREUS_ISOPEN = () => !box.hidden;
+  window.MX_SIDEREUS_RELOAD = () => { if (!box.hidden) return; S = loadS(); for (const k in S.disc) S.seen[k] = 1; };
   window.MX_SIDEREUS_OPEN = () => withVeil(() => {
     RC.add("mxplaying", "mxsid"); document.documentElement.style.overflow = "hidden";
     box.hidden = false; sceneKey = ""; drawScene(); offline(); renderLists(); tickUi(); intro(); nextEureka();

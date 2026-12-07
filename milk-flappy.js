@@ -352,7 +352,7 @@ html.mxflappy .gamebtn{display:none!important}
     if (G.revived || !window.MX_QUIZ) return finish(t, why);
     G.over = true; G.revived = true; G.vy = -.25; G.deadT = t;
     G.boom.push({ x: G.x, y: G.y - 24 * CS, t, c: "#ff9a5c" });
-    MUSIC(false); if (why === "muro") SFX("sbagliato");   // silenzio mentre si risponde; il muro suona come una risposta sbagliata
+    MUSIC(false); SFX("sbagliato");   // silenzio mentre si risponde; ogni urto di Mimì (barriera, alieno, terra) fa lo stesso colpo
     setTimeout(() => {
       if (!G || !G.over) return;
       const host = document.createElement("div"); over.replaceChildren(host);
@@ -370,10 +370,10 @@ html.mxflappy .gamebtn{display:none!important}
   }
   function finish(t, why, again) {
     G.over = true; G.vy = -.25; G.deadT = t;
-    if (!again) G.boom.push({ x: G.x, y: G.y - 24 * CS, t, c: "#ff9a5c" });
+    if (!again) { G.boom.push({ x: G.x, y: G.y - 24 * CS, t, c: "#ff9a5c" }); SFX("sbagliato"); }   // l'urto, poi il suono della fine
     const best = rec(), isRec = G.score > best;
     if (isRec) { try { localStorage.setItem("milkex.flappy", G.score); } catch { } }
-    hud(); MUSIC(false); SFX("mimi-fine"); if (isRec) setTimeout(() => SFX("record"), 700);   // a ogni sconfitta il suono della fine, e col record anche la fanfara
+    hud(); MUSIC(false); setTimeout(() => SFX("mimi-fine"), again ? 0 : 450); if (isRec) setTimeout(() => SFX("record"), again ? 700 : 1150);   // a ogni sconfitta il suono della fine, e col record anche la fanfara
     const msg = { muro: "Mimì ha urtato una barriera di potenziale.", alieno: "Un concetto che fa paura ha catturato Mimì.", terra: "La funzione d'onda di Mimì è collassata." }[why];
     setTimeout(() => {
       if (!G || !G.over) return;

@@ -28,6 +28,8 @@ function h(tag, attrs = {}, ...kids) {
 }
 const icon = n => { const t = document.createElement("span"); t.innerHTML = ic(n); return t.firstChild; };
 const backIcon = () => { const s = icon("right"); s.style.transform = "rotate(180deg)"; return s; };
+// MILKeX Games sta sullo stesso sito di MILKeX Mobile: l'accesso ai giochi ha chiavi sue, così uno non scollega l'altro
+const TK = window.MX_GAMES ? "gtoken" : "token", MEK = window.MX_GAMES ? "gme" : "me";
 const store = {
   get(k, d = null) { try { const v = localStorage.getItem("mx." + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
   set(k, v) { try { v == null ? localStorage.removeItem("mx." + k) : localStorage.setItem("mx." + k, JSON.stringify(v)); } catch { } },
@@ -61,14 +63,14 @@ function logo(cls = "") {
 }
 
 // ---------------------------------------------------------------- GitHub
-const token = () => store.get("token");
+const token = () => store.get(TK);
 async function gh(path, opt = {}) {
   const r = await fetch(path.startsWith("http") ? path : GH + path, {
     method: opt.method || "GET", cache: "no-store",
     headers: { Authorization: "Bearer " + token(), Accept: opt.accept || "application/vnd.github+json", ...(opt.body ? { "Content-Type": "application/json" } : {}) },
     body: opt.body ? JSON.stringify(opt.body) : undefined,
   });
-  if (r.status === 401) { store.set("token", null); throw Object.assign(new Error("L'accesso a GitHub è scaduto: ricollega il telefono dal computer."), { auth: true }); }
+  if (r.status === 401) { store.set(TK, null); throw Object.assign(new Error("L'accesso a GitHub è scaduto: ricollega il telefono dal computer."), { auth: true }); }
   if (opt.raw) return r;
   if (r.status === 204) return null;
   const j = await r.json().catch(() => ({}));
@@ -81,8 +83,8 @@ async function loadMe() {
   const me = await gh("/user");
   // come sul computer: MILKeX è solo per gli account invitati al repository delle versioni
   try { await gh("/repos/GabryTucci/MILKeX-app"); }
-  catch (e) { if (e.status === 404 || e.status === 403) { store.set("token", null); throw Object.assign(new Error(`L'account GitHub ${me.login} non è invitato a MILKeX: chiedi al proprietario di aggiungerti.`), { auth: true }); } }
-  store.set("me", { login: me.login, name: me.name || me.login, avatar: me.avatar_url });
+  catch (e) { if (e.status === 404 || e.status === 403) { store.set(TK, null); throw Object.assign(new Error(`L'account GitHub ${me.login} non è invitato a MILKeX: chiedi al proprietario di aggiungerti.`), { auth: true }); } }
+  store.set(MEK, { login: me.login, name: me.name || me.login, avatar: me.avatar_url });
   return me;
 }
 // PDF appena compilati da qui: GitHub può restituire per un po' le informazioni vecchie, quindi si ricordano
@@ -103,7 +105,7 @@ async function listProjects() {
     repos = repos.concat(page); if (page.length < 100) break;
   }
   repos = repos.filter(r => !/^milkex(-[a-z]+)?$/i.test(r.name) || r.name.toLowerCase() === HUB_NAME);
-  const me = store.get("me") || {};
+  const me = store.get(MEK) || {};
   const hubs = repos.filter(r => r.name.toLowerCase() === HUB_NAME && r.owner.login === me.login);
   repos = repos.filter(r => !hubs.includes(r));
   // un progetto ha il PDF se esiste il ramo milkex-pdf: lo leggiamo (piccolo milkex.json)
@@ -223,8 +225,8 @@ function welcomeScreen(err) {
   const msg = h("div", { class: "err" }, err || "");
   const btn = h("button", { class: "cta", onclick: async () => {
     if (!tok.value.trim()) return;
-    btn.disabled = true; const v = tok.value.trim(), mm = v.match(/[#&?]t=([^&\s]+)/); store.set("token", mm ? decodeURIComponent(mm[1]) : v);
-    try { await loadMe(); start(); } catch (e) { store.set("token", null); msg.textContent = e.message; btn.disabled = false; }
+    btn.disabled = true; const v = tok.value.trim(), mm = v.match(/[#&?]t=([^&\s]+)/); store.set(TK, mm ? decodeURIComponent(mm[1]) : v);
+    try { await loadMe(); start(); } catch (e) { store.set(TK, null); msg.textContent = e.message; btn.disabled = false; }
   } }, "Collega");
   // accesso diretto con GitHub (pagina «Authorize» di GitHub, tramite l'intermediario MILKeX su Cloudflare)
   const ghLogin = AUTH_URL ? h("div", { class: "ghlogin" },
@@ -279,7 +281,7 @@ function mascot() {
 }
 // ---------- elenco progetti
 function homeScreen() {
-  const me = store.get("me") || {};
+  const me = store.get(MEK) || {};
   const list = h("div", {}), q = h("input", { type: "search", placeholder: "Cerca un progetto", oninput: () => draw() });
   const refreshBtn = h("button", { class: "round", "aria-label": "Aggiorna", onclick: () => load(true) }, icon("sync"));
   let projects = (store.get("projects") || []).map(withFresh), offline = false, invites = [];
@@ -368,11 +370,11 @@ function fxControl() {
     sl, h("div", { class: "fxends" }, h("span", {}, "Prestazioni"), h("span", {}, "Qualità")), list);
 }
 async function accountSheet() {
-  const me = store.get("me") || {};
+  const me = store.get(MEK) || {};
   const v = await sheet(me.name || "Account", h("div", {}, h("p", {}, `Collegato a GitHub come @${me.login}. Puoi scollegare questo dispositivo: i PDF salvati vengono cancellati.`), fxControl(),
     h("button", { class: "cta ghost fbb", onclick: () => { document.querySelector(".sheet-back")?.click(); setTimeout(feedbackSheet, 320); } }, "Invia un feedback su MILKeX")),
     [{ label: "Scollega", value: "out" }, { label: "Chiudi", ghost: true }]);
-  if (v === "out") { store.set("token", null); store.set("projects", null); try { await caches.delete("milkex-pdf"); } catch { } start(); }
+  if (v === "out") { store.set(TK, null); store.set("projects", null); try { await caches.delete("milkex-pdf"); } catch { } start(); }
 }
 
 // ---------------------------------------------------------------- feedback e messaggi
@@ -406,7 +408,7 @@ async function feedbackSheet() {
     } catch (e) { toast("Feedback non inviato: " + e.message, 4500); }
     return;
   }
-  const me = store.get("me") || {}, label = { bug: "🐞 Problema", idea: "💡 Idea", altro: "💬 Commento" }[kind];
+  const me = store.get(MEK) || {}, label = { bug: "🐞 Problema", idea: "💡 Idea", altro: "💬 Commento" }[kind];
   const body = `${text}\n\n---\n**Da:** @${me.login}  \n**Versione:** MILKeX Mobile  \n**Sistema:** ${navigator.userAgent}  \n**Inviato:** ${new Date().toLocaleString("it-IT")}`;
   try { await gh(`/repos/${APP_REPO}/issues`, { method: "POST", body: { title: `[Feedback] ${label}: ` + text.replace(/\s+/g, " ").slice(0, 70) + (text.length > 70 ? "…" : ""), body, labels: ["feedback", kind] } }); toast("Feedback inviato, grazie", 3500); }
   catch (e) { toast("Feedback non inviato: " + e.message, 4500); }
@@ -414,7 +416,7 @@ async function feedbackSheet() {
 
 // messaggi letti: uguali su computer e telefono (chat_letti.json nel repository unico dell'utente, unito prendendo il massimo)
 const chatSeen = () => store.get("chatSeen") || {};
-const LETTI = () => `/repos/${(store.get("me") || {}).login}/${HUB_NAME}/contents/chat_letti.json`;
+const LETTI = () => `/repos/${(store.get(MEK) || {}).login}/${HUB_NAME}/contents/chat_letti.json`;
 let lettiCache = null;
 async function chatRemote(force) {
   if (lettiCache && !force && Date.now() - lettiCache.t < 60000) return lettiCache;
@@ -453,7 +455,7 @@ async function chatUnread(it, seen, me) {
   return c.who.slice(start).filter(w => w !== me.toLowerCase()).length;
 }
 async function chatConvs() {
-  const me = (store.get("me") || {}).login || "", seen = await chatSeenAll();
+  const me = (store.get(MEK) || {}).login || "", seen = await chatSeenAll();
   const issues = await gh(`/repos/${APP_REPO}/issues?labels=chat&state=open&per_page=100&sort=updated`);
   const out = await Promise.all(issues.map(async it => {
     const m = CHAT_MARK.exec(it.body || ""); if (!m) return null;
@@ -502,7 +504,7 @@ function chatScreen() {
 }
 
 async function newConv() {
-  const me = (store.get("me") || {}).login || "";
+  const me = (store.get(MEK) || {}).login || "";
   const picked = new Set();
   const users = h("div", { class: "upick" }, h("div", { class: "skel" }));
   const all = h("label", { class: "uall" }, h("input", { type: "checkbox" }), " Tutti gli utenti di MILKeX");
@@ -541,7 +543,7 @@ function convScreen(c) {
       [h("div", { class: "empty" }, "Nessun messaggio. Scrivi tu il primo")]));
     const sc = box.closest(".scroll"); if (sc) requestAnimationFrame(() => sc.scrollTop = sc.scrollHeight);
   };
-  const me = () => ((store.get("me") || {}).login || "").toLowerCase();
+  const me = () => ((store.get(MEK) || {}).login || "").toLowerCase();
   const load = async () => {
     try { const r = await gh(`/repos/${APP_REPO}/issues/${c.number}/comments?per_page=100`);
       draw(r.map(x => ({ id: x.id, login: x.user.login, avatar: x.user.avatar_url, text: x.body || "", time: x.created_at, mine: x.user.login.toLowerCase() === me() }))); }
@@ -595,7 +597,7 @@ function viewerScreen(p) {
   // PDF dei riepiloghi (fatti con l'AI sul computer): un tocco e si ripassa
   const riep = !sum && p.info?.summaries ? h("button", { class: "round hot", "aria-label": "Riepiloghi", title: "Riepiloghi",
     onclick: () => go(() => viewerScreen({ ...p, isSum: true, full: p.full, info: { ...p.info, pdf: p.info.summaries } })) }, icon("book")) : null;
-  const mine = p.owner?.toLowerCase() === ((store.get("me") || {}).login || "").toLowerCase();
+  const mine = p.owner?.toLowerCase() === ((store.get(MEK) || {}).login || "").toLowerCase();
   const shareBtn = !sum && mine ? h("button", { class: "round", "aria-label": "Condividi", title: "Condividi", onclick: () => shareSheet(p) }, icon("users")) : null;
   // ricerca nel PDF: i risultati sono rettangoli in proporzione alla pagina, così restano giusti a ogni zoom
   let hits = [], hi = -1, fq = "", ftexts = null;
@@ -918,7 +920,7 @@ let compiling = false;
 // ruoli decisi dal proprietario in MILKeX (.milkex/roles.json nel progetto): i visualizzatori leggono soltanto
 const _viewerCache = {};
 async function isViewer(p) {
-  const me = (store.get("me") || {}).login || "";
+  const me = (store.get(MEK) || {}).login || "";
   if (!me || p.full.split("/")[0].toLowerCase() === me.toLowerCase()) return false;
   const k = p.full + "@" + p.branch;
   if (!(k in _viewerCache)) {
@@ -935,7 +937,7 @@ async function isViewer(p) {
 }
 // ---------- condividi: invita un collega (GitHub) e scegli se può modificare o solo leggere
 async function shareSheet(p) {
-  const me = (store.get("me") || {}).login || "";
+  const me = (store.get(MEK) || {}).login || "";
   if (p.hub) return sheet("Condividi", "Questo progetto sta nel repository unico dei tuoi progetti. La prima volta va condiviso da MILKeX sul computer, che gli crea un repository suo; dopo puoi gestire i collaboratori anche da qui.", [{ label: "Ho capito" }]);
   const path = `/repos/${p.full}/contents/.milkex/roles.json`;
   let viewers = [], sha = null;
@@ -1008,7 +1010,7 @@ async function compile(p, scr) {
     const added = await ensureWorkflow(p);
     if (added === null) { scr.querySelector(".status")?.remove(); return; }
     const main = await findMain(p);
-    const me = store.get("me") || {};
+    const me = store.get(MEK) || {};
     const t0 = Date.now();
     for (let i = 0; ; i++) {   // un file appena aggiunto può impiegare qualche secondo a essere visto da GitHub
       try {
@@ -1122,7 +1124,7 @@ function editScreen(p, path) {
   async function doSave() {
     save.disabled = true;
     try {
-      const me = store.get("me") || {};
+      const me = store.get(MEK) || {};
       const r = await gh(`/repos/${p.full}/contents/${enc(path)}`, { method: "PUT",
         body: { message: `MILKeX Mobile: modifiche di ${me.name || me.login}`, content: b64utf8(ta.value), sha, branch: p.branch } });
       sha = r.content.sha; orig = ta.value;
@@ -1150,7 +1152,7 @@ function editScreen(p, path) {
 // domande in quiz/domande.json del progetto; i risultati di questo telefono in quiz/risultati/<utente>-telefono.json
 // (il computer scrive in <utente>-computer.json: file diversi, così non ci sono conflitti alla sincronizzazione)
 function quizScreen(p) {
-  const me = ((store.get("me") || {}).login || "utente").toLowerCase().replace(/[^a-z0-9._-]+/g, "-");
+  const me = ((store.get(MEK) || {}).login || "utente").toLowerCase().replace(/[^a-z0-9._-]+/g, "-");
   const path = `quiz/risultati/${me}-telefono.json`, ref = encodeURIComponent(p.branch);
   const pendKey = "quizpend:" + p.full + "#" + p.branch;
   const raw = async f => { const r = await gh(`/repos/${p.full}/contents/${enc(f)}?ref=${ref}`, { accept: "application/vnd.github.raw", raw: true }); if (r.status === 404) return null; if (!r.ok) throw new Error("GitHub ha risposto " + r.status); return r.json(); };
@@ -1210,11 +1212,23 @@ function quizScreen(p) {
 async function start() {
   stack.length = 0; $("#app").replaceChildren(); current = null;
   // MILKeX Games: solo i giochi, aperti a tutti (niente GitHub, niente progetti)
-  if (window.MX_GAMES) { stack.push(gamesScreen); show(gamesScreen()); history.replaceState({ d: 1 }, ""); return; }
+  if (window.MX_GAMES) {
+    // chi ha accesso a MILKeX può entrare con GitHub per ritrovare i progressi; gli altri giocano come sempre
+    const t = location.hash.match(/[#&]t=([^&]+)/), le = location.hash.match(/[#&]loginerr=([^&]+)/);
+    if (t || le) history.replaceState(null, "", location.pathname);
+    stack.push(gamesScreen); show(gamesScreen()); history.replaceState({ d: 1 }, "");
+    if (le) toast(decodeURIComponent(le[1]), 3600);
+    if (t) {
+      store.set(TK, decodeURIComponent(t[1]));
+      try { const me = await loadMe(); toast(`Collegato come @${me.login}: i progressi dei giochi sono gli stessi di MILKeX`, 4200); window.MX_SYNC && window.MX_SYNC(); }
+      catch (e) { store.set(TK, null); store.set(MEK, null); toast(e.message || "Accesso non riuscito", 5000); }
+    }
+    return;
+  }
   // collegamento dal codice QR del computer: il token arriva nel frammento (#t=…), che non lascia il dispositivo
   const m = location.hash.match(/[#&]t=([^&]+)/);
   const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
-  if (m) store.set("token", decodeURIComponent(m[1]));
+  if (m) store.set(TK, decodeURIComponent(m[1]));
   // accesso con GitHub annullato o non riuscito: lo si dice nella schermata di benvenuto
   const le = location.hash.match(/[#&]loginerr=([^&]+)/);
   if (le) { history.replaceState(null, "", location.pathname); if (!token()) { stack.push(() => welcomeScreen()); return show(welcomeScreen(decodeURIComponent(le[1]))); } }
@@ -1222,7 +1236,7 @@ async function start() {
   if (standalone) { if (m) history.replaceState(null, "", location.pathname); }
   else if (token() && !m) history.replaceState(null, "", location.pathname + "#t=" + encodeURIComponent(token()));
   if (!token()) { stack.push(() => welcomeScreen()); return show(welcomeScreen()); }
-  if (!store.get("me") || m) { try { await loadMe(); } catch (e) { if (e.auth || !store.get("me")) { store.set("token", null); return show(welcomeScreen(e.message)); } } }
+  if (!store.get(MEK) || m) { try { await loadMe(); } catch (e) { if (e.auth || !store.get(MEK)) { store.set(TK, null); return show(welcomeScreen(e.message)); } } }
   stack.push(homeScreen); show(homeScreen()); history.replaceState({ d: 1 }, "");
 }
 (function boot() {
@@ -1383,8 +1397,16 @@ function leaderboardSheet(game = "nightmare") {
 async function gamesSettings() {
   let cur = ""; try { cur = localStorage.getItem("milkex.games.name") || ""; } catch { }
   const inp = h("input", { class: "field", maxlength: "18", placeholder: "Il tuo nome per la classifica", value: cur, autocomplete: "nickname" });
+  // account di MILKeX: facoltativo, serve solo a ritrovare gli stessi progressi del computer e del telefono
+  const me = token() && store.get(MEK);
+  const acct = h("div", { class: "gacct" },
+    h("b", {}, "Utente di MILKeX?"),
+    me ? h("p", {}, `Sei collegato come @${me.login}: Sidereus, Quantum Mimì e Nightmare hanno gli stessi progressi di MILKeX sul computer e sul telefono, e in classifica compari col tuo account.`)
+       : h("p", {}, "Se hai accesso a MILKeX, entra con GitHub per ritrovare qui gli stessi progressi del computer e del telefono. Per giocare non serve."),
+    me ? h("button", { class: "cta ghost", type: "button", onclick: () => { store.set(TK, null); store.set(MEK, null); toast("Account scollegato: i progressi restano su questo dispositivo"); document.querySelector(".sheet-back")?.click(); } }, "Scollega l'account")
+       : h("button", { class: "cta ghbtn", type: "button", onclick: () => { location.href = AUTH_URL + "/login?r=" + encodeURIComponent(location.origin + location.pathname); } }, "Accedi con GitHub"));
   const v = await sheet("Impostazioni", h("div", {},
-    h("p", {}, "Il nome con cui compari nella classifica di Nightmare, Quantum Mimì e Sidereus, insieme agli utenti di MILKeX (quelli con la μ)."), inp, fxControl()),
+    h("p", {}, "Il nome con cui compari nella classifica di Nightmare, Quantum Mimì e Sidereus, insieme agli utenti di MILKeX (quelli con la μ)."), inp, fxControl(), acct),
     [{ label: "Salva", value: "ok" }, { label: "Chiudi", ghost: true }]);
   if (v !== "ok") return;
   const n = inp.value.trim();
