@@ -631,7 +631,8 @@ function viewerScreen(p) {
       ftexts = [];
       for (let i = 1; i <= doc.numPages; i++) {
         const pg = await doc.getPage(i), vp = pg.getViewport({ scale: 1 });
-        ftexts.push({ vp, items: (await pg.getTextContent()).items.filter(it => it.str) });
+        ftexts.push({ vp, items: (await pg.getTextContent()).items.filter(it => it.str).map(it => ({ str: it.str, transform: it.transform, width: it.width, height: it.height })) });
+        pg.cleanup();
       }
     }
     if (q.toLocaleLowerCase() !== fq) return;   // nel frattempo l'utente ha scritto altro
@@ -670,7 +671,9 @@ function viewerScreen(p) {
       const r = await getPdf(p, fresh);
       if (r.offline) toast("Senza rete: questo è il PDF salvato sul dispositivo");
       scr.data = r.data;
-      doc = await pdfjsLib.getDocument({ data: new Uint8Array(r.data.slice(0)), isEvalSupported: false }).promise;
+      const nd = await pdfjsLib.getDocument({ data: new Uint8Array(r.data.slice(0)), isEvalSupported: false }).promise;
+      // un solo PDF aperto alla volta: quello della schermata precedente si chiude (le schermate si ricreano sempre)
+      if (window.MX_PDF && window.MX_PDF !== nd) window.MX_PDF.destroy(); window.MX_PDF = doc = nd;
       ftexts = null;
       await layout();
       if (p.jumpTo) { const j = p.jumpTo; p.jumpTo = null; scr.jumpTo = j; jumpToSection(j); }
@@ -684,6 +687,7 @@ function viewerScreen(p) {
     if (!doc) return;
     baseW = Math.min(view.clientWidth - 20, 1000);
     io?.disconnect();
+    [...live].forEach(freeCanvas);
     io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) draw(e.target); }), { root: view, rootMargin: "600px 0px" });
     const first = await doc.getPage(1), vp = first.getViewport({ scale: 1 }), ratio = vp.height / vp.width;
     const kids = [];
@@ -693,15 +697,36 @@ function viewerScreen(p) {
     }
     pages.replaceChildren(...kids);
   }
-  async function draw(d) {
-    const w = baseW * zoom, dpr = Math.min(devicePixelRatio || 1, 3);
+  // Memoria: Safari su iPhone ha un tetto basso per i canvas e chiude la pagina se lo si supera.
+  // Quindi: pagine disegnate una alla volta, al massimo MAXP canvas vivi (si liberano i più lontani),
+  // e ogni canvas ha un numero di pixel limitato.
+  const MAXP = 8, MAXPX = 4.2e6;
+  const live = new Set();
+  let queue = Promise.resolve();
+  const freeCanvas = d => { const c = d.querySelector("canvas"); if (c) { c.width = c.height = 0; c.remove(); } d.replaceChildren(); delete d.dataset.w; live.delete(d); };
+  const near = d => { const r = d.getBoundingClientRect(), v = view.getBoundingClientRect(); return r.bottom > v.top - 900 && r.top < v.bottom + 900; };
+  function trim() {
+    if (live.size <= MAXP) return;
+    const mid = view.scrollTop + view.clientHeight / 2;
+    [...live].sort((a, b) => Math.abs(b.offsetTop - mid) - Math.abs(a.offsetTop - mid))
+      .slice(0, live.size - MAXP).forEach(freeCanvas);
+  }
+  function draw(d) { queue = queue.then(() => near(d) ? drawNow(d) : null).catch(() => { }); return queue; }
+  async function drawNow(d) {
+    const w = baseW * zoom;
     if (+d.dataset.w === w) return; d.dataset.w = w;
     const page = await doc.getPage(+d.dataset.n), v1 = page.getViewport({ scale: 1 });
-    const vp = page.getViewport({ scale: (w / v1.width) * dpr });
+    const css = w / v1.width, area = v1.width * v1.height * css * css;
+    const dpr = Math.min(devicePixelRatio || 1, 2, Math.sqrt(MAXPX / area));
+    const vp = page.getViewport({ scale: css * dpr });
     d.style.height = (w * v1.height / v1.width) + "px";
     const c = h("canvas", { width: Math.floor(vp.width), height: Math.floor(vp.height) });
     await page.render({ canvasContext: c.getContext("2d"), viewport: vp }).promise;
+    if (+d.dataset.w !== w || !d.isConnected) { c.width = c.height = 0; return; }
+    const old = d.querySelector("canvas"); if (old) old.width = old.height = 0;
     d.replaceChildren(c);
+    live.add(d); trim();
+    page.cleanup();
     paintHits(d);
     try {
       const vl = page.getViewport({ scale: w / v1.width });
@@ -1196,7 +1221,7 @@ function quizScreen(p) {
   }
   const body = h("div", { class: "scroll" });
   const scr = h("div", { class: "screen" },
-    h("div", { class: "bar" }, h("button", { class: "round", "aria-label": "Indietro", onclick: () => history.back() }, backIcon()),
+    h("div", { class: "bar" }, h("button", { class: "round", "aria-label": "Indietro", onclick: () => { if (!chi?.back?.()) history.back(); } }, backIcon()),
       h("h1", {}, "Test del χ²", h("small", {}, p.info?.name || p.name))), body);
   // sezione Domande: riscrive quiz/domande.json su GitHub (con lo sha del momento, riprovando se nel frattempo è cambiato)
   async function saveQuestions(list) {
@@ -1212,7 +1237,8 @@ function quizScreen(p) {
     throw new Error("salvataggio non riuscito");
   }
   const openSection = x => go(() => viewerScreen({ ...p, jumpTo: x }));
-  const run = () => window.MX_CHI ? MX_CHI(body, { load, saveResult, saveQuestions, key: p.full + "#" + p.branch, openSection }) : body.replaceChildren(h("div", { class: "empty" }, "Aggiorna MILKeX Mobile per usare il Test."));
+  let chi = null;
+  const run = () => window.MX_CHI ? chi = MX_CHI(body, { load, saveResult, saveQuestions, key: p.full + "#" + p.branch, openSection }) : body.replaceChildren(h("div", { class: "empty" }, "Aggiorna MILKeX Mobile per usare il Test."));
   setTimeout(run, 0);
   return scr;
 }
