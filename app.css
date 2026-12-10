@@ -567,3 +567,6 @@ body:has(.s-conv) #mxhelp{display:none!important}
 /* MILKeX Games: accesso facoltativo degli utenti di MILKeX */
 .gacct{margin-top:1.1rem;padding:.9rem 1rem;border:1px solid var(--line);border-radius:1rem;background:var(--glass)}
 .gacct b{font-weight:500}.gacct p{margin:.35rem 0 .8rem;font-size:.9rem;color:var(--ink-2,inherit);opacity:.85}
+
+/* evidenziatore attivo */
+.round.on{background:rgba(255,225,77,.22);border-color:#ffe14d;color:#ffe14d}

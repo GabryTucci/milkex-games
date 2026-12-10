@@ -650,9 +650,22 @@ function viewerScreen(p) {
     fGo();
   };
   const fb = findBar("Cerca nel PDF", fRun, d => { if (!hits.length) return; hi = (hi + d + hits.length) % hits.length; fGo(); }, () => { hits = []; hi = -1; paintAll(); });
+  // evidenziatore: evidenziazioni personali legate al testo, sincronizzate con l'account (milk-hl.js)
+  const hl = window.MX_HL && p.info ? MX_HL.attach({
+    key: String(p.full || p.name).toLowerCase() + "#" + (p.branch || "main") + (sum ? ":riepiloghi" : ""),
+    getDoc: () => doc,
+    pageDiv: n => pages.querySelector(`.pg[data-n="${n}"]`),
+    pageNum: d => +d.dataset.n,
+    getBytes: async () => { if (!scr.data) throw new Error("il PDF non è ancora aperto"); return scr.data.slice(0); },
+    fileName: (sum ? "Riepiloghi " : "") + (p.info?.name || p.name) + ".pdf",
+    onMode: on => hlBtn?.classList.toggle("on", on),
+    barTop: () => (scr.querySelector(".bar").getBoundingClientRect().bottom + 6) + "px",
+  }) : null;
+  const hlBtn = hl ? h("button", { class: "round", "aria-label": "Strumenti", title: "Strumenti: evidenziatore, penna a scomparsa, gomma", onclick: () => { if (!doc) return toast("Il PDF non è ancora aperto"); hl.toggle(); } }, icon("markup")) : null;
+  if (hl) addEventListener("popstate", () => hl.off());
   const findBtn = h("button", { class: "round", "aria-label": "Cerca nel PDF", title: "Cerca nel PDF", onclick: () => { if (!doc) return toast("Il PDF non è ancora aperto"); fb.toggle(); } }, icon("search"));
   const scr = h("div", { class: "screen s-view" },
-    h("div", { class: "bar" }, h("button", { class: "round", "aria-label": "Indietro", onclick: () => history.back() }, sum || p.jumpTo ? backIcon() : icon("home")), title, findBtn, shareBtn, riep, dl),
+    h("div", { class: "bar" }, h("button", { class: "round", "aria-label": "Indietro", onclick: () => history.back() }, sum || p.jumpTo ? backIcon() : icon("home")), title, findBtn, hlBtn, shareBtn, riep, dl),
     fb.el, view, num,
     h("div", { class: "dock" },
       h("button", { class: sum ? "main" : "", onclick: () => scr.toc() }, icon("list"), "Indice"),
@@ -676,6 +689,7 @@ function viewerScreen(p) {
       if (window.MX_PDF && window.MX_PDF !== nd) window.MX_PDF.destroy(); window.MX_PDF = doc = nd;
       ftexts = null;
       await layout();
+      hl?.docChanged();
       if (p.jumpTo) { const j = p.jumpTo; p.jumpTo = null; scr.jumpTo = j; jumpToSection(j); }
     } catch (e) {
       pages.replaceChildren(h("div", { class: "empty" }, icon("close"), h("div", {}, "Non riesco ad aprire il PDF: " + e.message)));
@@ -728,6 +742,7 @@ function viewerScreen(p) {
     live.add(d); trim();
     page.cleanup();
     paintHits(d);
+    hl?.paint(d, +d.dataset.n);
     try {
       const vl = page.getViewport({ scale: w / v1.width });
       for (const a of await page.getAnnotations({ intent: "display" })) {
@@ -1389,7 +1404,7 @@ function podium(ol, game) {
     const [z, sym, nm, A] = E[i];
     const el = h("div", { class: "pstep p" + (i + 1) + (r.me ? " me" : "") },
       who(r),
-      h("div", { class: "pscore" }, r.score.toLocaleString("it-IT"), h("small", {}, " pt")),
+      h("div", { class: "pscore" }, window.MX_FMT_SCORE ? window.MX_FMT_SCORE(r.score) : r.score.toLocaleString("it-IT"), h("small", {}, " pt")),
       h("div", { class: "ptile" },
         h("span", { class: "pz" }, z), h("span", { class: "pA" }, A),
         h("span", { class: "psym" }, sym), h("span", { class: "pnm" }, nm)));
