@@ -901,8 +901,9 @@ function viewerScreen(p) {
   addEventListener("resize", () => { if (scr.isConnected && doc) { zoom = 1; layout(); } });
   async function download() {
     if (!scr.data) return toast("Nessun PDF da scaricare");
-    const file = new File([scr.data], p.info.pdf.endsWith(".pdf") ? p.info.pdf : p.info.pdf + ".pdf", { type: "application/pdf" });
-    if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file], title: file.name }); return; } catch (e) { if (e.name === "AbortError") return; } }
+    if (hl && hl.count) return hl.download();   // con le evidenziazioni
+    const file = new File([scr.data], ((sum ? "Riepiloghi " : "") + (p.info?.name || p.name)).replace(/[\\/:*?"<>|]/g, "-") + ".pdf", { type: "application/pdf" });
+    if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === "AbortError") return; } }
     const a = h("a", { href: URL.createObjectURL(file), download: file.name }); document.body.append(a); a.click(); a.remove();
   }
   // barra per scorrere veloce, con il numero di pagina (milk-scrub.js)
