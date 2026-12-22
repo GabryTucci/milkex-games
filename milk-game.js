@@ -11,31 +11,31 @@
   const dark = () => document.documentElement.dataset.theme === "dark";
   const css = document.createElement("style");
   css.textContent = `
-.gamebtn{position:fixed;right:22px;bottom:calc(22px + env(safe-area-inset-bottom,0px));z-index:3500;width:64px;height:58px;box-sizing:border-box;border-radius:18px;display:grid;place-items:center;cursor:pointer;
-  background:#1a1529;border:1px solid rgba(239,234,248,.12);box-shadow:0 6px 18px rgba(0,0,0,.4);transition:transform .15s}
-.gamebtn:hover{transform:translateY(-2px)}.gamebtn svg{width:42px;height:36px;display:block}
+.gamebtn{position:fixed;right:22px;bottom:calc(22px + env(safe-area-inset-bottom,0px));z-index:3500;width:64px;height:58px;box-sizing:border-box;border-radius:12px;display:grid;place-items:center;cursor:pointer;
+  background:#1a1529;border:1px solid rgba(239,234,248,.12);transition:background-color .14s}
+.gamebtn svg{width:42px;height:36px;display:block}
 .gamebtn.on{background:#f2914f}
 :root:not([data-theme="dark"]) .gamebtn,html.noanim .gamebtn{display:none}
 /* Quantum Mimì: nella stessa fila, con tutti e due i temi (scuro: accanto a Nightmare; chiaro: accanto agli strumenti della mucca) */
 :root .gamebtn.qm{display:grid;right:96px}   /* a sinistra della guida (?) che sta nell'angolo */
 html:not(.mxpg) .gamebtn:not(.qm){display:none!important}
-:root:not([data-theme="dark"]) .gamebtn.qm{right:var(--qmr,244px);background:#fffcf6;border-color:rgba(42,34,54,.14);box-shadow:0 6px 16px -8px rgba(42,34,54,.35)}
+:root:not([data-theme="dark"]) .gamebtn.qm{right:var(--qmr,244px);background:#fffcf6;border-color:rgba(42,34,54,.14)}
 html.mxwaitonly .gamebtn.qm{display:none!important}   /* con le animazioni ridotte il pulsante Giochi resta: è un comando, non un effetto */
 @media (max-width:699px){:root .gamebtn.qm{right:68px}}
 .mxwait{display:none;position:fixed;left:50%;top:var(--mxwt,64px);transform:translateX(-50%);z-index:8150;align-items:center;gap:8px;
-  padding:4px 6px 4px 10px;font-size:11px!important;opacity:.85;border-radius:999px;background:rgba(26,21,41,.92);border:1px solid rgba(196,168,255,.3);color:#efeaf8;font:500 13px system-ui,sans-serif;white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+  padding:4px 6px 4px 10px;font-size:11px!important;opacity:.9;border-radius:8px;background:rgba(26,21,41,.92);border:1px solid rgba(196,168,255,.3);color:#efeaf8;font:500 13px system-ui,sans-serif;white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.4)}
 html.mxplaying .mxwait{display:flex}
 .mxwait.done{opacity:1}.mxwait button{padding:3px 10px!important;font-size:11px}
 .mxwait i{width:9px;height:9px;border-radius:50%;border:2px solid #f2914f;border-top-color:transparent;animation:mxsp .8s linear infinite}
 @keyframes mxsp{to{transform:rotate(360deg)}}
 .mxwait.done{border-color:#7fe07a;animation:mxpop .4s ease}.mxwait.ko{border-color:#ff5a6e}
-.mxwait button{border:0;border-radius:999px;padding:5px 12px;background:#f2914f;color:#1d1222;font-weight:600;cursor:pointer}
+.mxwait button{border:0;border-radius:6px;padding:5px 12px;background:#f2914f;color:#1d1222;font-weight:600;cursor:pointer}
 @keyframes mxpop{50%{transform:translateX(-50%) scale(1.08)}}
 html.mxwaitonly .gamebtn{display:none}
 body:has(#splash:not(.out)) .gamebtn{display:none!important}   /* niente pulsante del gioco durante l'animazione di avvio */
 html.mxplaying .gamebtn{display:none!important}   /* durante il gioco si esce dal pulsante Home in alto a sinistra */
 /* barra in alto dei giochi: Home a sinistra, vite (e sotto i punti) al centro, record a destra */
-.mxhome{pointer-events:auto;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;cursor:pointer;padding:0;
+.mxhome{pointer-events:auto;width:42px;height:42px;border-radius:8px;display:grid;place-items:center;cursor:pointer;padding:0;
   background:rgba(26,21,41,.85);border:1px solid rgba(239,234,248,.16);color:#efeaf8;transition:transform .15s,border-color .15s}
 .mxhome svg{width:22px;height:22px}.mxhome:hover{border-color:#f2914f;color:#f2914f}.mxhome:active{transform:scale(.94)}
 .mxhome span{display:none}
@@ -102,7 +102,6 @@ html.mxplaying #offline{display:none!important}
 .mxgame.mini .mxover{overflow:auto;padding:12px 0}.mxgame.mini .mxover>div{max-width:calc(100% - 24px);padding:18px 20px}
 .mxgame.mini .mxhud{padding-top:12px!important}
 html.mxplaying.mxmini{overflow:auto!important}
-#navq.mxveil{z-index:8200}
 .mxcd{position:absolute;inset:0;display:grid;place-items:center;z-index:30;pointer-events:none}
 .mxcd b{font:400 min(34vw,190px)/1 'Latin Modern',Georgia,serif;color:#fff;text-shadow:0 0 30px rgba(177,140,255,.85),0 6px 30px rgba(0,0,0,.5);animation:mxcdk .95s ease-out both}
 .mxcd small{position:absolute;top:calc(50% + min(19vw,105px));left:0;right:0;text-align:center;font:500 12px 'Geist Mono',ui-monospace,monospace;letter-spacing:.16em;text-transform:uppercase;color:rgba(239,234,248,.8)}
@@ -118,7 +117,7 @@ html.mxplaying.mxmini{overflow:auto!important}
 .mxhud>span:first-child{justify-self:start}.mxhud>span:last-child{justify-self:end}   /* vite sempre al centro */
 .mxhud .hc{display:flex;flex-direction:column;align-items:center;gap:3px}
 .mxhud .hc .sc{font-size:15px;line-height:1}.mxhud .hc .sc b{font-size:19px}
-.mxhud .lives{display:flex;gap:6px;padding:6px 12px;border-radius:999px;background:rgba(26,21,41,.85);border:1px solid rgba(239,234,248,.14)}
+.mxhud .lives{display:flex;gap:6px;padding:6px 12px;border-radius:8px;background:rgba(26,21,41,.85);border:1px solid rgba(239,234,248,.14)}
 .mxhud .lives svg{width:30px;height:25px;transition:opacity .3s,filter .3s}
 .mxhud .lives svg.off{opacity:.22;filter:grayscale(1)}
 .mxhud{font-family:"MX Fraktur","Old English Text MT",serif!important;font-size:18px!important;color:#e9dcc0!important}
@@ -132,18 +131,18 @@ html.mxplaying.mxmini{overflow:auto!important}
 .mxintro .legend .li b{font-weight:400}.mxintro .legend .li span{grid-column:2;color:#b5aacb;font-style:italic;font-size:13px;line-height:1.2}
 .mxhud b{font-family:"Latin Modern",serif;font-weight:400;font-size:22px;color:#f2914f}
 .mxover{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
-.mxover>div{pointer-events:auto;background:rgba(26,21,41,.92);border:1px solid rgba(239,234,248,.12);border-radius:24px;padding:26px 30px;color:#efeaf8;
+.mxover>div{pointer-events:auto;background:rgba(26,21,41,.92);border:1px solid rgba(239,234,248,.12);border-radius:12px;padding:26px 30px;color:#efeaf8;
   text-align:center;min-width:280px;max-width:92vw;font-family:"Geist",system-ui,sans-serif;box-shadow:0 20px 50px rgba(0,0,0,.5)}
 .mxover h2{font-family:"Latin Modern",serif;font-weight:400;font-size:30px;margin:0 0 6px}
 .mxover p{color:#b5aacb;margin:6px 0 14px;line-height:1.45}
-.mxover button{background:#f2914f;color:#1d1222;border:0;border-radius:999px;padding:10px 22px;font:inherit;font-weight:600;cursor:pointer}
+.mxover button{background:#f2914f;color:#1d1222;border:0;box-shadow:inset 0 -3px 0 rgba(0,0,0,.28);border-radius:8px;padding:10px 22px;font:inherit;font-weight:600;cursor:pointer}
 .mxover ol{text-align:left;margin:10px auto 16px;padding-left:22px;font-family:"Geist Mono",monospace;font-size:13px;color:#d9ccff;max-width:260px}
 .mxover ol li.me{color:#f2914f}
 .mxover .mxu,.mxfl .mxu{font-style:italic;font-family:"Latin Modern",serif;color:#c4a8ff;font-size:.95em}
 .mxname{margin:10px auto 14px;max-width:300px;text-align:center}
 .mxname label{display:block;font-family:"Latin Modern",serif;font-style:italic;font-size:15px;opacity:.85;margin-bottom:6px}
 .mxname div{display:flex;gap:6px}
-.mxname input{flex:1;min-width:0;padding:9px 12px;border-radius:999px;border:1px solid rgba(196,168,255,.35);background:rgba(255,255,255,.06);color:inherit;font:15px "Geist",system-ui,sans-serif;outline:0}
+.mxname input{flex:1;min-width:0;padding:9px 12px;border-radius:8px;border:1px solid rgba(196,168,255,.35);background:rgba(255,255,255,.06);color:inherit;font:15px "Geist",system-ui,sans-serif;outline:0}
 .mxname input:focus{border-color:#f2914f}
 .mxname button{margin:0!important;padding:9px 16px!important;font-size:15px!important}
 .mxname small{display:block;margin-top:6px;opacity:.6;font-size:11.5px}
@@ -451,21 +450,21 @@ html.mxplaying.mxmini{overflow:auto!important}
     // decalcomania ħ sul fianco
     c.fillStyle = "rgba(196,168,255,.85)"; c.font = "italic 7px 'Latin Modern',serif"; c.textAlign = "center"; c.fillText("ħ", -21, 12.5);
     // la mucca: corpo latte a macchie, testa con il casco
-    c.fillStyle = "#fbf7ef"; c.beginPath(); c.ellipse(0, -2, 15, 9, 0, 0, 6.283); c.fill();
-    c.fillStyle = V ? V.a : "#7a4fd0"; c.beginPath(); c.ellipse(-5, -4, 5, 3.5, .3, 0, 6.283); c.fill();
-    c.fillStyle = V ? V.b : "#db6a2c"; c.beginPath(); c.ellipse(6, 0, 4, 3, -.3, 0, 6.283); c.fill();
+    const el = (f, x, y, rx, ry, r = 0) => { c.fillStyle = f; c.beginPath(); c.ellipse(x, y, rx, ry, r, 0, 6.283); c.fill(); }, K = "#261a3a";
+    el(K, 0, -2, 15.8, 9.8); el("#fbf7ef", 0, -2, 15, 9); el(V ? V.a : "#7a4fd0", -8, -3, 4.6, 4, .3); el(V ? V.b : "#db6a2c", 9, -1, 3.8, 3.4, -.3); el("rgba(74,48,120,.22)", 0, 4, 13, 3);
     // collare del casco: sul bordo inferiore della bolla, attorno al collo
-    c.fillStyle = "#cfd3e6"; c.strokeStyle = "#3a3346"; c.lineWidth = 1;
-    c.beginPath(); c.ellipse(0, -8, 7.4, 2.3, 0, 0, 6.283); c.fill(); c.stroke();
-    c.fillStyle = "#8f86a8"; for (const bx of [-4.5, 0, 4.5]) { c.beginPath(); c.arc(bx, -8, .7, 0, 6.283); c.fill(); }
-    c.fillStyle = "#fbf7ef"; c.beginPath(); c.arc(0, -15, 7, 0, 6.283); c.fill();
-    c.fillStyle = "#f0b3bd"; c.beginPath(); c.ellipse(0, -11, 4, 2.6, 0, 0, 6.283); c.fill();
-    c.fillStyle = "#1d1726"; c.beginPath(); c.arc(-2.6, -17, 1.2, 0, 6.283); c.arc(2.6, -17, 1.2, 0, 6.283); c.fill();
-    c.strokeStyle = "#e9dcc0"; c.lineWidth = 1.8; c.beginPath(); c.moveTo(-4.5, -20); c.lineTo(-6.6, -23.6); c.moveTo(4.5, -20); c.lineTo(6.6, -23.6); c.stroke();
+    el(K, 0, -7, 9, 3.2); el("#cfd5ec", 0, -7, 8.2, 2.5); for (const bx of [-5, 0, 5]) el("#ff9a4c", bx, -6.6, .9, .9);
+    // testa di fronte: orecchie, corna, macchia, ciuffo, muso e occhi grandi
+    for (const k of [-1, 1]) { c.fillStyle = "#f2e4bf"; c.strokeStyle = K; c.lineWidth = .8; c.beginPath(); c.moveTo(k * 2.2, -22.5); c.quadraticCurveTo(k * 5.4, -23.5, k * 5, -27.4); c.quadraticCurveTo(k * 7.4, -23.5, k * 5, -20.5); c.closePath(); c.fill(); c.stroke();
+      el(K, k * 7.6, -18.6, 3.7, 2.1, k * .35); el(k < 0 ? "#fbf7ef" : V ? V.a : "#7a4fd0", k * 7.6, -18.6, 3, 1.5, k * .35); el("#f0b3bd", k * 7.4, -18.5, 1.8, .8, k * .35); }
+    el(K, 0, -16.6, 7, 7.4); el("#fbf7ef", 0, -16.6, 6.3, 6.7);
+    c.save(); c.beginPath(); c.ellipse(0, -16.6, 6.3, 6.7, 0, 0, 6.283); c.clip(); el(V ? V.a : "#7a4fd0", 4.8, -19.5, 3.6, 4.6, .2); el(V ? V.b : "#db6a2c", -1, -23, 4.4, 2.6, -.15); c.restore();
+    el("#f0b3bd", 0, -12.6, 5, 3.2); el("rgba(255,255,255,.45)", 0, -14.4, 3, .8); el("#a8566a", -1.8, -12.8, .7, .95); el("#a8566a", 1.8, -12.8, .7, .95);
+    for (const k of [-1, 1]) { if (t % 4300 < 130) { c.fillStyle = K; c.fillRect(k * 2.9 - 1.3, -17.4, 2.6, .8); } else { el(K, k * 2.9, -17.4, 1.35, 1.8); el("#fff", k * 2.9 - .4, -18.1, .6, .6); } }
     // bolla del casco: poggia sul collare
     c.strokeStyle = "rgba(220,232,255,.85)"; c.fillStyle = "rgba(188,212,255,.16)"; c.lineWidth = 1.4;
-    c.beginPath(); c.arc(0, -16.5, 9.6, 0, 6.283); c.fill(); c.stroke();
-    c.strokeStyle = "rgba(255,255,255,.7)"; c.lineWidth = 1.2; c.beginPath(); c.arc(0, -16.5, 7.2, 3.6, 4.4); c.stroke();
+    c.beginPath(); c.arc(0, -17.5, 11.6, .55, 2.6, true); c.fill(); c.stroke();
+    c.strokeStyle = "rgba(255,255,255,.7)"; c.lineWidth = 1.2; c.beginPath(); c.arc(0, -17.5, 9.4, 3.6, 4.4); c.stroke();
     c.restore();
   }
   // la stessa navicella su un'altra tela (scheda di Nightmare in MILKeX Mobile)
@@ -863,21 +862,21 @@ html.mxplaying.mxmini{overflow:auto!important}
 .lbask{margin:0 0 10px!important}
 .lbg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .lbbox button{font:inherit;color:var(--ink);cursor:pointer;border:1px solid var(--line);background:var(--glass)}
-.lbc{display:flex;align-items:center;gap:10px;min-height:68px;padding:8px;border-radius:16px;text-align:left}
+.lbc{display:flex;align-items:center;gap:10px;min-height:68px;padding:8px;border-radius:8px;text-align:left}
 .lbc b{font-weight:500;font-size:14.5px;line-height:1.2;min-width:0;overflow-wrap:break-word}
-.lbbox .gpic{width:50px!important;height:50px!important;border-radius:12px!important;flex:none}.lbbox .gpic svg{border-radius:12px!important}.lbbox .gpic *{animation-play-state:paused!important}
+.lbbox .gpic{width:50px!important;height:50px!important;border-radius:6px!important;flex:none}.lbbox .gpic svg{border-radius:6px!important}.lbbox .gpic *{animation-play-state:paused!important}
 .lbc:hover,.lbk:hover,.lbr:hover{border-color:#db6a2c}.lbc:active{transform:scale(.98)}.lbbox button:focus-visible{outline:2px solid #db6a2c;outline-offset:2px}
 .lbh{display:flex;align-items:center;gap:10px;margin:0 0 12px}.lbh .gpic{width:36px!important;height:36px!important}.lbh>b{font-weight:500;font-size:16px;min-width:0}
-.lbk{display:flex;align-items:center;gap:4px;min-height:40px;padding:0 12px 0 8px;border-radius:12px;font-size:14px!important}
-.lbs{display:flex;gap:8px;margin:0 0 10px}.lbs button{flex:1;min-height:40px;border-radius:999px;font-size:14px}
+.lbk{display:flex;align-items:center;gap:4px;min-height:40px;padding:0 12px 0 8px;border-radius:8px;font-size:14px!important}
+.lbs{display:flex;gap:8px;margin:0 0 10px}.lbs button{flex:1;min-height:40px;border-radius:8px;font-size:14px}
 .lbs button.on{border-color:#db6a2c;color:var(--peach);font-weight:600}
-.lbpod{min-height:180px}.lbnone{padding:56px 12px 12px;text-align:center;color:var(--mut)}.lbr{display:block;margin:0 auto;min-height:40px;padding:0 16px;border-radius:12px}
+.lbpod{min-height:180px}.lbnone{padding:56px 12px 12px;text-align:center;color:var(--mut)}.lbr{display:block;margin:0 auto;min-height:40px;padding:0 16px;border-radius:8px}
 @media (min-width:600px){.lbg{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}}
 @media (max-width:359px){.lbc{gap:8px}.lbc b{font-size:13px}.lbc .gpic{width:38px!important;height:38px!important}}
 /* podio della classifica: caselle della tavola periodica Au/Ag/Cu su carta millimetrata, gli altri come livelli n=4…10 */
 .lbpod{margin:0 0 8px}
 .podium{position:relative;display:grid;grid-template-columns:1fr 1.12fr 1fr;align-items:end;gap:8px;padding:34px 8px 0;border-radius:14px;overflow:hidden;border:1px solid var(--line);
-  background:radial-gradient(120% 80% at 50% 100%,rgba(123,79,214,.16),transparent 70%),var(--glass)}
+  background:var(--glass)}
 .pgrid{position:absolute;inset:0;pointer-events:none;opacity:.55;
   background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:12px 12px;
   -webkit-mask-image:linear-gradient(transparent,#000 40%);mask-image:linear-gradient(transparent,#000 40%)}
@@ -1114,7 +1113,7 @@ html.mxplaying.mxmini{overflow:auto!important}
 .mxgm .bd{--ink:#1d1726;--mut:#756b84;--line:rgba(42,34,54,.12);--glass:rgba(255,255,255,.7);--peach:#b4501a;--grad:#db6a2c;max-width:760px;margin:0 auto}
 :root[data-theme="dark"] .mxgm .bd{--ink:#efeaf8;--mut:#9a90b2;--line:rgba(239,234,248,.1);--glass:rgba(255,255,255,.035);--peach:#f2914f}
 .mxgm [hidden]{display:none!important}
-.mxgm .tp{margin-left:auto;height:40px;padding:0 16px;border-radius:12px;border:1px solid rgba(42,34,54,.14);background:none;color:inherit;font:inherit;font-size:14px;cursor:pointer}.mxgm .tp:hover{border-color:#db6a2c}
+.mxgm .tp{margin-left:auto;height:40px;padding:0 16px;border-radius:8px;border:1px solid rgba(42,34,54,.14);background:none;color:inherit;font:inherit;font-size:14px;cursor:pointer}.mxgm .tp:hover{border-color:#db6a2c}
 :root[data-theme="dark"] .mxgm .tp{border-color:rgba(239,234,248,.14)}
 .mxgm .x{width:40px;height:40px;border-radius:12px;border:1px solid rgba(42,34,54,.14);background:none;color:inherit;font-size:20px;cursor:pointer;display:grid;place-items:center}
 :root[data-theme="dark"] .mxgm .x{border-color:rgba(239,234,248,.14)}
@@ -1195,16 +1194,9 @@ html.mxplaying.mxmini{overflow:auto!important}
       const me = pill; setTimeout(() => { if (pill === me && box.hidden) window.MX_WAIT_STATUS(null); }, 4000);
     }
   };
-  // apertura e chiusura con il velo dei cambi di schermata: atomo (tema chiaro) o pianeti attorno al sole (tema scuro)
+  // apertura e chiusura con lo stesso passaggio a pixel delle schermate (milk-veil.js)
   let busy = false;
-  const veil = swap => {
-    const v = document.createElement("div"); v.id = "navq"; v.className = "mxveil";
-    v.innerHTML = '<div class="nq"><div class="orb a"><span></span></div><div class="orb b"><span></span></div><b></b></div>' +
-      '<div class="ss"><div class="sun"></div><div class="o o1"><i></i></div><div class="o o2"><i></i></div><div class="o o3"><i></i></div></div>';
-    document.body.append(v); busy = true;
-    void v.offsetWidth; v.classList.add("on");
-    setTimeout(() => { swap(); setTimeout(() => { v.classList.add("out"); setTimeout(() => { v.remove(); busy = false; }, 260); }, 380); }, 160);
-  };
+  const veil = swap => { busy = true; if (!window.MX_PIX) { swap(); busy = false; return; } MX_PIX.swap(swap, "mxveil", () => { busy = false; }); };
   window.MX_VEIL = swap => veil(swap);
   btn.onclick = () => {
     if (busy) { mini = false; return; }

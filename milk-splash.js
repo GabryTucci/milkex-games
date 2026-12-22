@@ -7,12 +7,15 @@
    il colore è il segno di ψ (arancione +, viola −). L'atomo assorbe un fotone alla volta e sale 1s → 2p → 3d → 4f, poi torna
    giù a cascata emettendo tre fotoni; la nuvola si stringe sul nucleo e da lì nasce il logo.
    Alla fine il logo passa da pixel a nitido; quando l'app è pronta la scena si apre dal centro.
+   Le finestre di aggiornamento e installazione (setupui.py) usano la stessa scena con window.MILKEX_JOB = {rc, p, done}: invece di
+   seguire l'orologio, atomo e stelle seguono l'avanzamento p, e il logo nasce quando done è vero.
    Va incluso subito dopo <div id="splash">: parte appena common.js aggiunge la classe "go". */
 (() => {
   const sp = document.getElementById("splash");
   if (!sp) return;
   const root = document.documentElement, dark = root.dataset.theme === "dark";
-  const still = root.classList.contains("noanim") || matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let still = root.classList.contains("noanim") || matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const job = still ? null : window.MILKEX_JOB;
   const { sin, cos, PI, exp, hypot, atan2, abs, min, max, floor, round, sqrt } = Math, TAU = PI * 2;
   const css = document.createElement("style");
   css.textContent = `
@@ -53,18 +56,18 @@ ${still ? "#splash .sp-name,#splash .sp-sub,#splash .sp-bar,#splash .sp-bar i,#s
   const muT = g => { g.translate(0, -11); g.translate(128, 128); g.transform(1, 0, Math.tan(-14 * Math.PI / 180), 1, 0, 0); g.translate(-128, -128); };
   const L = mk(512, 512);
   (() => {
-    const g = L.getContext("2d"); g.scale(2, 2);
+    const g = L.getContext("2d", { willReadFrequently: true }); g.scale(2, 2);
     g.save(); muT(g); g.strokeStyle = "#fff"; g.lineWidth = 30; g.lineCap = g.lineJoin = "round"; MU.forEach(p => g.stroke(p)); g.restore();
     g.globalCompositeOperation = "source-atop";
     for (const s of SPOTS) { g.save(); g.translate(s.x, s.y); g.scale(s.s, s.s); g.translate(-s.x, -s.y2); g.fillStyle = s.c; g.fill(s.p); g.restore(); }
   })();
-  const LOGO = (() => { const c = mk(512, 512), g = c.getContext("2d"), q0 = 512 / 242; g.scale(q0, q0); g.translate(-7, -7); g.fillStyle = "#1d1726"; g.beginPath(); g.arc(128, 128, 120, 0, TAU); g.fill(); g.drawImage(L, 0, 0, 256, 256);
+  const LOGO = (() => { const c = mk(512, 512), g = c.getContext("2d", { willReadFrequently: true }), q0 = 512 / 242; g.scale(q0, q0); g.translate(-7, -7); g.fillStyle = "#1d1726"; g.beginPath(); g.arc(128, 128, 120, 0, TAU); g.fill(); g.drawImage(L, 0, 0, 256, 256);
     const q = g.createLinearGradient(0, 0, 256, 256); q.addColorStop(0, "#7a4fd0"); q.addColorStop(1, "#db6a2c"); g.strokeStyle = q; g.lineWidth = 10; g.beginPath(); g.arc(128, 128, 115, 0, TAU); g.stroke(); return c; })();
   // lo stesso logo a n × n pixel, riducendo a metà più volte perché resti pulito
-  function shrink(n) { let c = LOGO, w = 512; while (w / 2 > n) { w /= 2; const d = mk(w, w); d.getContext("2d").drawImage(c, 0, 0, w, w); c = d; } const d = mk(n, n), g = d.getContext("2d", { willReadFrequently: true }); g.drawImage(c, 0, 0, n, n); const im = g.getImageData(0, 0, n, n), a = im.data; for (let i = 3; i < a.length; i += 4) a[i] = a[i] > 120 ? 255 : 0; g.putImageData(im, 0, 0); return { c: d, d: new Uint32Array(im.data.buffer), n }; }
+  function shrink(n) { let c = LOGO, w = 512; while (w / 2 > n) { w /= 2; const d = mk(w, w); d.getContext("2d", { willReadFrequently: true }).drawImage(c, 0, 0, w, w); c = d; } const d = mk(n, n), g = d.getContext("2d", { willReadFrequently: true }); g.drawImage(c, 0, 0, n, n); const im = g.getImageData(0, 0, n, n), a = im.data; for (let i = 3; i < a.length; i += 4) a[i] = a[i] > 120 ? 255 : 0; g.putImageData(im, 0, 0); return { c: d, d: new Uint32Array(im.data.buffer), n }; }
 
   let W = 0, H = 0, D = 1, P = 3, w = 0, h = 0, im = null, C = null, BG = null, cx = 0, cy = 0, R = 0, T = null;
-  const RC = 98;                                                     // raggio del logo, in pixel dello schermo
+  const RC = window.MILKEX_JOB ? window.MILKEX_JOB.rc : 98;                                                     // raggio del logo, in pixel dello schermo
   function size() {   // misure reali della tela (su iPad 100vh non coincide con lo schermo: il logo si allungava)
     D = min(2, devicePixelRatio || 1); const r = cv.getBoundingClientRect(); W = r.width || innerWidth; H = r.height || innerHeight; P = W * H > 2.6e6 ? 4 : min(W, H) < 600 ? 2 : 3;
     w = max(1, Math.ceil(W / P)); h = max(1, Math.ceil(H / P)); cv.width = w; cv.height = h; cv.style.width = w * P + "px"; cv.style.height = h * P + "px"; fv.width = round(W * D); fv.height = round(H * D);
@@ -100,10 +103,17 @@ ${still ? "#splash .sp-name,#splash .sp-sub,#splash .sp-bar,#splash .sp-bar i,#s
   }
   const put = (x, y, c) => { if (x >= 0 && y >= 0 && x < w && y < h) C[y * w + x] = c; };
   // ---------- le due stelle di neutroni
-  const TM = 1400, CW = .36;                                         // istante della fusione, velocità delle onde (pixel al millisecondo)
+  let TM = job ? Infinity : 1400; const CW = .36;                                         // istante della fusione, velocità delle onde (pixel al millisecondo)
   const NSA = ["#3a2180", "#7a4fd0", "#b39bff", "#e4dcff", "#ffffff"].map(u32), NSB = ["#983d0d", "#db6a2c", "#f2914f", "#ffc672", "#fff3d6"].map(u32), WEB = ["#231a40", "#35246b", "#5434a6", "#7a4fd0", "#b39bff", "#f2914f", "#ffc672"].map(u32);
-  const phase = t => t < TM ? -TAU * 4.6 * ((TM - t) / TM) ** .625 : (t - TM) * .03, sep = t => R * (.4 + min(3.05, w * .82 / R - 1.3) * (max(0, TM - t) / TM) ** .25);
-  const strain = t => t < 0 ? 0 : t < TM ? .3 * ((TM - t) / TM + .012) ** -.25 : 1.3 * exp(-(t - TM) / 125);
+  // con job: distanza e fase si integrano passo passo (4 ms) e si ricordano per 16 s, perché scie e onde guardano indietro
+  const HN2 = 4096, HP = new Float64Array(HN2), HQ = new Float64Array(HN2).fill(1); let hi = 0, PM = 0;
+  const left = t => job ? HQ[max(0, floor(min(t, TM) / 4)) & HN2 - 1] : (TM - t) / TM;   // quanto manca alla fusione, da 1 a 0
+  function advance(t) {
+    const goal = 1 - .93 * cl(job.p); for (; hi * 4 < t + 8; hi++) { const T0 = hi * 4, a = HQ[(hi - 1) & HN2 - 1], b = T0 >= TM ? 0 : TM < 1e9 ? min(a, QF * ((TM - T0) / FIN)) : a + (goal - a) * .0035; HQ[hi & HN2 - 1] = b; HP[hi & HN2 - 1] = HP[(hi - 1) & HN2 - 1] + 4 * (TM < 1e9 ? .0129 : .0042) * max(b, .012) ** -.375; }
+  }
+  const FIN = 700; let QF = 1;
+  const phase = t => job ? (t < TM ? HP[max(0, floor(t / 4)) & HN2 - 1] : PM + (t - TM) * .03) : t < TM ? -TAU * 4.6 * ((TM - t) / TM) ** .625 : (t - TM) * .03, sep = t => R * (.4 + min(3.05, w * .82 / R - 1.3) * max(0, left(t)) ** .25);
+  const strain = t => t < 0 ? 0 : t < TM ? .3 * (max(0, left(t)) + .012) ** -.25 : 1.3 * exp(-(t - TM) / 125);
   let tilt = .5, cr = 1, sr = 0; const FOC = 560;
   const plane = (X, Y, z) => { const p = FOC / (FOC - min(Y, FOC * .8)), x = X * p, y = (Y * tilt - z) * p; return [cx + x * cr - y * sr, cy + x * sr + y * cr, p]; };
   const starAt = (t, k) => { const a = sep(t) / 2 * (k ? -1 : 1), f = phase(t); return [a * cos(f), a * sin(f)]; };
@@ -126,7 +136,7 @@ ${still ? "#splash .sp-name,#splash .sp-sub,#splash .sp-bar,#splash .sp-bar i,#s
       const nx = i / r, ny = j / r, nz = sqrt(max(0, 1 - d)), lon = atan2(nx, nz) + spin, v = .2 + .62 * nz - .3 * (nx * .6 + ny * .7) + .13 * sin(lon * 3 + ny * 4) * cos(ny * 7) + (abs(ny + .2 * sin(lon)) < .16 ? .1 : 0);
       C[Y * w + X] = pal[cl(floor(v * 4.4 + bay(X, Y) * .8 - .3), 0, 4)]; } }
   function inspiral(t) {
-    const last = 1 - (TM - t) / TM, S2 = [0, 1].map(k => ({ k, p: starAt(t, k) })).sort((a, b) => a.p[1] - b.p[1]);
+    const last = 1 - left(t), S2 = [0, 1].map(k => ({ k, p: starAt(t, k) })).sort((a, b) => a.p[1] - b.p[1]);
     for (let k = 0; k < 2; k++) for (let i = 26; i > 0; i--) { const tt = t - i * (3 + 5 * (1 - last)); if (tt < 0) continue; const [x, y] = starAt(tt, k), [X, Y] = plane(x * (1 + i * .012 * last), y * (1 + i * .012 * last), R * .1), pal = k ? NSB : NSA, z = i < 9 ? 3 : i < 17 ? 2 : 1; for (let b = 0; b < z; b++) for (let a = 0; a < z; a++) { const u = round(X) + a - 1, v = round(Y) + b - 1; if ((1 - i / 27) * sm(t / 250) > bay(u, v)) put(u, v, pal[i < 6 ? 3 : i < 13 ? 2 : i < 20 ? 1 : 0]); } }
     for (const { k, p } of S2) { const o = starAt(t, 1 - k), [X, Y, q] = plane(p[0], p[1], R * .1), [X2, Y2] = plane(o[0], o[1], R * .1); ball(X, Y, R * .37 * q * sm(t / 200 + .25), k ? NSB : NSA, t * .012 * (k ? -1 : 1), X2 - X, Y2 - Y, .5 * cl((last - .72) / .28) ** 2); }
   }
@@ -145,7 +155,7 @@ ${still ? "#splash .sp-name,#splash .sp-sub,#splash .sp-bar,#splash .sp-bar i,#s
     // stelle: tremano al passaggio delle onde, e vicino al buco nero la loro luce viene spostata
     const m = max(w, h) * .62; for (const s of STARS) {
       const zz = ((s.z - travel * .8) % 1 + 1) % 1 * .95 + .05, f = m * .5 / zz, x = s.x * f, y = s.y * f, r = hypot(x, y) || 1, q = r / S, wv = still ? 0 : strain(t - r / CW) * 2.6 * sin(2 * (atan2(y, x) - phase(t - r / CW))), k = (q + sqrt(q * q + 1.6)) / 2 / q + wv / r; if (q * k < 1.04) continue;
-      const X = round(cx + x * k), Y = round(cy + y * k); if (X < 0 || Y < 0 || X >= w || Y >= h || t > 1900 && Y > cy + R && Y < cy + R + 170 / P && abs(X - cx) < 100 / P) continue; if (t < 400 && t / 400 < bay(X, Y)) continue;
+      const X = round(cx + x * k), Y = round(cy + y * k); if (X < 0 || Y < 0 || X >= w || Y >= h || (t > TM + 500 || job) && Y > cy + R && Y < cy + R + (window.MILKEX_JOB ? 400 : 170) / P && abs(X - cx) < (window.MILKEX_JOB ? 135 : 100) / P) continue; if (t < 400 && t / 400 < bay(X, Y)) continue;
       if (sin(t * .002 + s.tw) > -.8) { C[Y * w + X] = s.c; if (s.b) { const c = 0xff8f5a6a; put(X - 1, Y, c); put(X + 1, Y, c); put(X, Y - 1, c); put(X, Y + 1, c); } }
     }
     if (!still && b < 1500) web(t);
@@ -160,9 +170,9 @@ ${still ? "#splash .sp-name,#splash .sp-sub,#splash .sp-bar,#splash .sp-bar i,#s
       v *= glow; if (hole[k]) C[y * w + x] = 0xff0e0608; if (v > .035) { const c = v * HN + bay(x, y) - .75; if (c >= 0) C[y * w + x] = HEAT[min(HN - 1, floor(c))]; }
     }
     kilonova(still ? 9000 : b);
-    if (t < 1800 || t >= END) return;   // da END in poi il logo lo disegna sharp()
+    if (t < TM + 400 || t >= END) return;   // da END in poi il logo lo disegna sharp()
     // l'ombra diventa il disco del logo e la μ si accende a spirale, come luce che riesce
-    const n = T.n, c = (n - 1) / 2, a0 = sm((t - 1800) / 220), a1 = (t - 1920) / 520; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const n = T.n, c = (n - 1) / 2, a0 = sm((t - TM - 400) / 220), a1 = (t - TM - 520) / 520; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
       const p = T.d[y * n + x]; if (!p) continue; const dx = x - c, dy = y - c, r = hypot(dx, dy) / c, X = cx + x - c, Y = cy + y - c; if (X < 0 || Y < 0 || X >= w || Y >= h) continue; const ring = r > .88; if (a0 < bay(x, y)) continue; const o = ((atan2(dy, dx) / TAU + 1.25 + r * .55) % 1) * .72, q = a1 - o;
       C[Y * w + X] = q > .16 ? p : q > 0 ? (q < .07 ? 0xffffffff : HEAT[6]) : ring ? HEAT[5 + (x + y & 1)] : 0xff26171d; }
   }
@@ -173,7 +183,8 @@ ${still ? "#splash .sp-name,#splash .sp-sub,#splash .sp-bar,#splash .sp-bar i,#s
   // ---------- orbitali con l = n − 1: |ψ|² ∝ r^(2l) e^(−2r/n) · (sin^l θ cos lφ)², in raggi di Bohr. Si estraggono r, θ e φ invertendo
   // le loro distribuzioni; ogni punto usa gli stessi tre numeri casuali in tutti gli orbitali, così nei salti fa la strada più breve.
   // Per ogni punto: posizione, normale (−∇|ψ|²), segno di ψ, e se sta nella superficie che contiene l'85% della probabilità
-  const NP = 15000, SCALE = [.235, .19, .127, .087], ORB = [], JUMP = [330, 690, 1050], JD = 270, FALL = 1420, BORN = 1570, DUST = new Float32Array(NP);
+  const NP = 15000, SCALE = [.235, .19, .127, .087], ORB = [], JUMP = job ? [Infinity, Infinity, Infinity] : [330, 690, 1050], JD = 270, DUST = new Float32Array(NP);
+  let FALL = job ? 1e12 : 1420, BORN = job ? 1e12 + 150 : 1570;
   function orbitals() {
     const U = new Float32Array(NP * 3); for (let i = 0; i < NP * 3; i++) U[i] = rnd(); for (let i = 0; i < NP; i++) DUST[i] = rnd();
     const inv = (f, a, b) => { const N = 1600, c = new Float64Array(N + 1), o = new Float32Array(513); for (let i = 0; i < N; i++) c[i + 1] = c[i] + f(a + (i + .5) / N * (b - a)); for (let i = 0, j = 0; i <= 512; i++) { const q = i / 512 * c[N]; while (j < N - 1 && c[j + 1] < q) j++; o[i] = a + (j + cl((q - c[j]) / (c[j + 1] - c[j] || 1))) / N * (b - a); } return u => { const x = u * 512, i = min(511, floor(x)); return o[i] + (o[i + 1] - o[i]) * (x - i); }; };
@@ -233,7 +244,12 @@ ${still ? "#splash .sp-name,#splash .sp-sub,#splash .sp-bar,#splash .sp-bar i,#s
   }
 
   // ==================================================================== regia
-  const END = 2400, FADE = 620;
+  let END = job ? Infinity : 2400; const FADE = 620;
+  function follow(t) {   // l'avanzamento decide quando arrivano i fotoni e quando si fondono le stelle
+    if (dark) { if (job.done && END === Infinity && t > 900) { QF = HQ[(hi - 1) & HN2 - 1]; TM = t + FIN; END = TM + 1000; } advance(t); if (t < TM) PM = HP[(hi - 1) & HN2 - 1]; return; }
+    for (let i = 0; i < 3; i++) if (JUMP[i] === Infinity && (job.done || job.p >= (i + 1) / 4)) JUMP[i] = max(t + 260, i ? JUMP[i - 1] + 360 : 330);
+    if (job.done && END === Infinity) { FALL = max(t, JUMP[2] + 420); BORN = FALL + 150; END = BORN + 830; }
+  }
   function sharp(t) {   // dal pixel al nitido: il logo a pixel sfuma piano sopra quello vero
     fx.setTransform(1, 0, 0, 1, 0, 0); fx.clearRect(0, 0, fv.width, fv.height); if (t < END) return; const s = (R * 2 + 1) * P * D, x = (cx - R) * P * D, y = (cy - R) * P * D;
     fx.imageSmoothingEnabled = true; fx.imageSmoothingQuality = "high"; fx.drawImage(LOGO, x, y, s, s);
@@ -249,10 +265,26 @@ ${still ? "#splash .sp-name,#splash .sp-sub,#splash .sp-bar,#splash .sp-bar i,#s
   function frame(now) {
     if (!sp.isConnected) { removeEventListener("resize", size); return; }
     requestAnimationFrame(frame);
-    if (!sp.classList.contains("go")) return; if (!t0) { t0 = now; place(); if (!dark) paper(); }
+    if (!sp.classList.contains("go")) return; if (!t0) { setup(); t0 = performance.now(); place(); if (!dark) paper(); }
     const gone = sp.classList.contains("out"); if (gone && !o0) o0 = now; if (now - last < (cost > 11 ? 30 : 14)) return; last = now;
     if (still) { const k = w + "x" + h + gone; if (k === drawn) return; drawn = k; if (gone) { cv.style.opacity = fv.style.opacity = 0; return; } }
-    const p0 = performance.now(), t = still ? 9000 : now - t0; dark ? spaceScene(t) : quantumScene(t); sharp(t); if (gone) open(cl((now - o0) / 440)); ctx.putImageData(im, 0, 0); cost += (performance.now() - p0 - cost) * .15;
+    const p0 = performance.now(), t = still ? 9000 : max(0, now - t0); if (job) follow(t); dark ? spaceScene(t) : quantumScene(t); sharp(t); if (gone) open(cl((now - o0) / 440)); ctx.putImageData(im, 0, 0); cost += (performance.now() - p0 - cost) * .15; if (!still && !window.MILKEX_JOB && ++n > 8 && cost > 45 && !gone) calm();
   }
-  dark ? geodesics() : orbitals(); size(); addEventListener("resize", size); requestAnimationFrame(frame);
+  // I calcoli partono solo con la classe "go", cioè quando l'app è già caricata: prima la terrebbero ferma. Sui dispositivi lenti
+  // la scena diventa un'immagine sola, così il resto dell'avvio non aspetta.
+  let n = 0;
+  function calm() { still = true; const c = document.createElement("style"); c.textContent = "#splash .sp-name,#splash .sp-sub,#splash .sp-bar,#splash .sp-msg{animation:none!important;opacity:1!important}"; document.head.append(c); }
+  function setup() { const p = performance.now(); dark ? geodesics() : orbitals(); size(); addEventListener("resize", size); if (!still && !window.MILKEX_JOB && performance.now() - p > 700) calm(); }
+  requestAnimationFrame(frame);
+  // telefono e MILKeX Games: se dopo 12 secondi l'app non è partita (rete interrotta, copia vecchia rovinata) si può ricaricare da capo
+  if (window.ROOT) setTimeout(() => {
+    if (!sp.isConnected || sp.classList.contains("go")) return;
+    const b = document.createElement("div"); b.setAttribute("role", "alert");
+    b.style.cssText = "position:fixed;left:24px;right:24px;bottom:calc(40px + env(safe-area-inset-bottom,0px));z-index:3;text-align:center;font:15px/1.5 system-ui,sans-serif";
+    b.innerHTML = '<p style="margin:0 0 12px">Il caricamento non va avanti. Controlla la connessione e riprova.</p><button type="button" style="min-height:44px;padding:0 22px;border:0;border-radius:8px;font:500 15px system-ui,sans-serif;background:' + (dark ? "#f2914f;color:#1d1222" : "#b8511a;color:#fffcf6") + '">Ricarica</button>';
+    b.querySelector("button").onclick = async () => {   // solo i file dell'app in cache: partite e impostazioni restano
+      try { await caches.delete("milkex-mobile-shell"); for (const r of await navigator.serviceWorker.getRegistrations()) if (new URL("./", location.href).href === r.scope) await r.unregister(); } catch (e) { }
+      location.reload(); };
+    sp.append(b);
+  }, 12000);
 })();

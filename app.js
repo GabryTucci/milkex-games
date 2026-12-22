@@ -1359,31 +1359,8 @@ async function whatsNew() {
   const md = t => { const e = h("span"); e.innerHTML = t.replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/`(.+?)`/g, "<code>$1</code>"); return e; };
   const mimi = document.documentElement.dataset.theme !== "dark", cowName = mimi ? "Mimì" : "Mumù";
   const cow = h("div", { class: "wncow" });
-  cow.innerHTML = `<svg viewBox="0 0 200 170" aria-hidden="true">
-<ellipse cx="96" cy="160" rx="44" ry="5" fill="#000" opacity=".18"/>
-<path d="M54 74c-14-4-24-12-22-20 10-1 20 5 26 13M138 74c14-4 24-12 22-20-10-1-20 5-26 13" fill="#fffdf8" stroke="#231c2e" stroke-width="2.2" stroke-linejoin="round"/>
-<circle cx="96" cy="104" r="52" fill="#f6efe3" stroke="#231c2e" stroke-width="2.2"/>
-<clipPath id="wnFace"><circle cx="96" cy="104" r="50.5"/></clipPath>
-<g clip-path="url(#wnFace)">
-<path d="M44 92l9-4 4 5 6-2-1 7 3 5-5 3 2 7-7 1-3 6-5-4-6 2z" fill="#a184ec"/>
-<path d="M124 126l7-3 3 4 7-3 1 6 6 3-4 5 2 6-7-1-4 5-4-5-6 1 1-6-4-4z" fill="#f2914f"/>
-</g>
-<ellipse cx="96" cy="130" rx="20" ry="12" fill="#f2c3cc" stroke="#231c2e" stroke-width="2"/>
-<ellipse cx="89" cy="130" rx="2.2" ry="3" fill="#231c2e"/><ellipse cx="103" cy="130" rx="2.2" ry="3" fill="#231c2e"/>
-<path d="M74 100q7-8 14 0M104 100q7-8 14 0" fill="none" stroke="#231c2e" stroke-width="2.6" stroke-linecap="round"/>
-<path d="M84 146q12 9 24 0" fill="none" stroke="#231c2e" stroke-width="2.2" stroke-linecap="round"/>
-<circle cx="70" cy="114" r="5" fill="#f2a0b0" opacity=".55"/><circle cx="122" cy="114" r="5" fill="#f2a0b0" opacity=".55"/>
-<path d="M44 74c0-30 24-48 52-48s52 18 52 48z" fill="#f5c518" stroke="#231c2e" stroke-width="2.2" stroke-linejoin="round"/>
-<path d="M36 74h120c3 0 3 8 0 8H36c-3 0-3-8 0-8z" fill="#e0ad0c" stroke="#231c2e" stroke-width="2.2"/>
-<path d="M96 28v44M80 32c-4 12-5 26-5 40M112 32c4 12 5 26 5 40" fill="none" stroke="#c99a08" stroke-width="3" stroke-linecap="round"/>
-<circle cx="96" cy="52" r="13" fill="#fffdf8" stroke="#231c2e" stroke-width="2"/>
-${mimi
-  ? '<g fill="none" stroke="#7a4fd0" stroke-width="1.6"><ellipse cx="96" cy="52" rx="10" ry="3.8"/><ellipse cx="96" cy="52" rx="10" ry="3.8" transform="rotate(60 96 52)"/><ellipse cx="96" cy="52" rx="10" ry="3.8" transform="rotate(-60 96 52)"/></g><circle cx="96" cy="52" r="2.2" fill="#f2914f"/>'
-  : '<circle cx="96" cy="52" r="5.6" fill="#f2914f" stroke="#231c2e" stroke-width="1.2"/><path d="M90.5 50.5q5.5 2.5 11 0" fill="none" stroke="#c96a2a" stroke-width="1"/><ellipse cx="96" cy="52" rx="11" ry="3.2" fill="none" stroke="#7a4fd0" stroke-width="1.8" transform="rotate(-18 96 52)"/><path d="M90.6 48.6a5.6 5.6 0 0 1 10.8 0" fill="#f2914f" stroke="#231c2e" stroke-width="1.2" transform="rotate(-18 96 52)"/>'}
-<g transform="rotate(-28 160 118)"><rect x="156" y="96" width="8" height="52" rx="3" fill="#a9744a" stroke="#231c2e" stroke-width="2"/>
-<rect x="142" y="86" width="36" height="16" rx="3" fill="#8b8f99" stroke="#231c2e" stroke-width="2"/></g>
-<path d="M170 64l6-8M178 76l9-3M164 56l1-9" stroke="#f2914f" stroke-width="2.4" stroke-linecap="round"/>
-</svg><i>${cowName} ha montato l'aggiornamento: tutto in ordine!</i>`;
+  cow.innerHTML = `<canvas aria-hidden="true"></canvas><i>${cowName} ha montato l'aggiornamento: tutto in ordine!</i>`;
+  setTimeout(() => window.MX_COW && window.MX_COW.site && window.MX_COW.site(cow.firstChild, !mimi), 0);
   const body = h("div", { class: "wn" }, cow,
     h("div", { class: "wnhead" }, h("span", { class: "wnver" }, "v" + w.version), h("span", {}, `Hai aggiornato MILKeX Mobile dalla ${seen}. Ecco cosa c'è di nuovo:`)),
     h("ul", { class: "wnlist" }, items.filter(l => /^[-*]\s/.test(l)).map(l => h("li", {}, md(l.replace(/^[-*]\s+/, ""))))),
