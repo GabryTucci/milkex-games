@@ -85,24 +85,13 @@
     lava: { sh: [8, 24, 18, .4], wt: "#1c3a30", wl: "#2e5c4b", wf: "#5d9a7e", wd: "#33624f", tint: "rgba(40,160,100,.16)" } };
   let night = NIGHT[""];
 
-  // ------------------------------------------------------------------ pixel art della mucca: 16×15 più le zampe
-  const COW = {
-    d: ["..hk........kh..", "..hhkkkkkkkkhh..", "kkkkmmmmaaaakkkk", "kppkmmmmaaaakppk", ".kkmmmmmmaaammk.", "..kmwkmmmmwkmk..", "..kmwkmmmmwkmk..", "..kppppppppppk..", "..kpqppppppqpk..", "...kppppppppk...", "...kkkkkkkkkk...", "..kcccdccdccck..", "..kmccccccccmk..", "..kmbcccccccmk..", "..kkcccccccckk.."],
-    u: ["..hk........kh..", "..hhkkkkkkkkhh..", "kkkkaaammmmmkkkk", "kppkaaammmmmkppk", ".kkmaammmmmmmkk.", "..kmmmmmmbbmmk..", "..kmmmmmbbbmmk..", "..kmmmmmmmmmmk..", "..ksmmmmmmmmsk..", "...kssssssssk...", "...kkkkkkkkkk...", "..kcccccccccck..", "..kmccccckccmk..", "..kmccccckccmk..", "..kkccccckcckk.."],
-    r: ["....hk..kh......", "....hhkkhhkk....", "..kkkmmmaaamk...", "..kppkmmaaammk..", "...kkmmmmawkmk..", "....kmmmmmwkppk.", "....kmmmmmmpppqk", "....ksmmmmmppppk", "....kssmmmmkppk.", ".....kkkkkkkkk..", "....kcccccck....", "..kkcccdccck....", ".k.kccmmccck....", ".a.kccmmccck....", "...kccccccck...."] };
-  const MILK = { m: "#fbf7ef", ms: "#e7dccb", hl: "#fffdf8", a: "#f0884a", b: "#7b4fd6" };
+  // ------------------------------------------------------------------ la mucca: il modello 3D di Mimì (milk-cow3d.js) visto dall'alto
   const cowC = new Map();
   // v: vestito della collezione (pal, coat, kxHat); dir d u r l; f: 0-3 passo; mode: "" normale, "w" bianca (colpita), "g" fantasma
-  function cowSpr(v, dir, f, mode = "") {
+  function cowSpr(v, dir, f, mode = "") {   // 44×44, zoccoli in (22, 36)
     const id = (v && v._id) || (v && (v._id = "k" + floor(random() * 1e9))) || "0", key = id + dir + f + mode; let c = cowC.get(key); if (c) return c;
-    c = PX.mk(28, 36); const x = c.getContext("2d"), p = Object.assign({}, MILK, v && v.pal), G = COW[dir === "l" ? "r" : dir], ox = 6, oy = 14 + (f % 2 ? -1 : 0);
-    const C = { h: "#e8d9b0", k: INK, m: p.m, s: p.ms, a: p.a, b: p.b, p: "#f2a3b0", q: "#a34a60", w: "#ffffff", c: v && v.coat || p.m, d: v && v.coat2 || p.ms };
-    if (dir === "l") { x.translate(28, 0); x.scale(-1, 1); }
-    const legs = dir === "r" || dir === "l" ? [[4, f === 1 ? -1 : f === 3 ? 1 : 0], [8, f === 1 ? 1 : f === 3 ? -1 : 0]] : [[4, 0], [9, 0]];
-    legs.forEach(([lx, dx], i) => { const up = (f === 1 && i === 0) || (f === 3 && i === 1) ? 1 : 0, y = 14 + 15; x.fillStyle = INK; x.fillRect(ox + lx - 1 + dx, y - 1, 5, 4 - up); x.fillStyle = p.m; x.fillRect(ox + lx + dx, y - 1, 3, 2 - up); x.fillStyle = "#5a4a66"; x.fillRect(ox + lx + dx, y + 1 - up, 3, 1); });
-    G.forEach((row, r) => { for (let i = 0; i < row.length; i++) { const k = C[row[i]]; if (k) { x.fillStyle = k; x.fillRect(ox + i, oy + r, 1, 1); } } });
-    if (v && v.kxHat) { const h = PX.mk(28, 36), y = h.getContext("2d"), z = .72; y.translate(ox + (dir === "r" || dir === "l" ? 8 : 7.5) - 2 * z, oy + 3 + 8 * z); y.scale(z, z); try { v.kxHat(y, 900); } catch { } y.setTransform(1, 0, 0, 1, 0, 0); const im = y.getImageData(0, 0, 28, 36), D = im.data; for (let i = 3; i < D.length; i += 4) D[i] = D[i] > 95 ? 255 : 0; y.putImageData(im, 0, 0); x.drawImage(h, 0, 0); }
-    if (mode) { x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = "source-atop"; x.fillStyle = mode === "w" ? "#ffffff" : mode === "r" ? "rgba(255,50,70,.6)" : "rgba(120,220,255,.65)"; x.fillRect(0, 0, 28, 36); }
+    c = window.MX_COW3.mini(v, dir === "l" ? "r" : dir, f, 44, 22, 36, .56); if (dir === "l") { const o = PX.mk(44, 44), y = o.getContext("2d"); y.translate(44, 0); y.scale(-1, 1); y.drawImage(c, 0, 0); c = o; }
+    if (mode) { const x = c.getContext("2d"); x.globalCompositeOperation = "source-atop"; x.fillStyle = mode === "w" ? "#ffffff" : mode === "r" ? "rgba(255,50,70,.6)" : "rgba(120,220,255,.65)"; x.fillRect(0, 0, 44, 44); }
     if (cowC.size > 260) cowC.clear(); cowC.set(key, c); return c;
   }
 
@@ -211,7 +200,7 @@ html.mxsurv{overflow:hidden}`;
   document.body.append(box);
   const cv = box.querySelector("canvas"), ctx = cv.getContext("2d", { alpha: false }), over = box.querySelector("#svO"), $ = s => box.querySelector(s);
   // scritta a pixel come elemento della pagina, leggibile anche dai lettori di schermo
-  const title = (s, sc = 4, c = "#ffd35c", c2 = "#f0742f") => { const w = PX.width(s) + 2, d = PX.mk(w, 11), x = d.getContext("2d"); PX.text(x, s, 1, 1, { c, c2, o: INK }); d.className = "t"; d.style.width = w * sc + "px"; d.setAttribute("role", "img"); d.setAttribute("aria-label", s); return d; };
+  const title = window.MX_GUI3.title;
   const slot = (id, cvs) => { const e = over.querySelector(id); if (e) e.replaceWith(cvs); };
 
   let CW = 0, CH = 0, Z = 3, VW = 0, VH = 0, DR = 1, LZ = 1;   // LZ: pixel della pagina per ogni pixel del gioco
@@ -445,7 +434,7 @@ html.mxsurv{overflow:hidden}`;
   const disc = (x, y, r, c) => { ctx.fillStyle = c; for (let d = -r; d <= r; d++) { const w = round(sqrt(r * r - d * d)); ctx.fillRect(round(x - w), round(y + d), w * 2 + 1, 1); } };
   const ringP = (x, y, r, c, t = 1) => { ctx.fillStyle = c; const n = max(8, round(r * 5)); for (let i = 0; i < n; i++) { const a = i / n * TAU; ctx.fillRect(round(x + cos(a) * r), round(y + sin(a) * r), t, t); } };
   const lineP = (x0, y0, x1, y1, c, t = 1) => { ctx.fillStyle = c; const n = max(1, Math.ceil(max(abs(x1 - x0), abs(y1 - y0)))); for (let i = 0; i <= n; i++) ctx.fillRect(round(x0 + (x1 - x0) * i / n - t / 2), round(y0 + (y1 - y0) * i / n - t / 2), t, t); };
-  const tx = (s, x, y, o) => PX.text(ctx, s, x, y, o);
+  const HUD = window.MX_GUI3.hud(cv), tx = (s, x, y, o) => HUD.tx(ctx, s, x, y, o);
   let shC = null, shK = "";
   function shade(ox, oy) { // buio della notte, con un cerchio di luce a gradini intorno a ogni mucca
     if (!shC || shC.width !== VW || shC.height !== VH) { shC = PX.mk(VW, VH); } const x = shC.getContext("2d"), [r, g, b, a] = night.sh; x.globalCompositeOperation = "source-over"; x.clearRect(0, 0, VW, VH); x.fillStyle = `rgba(${r},${g},${b},${a})`; x.fillRect(0, 0, VW, VH); x.globalCompositeOperation = "destination-out";
@@ -453,8 +442,8 @@ html.mxsurv{overflow:hidden}`;
     for (const p of G.P) if (!p.dead) lamp(p.x - ox, p.y - 6 - oy, 112 + (p.flash > 0 ? 12 : 0)); for (const h of G.HO) lamp(h.x - ox, h.y - oy, 40); x.globalAlpha = 1; ctx.drawImage(shC, 0, 0); }
   function gun(p) { const w = p.w[p.cur]; if (!w) return; const D = W[w.id], a = p.aim, k = p.flash > 0 ? -1 : 0, x0 = p.x + cos(a) * (4 + k), y0 = p.y - 5 + sin(a) * (4 + k), L = w.id === "laser" ? 7 : 11, x1 = x0 + cos(a) * L, y1 = y0 + sin(a) * L; lineP(x0, y0, x1, y1, INK, 5); lineP(x0, y0, x1, y1, w.u ? GR[w.u].col : "#8d86a5", 3); lineP(x0 + cos(a) * L * .55, y0 + sin(a) * L * .55, x1, y1, D.col, 2); if (p.flash > 0) { disc(x1 + cos(a) * 3, y1 + sin(a) * 3, 3, "#fff"); disc(x1 + cos(a) * 6, y1 + sin(a) * 6, 2, D.col); } }
   function drawCow(p) { const X = round(p.x), Y = round(p.y); if (p.dead) return; ctx.fillStyle = "rgba(16,8,32,.38)"; ctx.fillRect(X - 7, Y + 3, 14, 3); ctx.fillRect(X - 5, Y + 2, 10, 5);
-    if (p.down) { ctx.save(); ctx.translate(X, Y); ctx.rotate(PI / 2); ctx.drawImage(cowSpr(p.v, "r", 0, "r"), -14, -20); ctx.restore(); ringP(X, Y - 4, 15, "#ff7d86"); const f = p.rev / 2.500; ctx.fillStyle = INK; ctx.fillRect(X - 13, Y - 26, 26, 5); ctx.fillStyle = f ? "#9be36f" : "#ff7d86"; ctx.fillRect(X - 12, Y - 25, round(24 * (f || p.down / 25)), 3); return; }
-    if (p.inv > .5 && floor(G.t * 14) % 2) ctx.globalAlpha = .45; const f = p.mv ? floor(p.step) % 4 : 0, back = p.dir === "u"; if (back) gun(p); ctx.drawImage(cowSpr(p.v, p.dir, f, p.red > 0 ? "r" : ""), X - 14, Y - 26); ctx.globalAlpha = 1; if (!back) gun(p);
+    if (p.down) { ctx.save(); ctx.translate(X, Y); ctx.rotate(PI / 2); ctx.drawImage(cowSpr(p.v, "r", 0, "r"), -22, -25); ctx.restore(); ringP(X, Y - 4, 15, "#ff7d86"); const f = p.rev / 2.500; ctx.fillStyle = INK; ctx.fillRect(X - 13, Y - 26, 26, 5); ctx.fillStyle = f ? "#9be36f" : "#ff7d86"; ctx.fillRect(X - 12, Y - 25, round(24 * (f || p.down / 25)), 3); return; }
+    if (p.inv > .5 && floor(G.t * 14) % 2) ctx.globalAlpha = .45; const f = p.mv ? floor(p.step) % 4 : 0, back = p.dir === "u"; if (back) gun(p); ctx.drawImage(cowSpr(p.v, p.dir, f, p.red > 0 ? "r" : ""), X - 22, Y - 31); ctx.globalAlpha = 1; if (!back) gun(p);
     if (p.sh > 0 || G.abs > 0) { ringP(X, Y - 8, 16 + sin(G.t * 9), p.sh > 0 ? "#ffd35c" : "#6fd0ff", 2); } if (G.P.length > 1 && p.i !== me) tx((p.name || "").slice(0, 14), X, Y - 34, { c: "#ffd35c", a: "c" }); }
   function drawEn(e) { const E = EN[e.t], S = E.boss ? 84 : 40, f = floor(e.a) % 4, X = round(e.x), Y = round(e.y); ctx.fillStyle = "rgba(16,8,32,.36)"; ctx.fillRect(X - E.r, Y + 1, E.r * 2, 3); const im = enSpr(e.t, f, e.fl > 0 ? "w" : e.fz > .5 ? "f" : ""); if (e.up > 0) { const h = round((S - 6) * (1 - e.up / .7)); if (h > 0) ctx.drawImage(im, 0, 0, S, h, X - S / 2, Y + 3 - h, S, h); return; } ctx.drawImage(im, X - S / 2, Y - S + 8); if (E.slow) ringP(X, Y, 40, "rgba(143,240,224,.35)"); if (e.hp < e.mh && !E.boss && (e.t === "mat" || e.fl > 0)) { ctx.fillStyle = INK; ctx.fillRect(X - 9, Y - 30, 18, 3); ctx.fillStyle = "#ff7d86"; ctx.fillRect(X - 8, Y - 29, max(1, round(16 * e.hp / e.mh)), 1); } }
   function draw() {
@@ -467,7 +456,7 @@ html.mxsurv{overflow:hidden}`;
     BOXES.forEach((q, i) => { if (i !== G.bx.i && G.open[q.r]) { const X = round(q.x), Y = round(q.y); ctx.fillStyle = INK; ctx.fillRect(X - 7, Y - 5, 14, 11); ctx.fillStyle = "#8a6a48"; ctx.fillRect(X - 6, Y - 4, 12, 9); ctx.fillStyle = "#b08d62"; ctx.fillRect(X - 6, Y - 4, 12, 3); } });
     for (const it of G.IT) if (it.l > 5 || floor(G.t * 8) % 2) { const P = POW[it.k], Y = round(it.y - 6 + sin(G.t * 5) * 2); disc(it.x, Y + 3, 11, INK); disc(it.x, Y + 3, 10, P.c); disc(it.x, Y + 3, 8, "#2a1740"); tx(P.g === "÷0" ? "1/0" : P.g, it.x + 1, Y, { c: P.c, a: "c", o: null }); }
     for (const h of G.HO) { const r = 13 + sin(G.t * 20); for (let i = 0; i < 3; i++) ringP(h.x, h.y, r + 5 + i * 7 - (G.t * 40 % 7), i % 2 ? "#ffd35c" : "#ff9a3c"); disc(h.x, h.y, round(r), "#ff9a3c"); disc(h.x, h.y, round(r) - 2, "#05020a"); }
-    const L = [...G.E.map(e => [e.y, () => drawEn(e)]), ...G.P.map(q => [q.y, () => drawCow(q)])]; if (G.CL) L.push([G.CL.y, () => { ctx.globalAlpha = .75; ctx.drawImage(cowSpr(G.P[G.CL.i].v, "d", floor(G.t * 8) % 4, "g"), round(G.CL.x) - 14, round(G.CL.y) - 26); ctx.globalAlpha = 1; }]);
+    const L = [...G.E.map(e => [e.y, () => drawEn(e)]), ...G.P.map(q => [q.y, () => drawCow(q)])]; if (G.CL) L.push([G.CL.y, () => { ctx.globalAlpha = .75; ctx.drawImage(cowSpr(G.P[G.CL.i].v, "d", floor(G.t * 8) % 4, "g"), round(G.CL.x) - 22, round(G.CL.y) - 31); ctx.globalAlpha = 1; }]);
     for (const c of G.CA) L.push([c.y, () => { const X = round(c.x), Y = round(c.y), s = c.f ? -1 : 1, q = (a, y, w, h, k) => { ctx.fillStyle = k; ctx.fillRect(s > 0 ? X + a : X - a - w, Y + y, w, h); }; q(-7, -7, 14, 8, INK); q(3, -12, 8, 8, INK); q(-6, -6, 12, 5, "#6d6480"); q(4, -10, 6, 5, "#8d84a5"); q(4, -13, 2, 3, "#6d6480"); q(8, -13, 2, 3, "#6d6480"); q(8, -8, 1, 1, "#9dff6a"); q(-9, -11, 2, 6, INK); q(-5 + (floor(G.t * 12) % 2) * 2, 0, 2, 2, INK); q(3 - (floor(G.t * 12) % 2) * 2, 0, 2, 2, INK); }]);
     L.sort((a, b) => a[0] - b[0]).forEach(q => q[1]());
     for (const s of G.B) { const x = round(s.x), y = round(s.y), v = hypot(s.vx, s.vy) || 1; if (s.k === "box") { ctx.fillStyle = INK; ctx.fillRect(x - 5, y - 5, 10, 9); ctx.fillStyle = "#c98a4e"; ctx.fillRect(x - 4, y - 4, 8, 7); ctx.fillStyle = "#ffe56b"; ctx.fillRect(x - 1, y - 4, 2, 7); } else if (s.k === "hole") { disc(x, y, 5, "#ff9a3c"); disc(x, y, 3, "#05020a"); } else if (s.id === "mela") { disc(x, y, 4, INK); disc(x, y, 3, s.c); ctx.fillStyle = "#7fe06a"; ctx.fillRect(x + 1, y - 5, 2, 2); } else if (s.id === "elio") { ctx.globalAlpha = .75; disc(x, y, s.l < .2 ? 4 : 2, s.c); ctx.globalAlpha = 1; } else if (s.id === "millikan") { disc(x, y, 2, INK); ctx.fillStyle = s.c; ctx.fillRect(x - 1, y - 1, 3, 3); } else { lineP(x - s.vx / v * 7, y - s.vy / v * 7, x, y, s.c, 2); ctx.fillStyle = "#fff"; ctx.fillRect(x - 1, y - 1, 2, 2); } }
@@ -475,9 +464,9 @@ html.mxsurv{overflow:hidden}`;
     for (const f of G.FX) { if (f.ring) { ringP(f.x, f.y, f.r, f.c, f.l > f.m * .4 ? 2 : 1); } else if (f.arc) { const a = f.arc; if (!Array.isArray(a)) continue; for (let i = 2; i + 1 < a.length; i += 2) { let px = +a[i - 2], py = +a[i - 1]; for (let k = 1; k <= 5; k++) { const nx = +a[i - 2] + (a[i] - a[i - 2]) * k / 5 + (k < 5 ? (random() - .5) * 9 : 0), ny = +a[i - 1] + (a[i + 1] - a[i - 1]) * k / 5 + (k < 5 ? (random() - .5) * 9 : 0); lineP(px, py, nx, ny, f.c, 2); lineP(px, py, nx, ny, "#fff", 1); px = nx; py = ny; } } } else if (f.beam) { const [x, y, X, Y] = f.beam, w = Math.ceil(f.l / f.m * 6); lineP(x, y, X, Y, f.c, w + 2); lineP(x, y, X, Y, "#fff", max(1, w - 2)); } else { ctx.fillStyle = f.c; ctx.fillRect(round(f.x), round(f.y), f.s, f.s); } }
     // stanze ancora chiuse
     RM.forEach((R, i) => { if (G.open[i]) return; ctx.fillStyle = "rgba(8,5,18,.86)"; ctx.fillRect(R.x * T, (R.y - 1) * T, 17 * T, 14 * T); });
-    ctx.restore(); shade(ox, oy); ctx.save(); ctx.translate(-ox, -oy); for (const t of G.TX) tx(t.s, t.x, t.y, { c: t.c, a: "c" }); ctx.restore(); hud(ox, oy);
+    ctx.restore(); shade(ox, oy); ctx.save(); ctx.translate(-ox, -oy); for (const t of G.TX) tx(t.s, t.x, t.y, { c: t.c, a: "c" }); ctx.restore(); hud(ox, oy); HUD.flush();
   }
-  const bar = (x, y, w, h, f, c, c2) => { ctx.fillStyle = INK; ctx.fillRect(x - 1, y - 1, w + 2, h + 2); ctx.fillStyle = "#3a2a4e"; ctx.fillRect(x, y, w, h); const n = round(w * cl(f, 0, 1)); ctx.fillStyle = c; ctx.fillRect(x, y, n, h); ctx.fillStyle = c2; ctx.fillRect(x, y + h - 2, n, 2); };
+  const bar = (x, y, w, h, f, c, c2) => { ctx.fillStyle = INK; ctx.fillRect(x - 1, y - 1, w + 2, h + 2); ctx.fillStyle = "#3a2a4e"; ctx.fillRect(x, y, w, h); const n = round(w * cl(f, 0, 1)); ctx.fillStyle = c; ctx.fillRect(x, y, n, h); ctx.fillStyle = c2; ctx.fillRect(x, y + h - 2, n, 2); if (h > 3) { ctx.fillStyle = "rgba(255,255,255,.45)"; ctx.fillRect(x, y, n, 1); } };
   function hud(ox, oy) {
     const p = mine(), u = v => round(v / LZ), sL = u(parseFloat(getSafe.l) || 0) + u(12), T0 = u(62 + getSafe.t); bar(sL, T0, 62, 7, p.hp / p.mx, p.hp < 35 ? "#ff4a5e" : "#8de36f", p.hp < 35 ? "#a51c34" : "#4c9b45"); tx(String(Math.ceil(p.hp)), sL + 31, T0, { c: "#fff", a: "c" }); tx(num(p.cfu) + " CFU", sL, T0 + 12, { c: "#ffd35c", c2: "#f0a02f" }); let py = T0 + 23, px = sL; for (const k in PK) if (p.pk[k]) { ctx.fillStyle = INK; ctx.fillRect(px, py, 10, 11); ctx.fillStyle = "#3a2a66"; ctx.fillRect(px + 1, py + 1, 8, 9); tx(PK[k].i, px + 5, py + 2, { c: "#ffd35c", o: null, a: "c" }); px += 12; }
     G.P.forEach(q => { if (q.i !== me) { py += px > sL ? 14 : 0; tx((q.name || "").slice(0, 12), sL, py, { c: "#c9bee6" }); bar(sL, py + 10, 44, 4, q.dead ? 0 : q.down ? q.down / 25 : q.hp / q.mx, q.down ? "#ff4a5e" : "#8de36f", q.down ? "#a51c34" : "#4c9b45"); } });
@@ -490,7 +479,7 @@ html.mxsurv{overflow:hidden}`;
     // freccia verso chi gioca con te, quando è fuori schermo
     G.P.forEach(q => { if (q.i === me || q.dead) return; const X = q.x - ox, Y = q.y - oy; if (X > 0 && X < VW && Y > 0 && Y < VH) return; const a = atan2(Y - VH / 2, X - VW / 2), x = cl(X, 14, VW - 14), y = cl(Y, 60, VH - 60); disc(x, y, 7, INK); disc(x, y, 6, q.down ? "#ff4a5e" : "#6d36c4"); lineP(x, y, x + cos(a) * 9, y + sin(a) * 9, "#ffd35c", 2); });
     if (touch) {
-      const pad = ([x, y, r], c, on) => { disc(u(x), u(y), u(r), on ? "rgba(90,66,150,.8)" : "rgba(30,20,56,.62)"); ringP(u(x), u(y), u(r), c, 2); };
+      const pad = ([x, y, r], c, on) => { const o = window.MX_GUI3.orb("#33265a", { r: u(r), dep: 3, ring: c, side: "#2a1f4c", off: 1 }); ctx.globalAlpha = on ? 1 : .88; ctx.drawImage(o, u(x) - (o.width >> 1), u(y) - u(r) - 1 + (on ? 2 : 0)); ctx.globalAlpha = 1; };
       const s = ST.id != null ? [ST.x, ST.y] : P.stick; disc(u(s[0]), u(s[1]), u(52), "rgba(30,20,56,.5)"); ringP(u(s[0]), u(s[1]), u(52), "#8a7fb0", 1); disc(u(s[0] + ST.dx * .72), u(s[1] + ST.dy * .72), u(24), INK); disc(u(s[0] + ST.dx * .72), u(s[1] + ST.dy * .72), u(22), "#c59bff"); disc(u(s[0] + ST.dx * .72) - 1, u(s[1] + ST.dy * .72) - 2, u(13), "#e6d8ff");
       pad(P.fire, "#ff8a4c", FB.id != null); const fx0 = u(P.fire[0]), fy0 = u(P.fire[1]); icon(ctx, w.id, fx0 - 16 + (FB.id != null ? cl(round(FB.dx / 6), -5, 5) : 0), fy0 - 13 + (FB.id != null ? cl(round(FB.dy / 6), -5, 5) : 0), 2); tx(p.rl > 0 ? "ricarica" : am, fx0, fy0 + 7, { c: w.a ? "#fff" : "#ff8d97", a: "c" }); if (p.rl > 0) bar(fx0 - 12, fy0 + 17, 24, 2, 1 - p.rl / (p.rm || 1), "#ffd35c", "#ffd35c");
       if (p.w.length > 1) { pad(P.swap, "#8a7fb0"); icon(ctx, p.w[(p.cur + 1) % p.w.length].id, u(P.swap[0]) - 8, u(P.swap[1]) - 4); } pad(P.rel, "#8a7fb0"); tx("R", u(P.rel[0]) + 1, u(P.rel[1]) - 3, { c: "#d9cdf5", a: "c" });
@@ -604,7 +593,7 @@ html.mxsurv{overflow:hidden}`;
 
   // ------------------------------------------------------------------ anteprime dei premi
   if (KX) KX.art.surv = (c, it, s) => {
-    if (it.s === "mucca") { c.imageSmoothingEnabled = false; c.drawImage(cowSpr(it.v, "d", 0), s / 2 - 42, s - 104, 84, 108); return true; }
+    if (it.s === "mucca") { c.imageSmoothingEnabled = false; c.drawImage(cowSpr(it.v, "d", 0), s / 2 - 55, s - 96, 110, 110); return true; }
     if (it.s === "notte") { const N = NIGHT[it.id] || NIGHT[""], o = night; night = N; mapC = null; const m = drawMap(); c.imageSmoothingEnabled = false; c.drawImage(m, RX[1] * T + 8, (RY[1] - 1) * T, 56, 56, 0, 0, s, s); c.fillStyle = `rgba(${N.sh.slice(0, 3)},.25)`; c.fillRect(0, 0, s, s); night = o; mapC = null; return true; }
   };
 

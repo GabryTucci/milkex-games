@@ -57,7 +57,7 @@ html.mxkart{overflow:hidden}`;
   box.innerHTML = `<canvas></canvas><div class="ktt ktl"><button class="ib" id="ktH" type="button" aria-label="Esci dal gioco">${svg("home")}</button><button class="ib" id="ktS" type="button" aria-label="Suoni">${svg("snd")}</button></div><div class="ktt ktr"><button class="ib" id="ktP" type="button" aria-label="Pausa">${svg("pause")}</button></div><div class="kto" id="ktO"></div>`;
   document.body.append(box);
   const cv = box.querySelector("canvas"), ctx = cv.getContext("2d", { alpha: false }), over = box.querySelector("#ktO"), $ = s => box.querySelector(s);
-  const title = (s, sc = 4, c = "#ffd35c", c2 = "#f0742f") => { const w = PX.width(s) + 2, d = PX.mk(w, 11), x = d.getContext("2d"); PX.text(x, s, 1, 1, { c, c2, o: INK }); d.className = "t"; d.style.width = w * min(sc, floor((min(innerWidth, 480) - 60) / w * 2) / 2 || 1) + "px"; d.setAttribute("role", "img"); d.setAttribute("aria-label", s); return d; };
+  const title = window.MX_GUI3.title;
   const slot = (id, c) => { const e = over.querySelector(id); if (e) e.replaceWith(c); };
 
   let CW = 0, CV = 0, Z = 3, VW = 0, VH = 0, LZ = 1, F = 200, HOR = 80, CD = 80, CHH = 33, img = null, buf = null, safeT = 0, safeL = 0, safeB = 0;
@@ -293,7 +293,7 @@ html.mxkart{overflow:hidden}`;
     }
     ctx.putImageData(img, 0, HOR);
   }
-  const tx = (s, x, y, o) => PX.text(ctx, s, x, y, o), disc = (x, y, r, c) => { ctx.fillStyle = c; for (let i = -r; i < r; i++) { const w = round(sqrt(max(0, r * r - (i + .5) ** 2))); ctx.fillRect(round(x) - w, round(y) + i, w * 2, 1); } };
+  const HUD = window.MX_GUI3.hud(cv), tx = (s, x, y, o) => HUD.tx(ctx, s, x, y, o), disc = (x, y, r, c) => { ctx.fillStyle = c; for (let i = -r; i < r; i++) { const w = round(sqrt(max(0, r * r - (i + .5) ** 2))); ctx.fillRect(round(x) - w, round(y) + i, w * 2, 1); } };
   const hoop = (x, y, r, c, t = 1) => { ctx.fillStyle = c; const n = max(12, round(r * 5)); for (let i = 0; i < n; i++) { const a = i / n * TAU; ctx.fillRect(round(x + cos(a) * r), round(y + sin(a) * r), t, t); } };
   function draw() {
     if (!SK) { SK = A.skies(G.T, HOR + 8); }
@@ -316,7 +316,7 @@ html.mxkart{overflow:hidden}`;
     for (const f of G.FX) { const n = 36, s = f.l > .25 ? 3 : 2; ctx.fillStyle = f.c; for (let i = 0; i < n; i++) { const p = pro(f.x + cos(i / n * TAU) * f.r, f.y + sin(i / n * TAU) * f.r); if (p) ctx.fillRect(round(p[0]), round(p[1] - 3 * p[2]), max(1, round(s * min(3, p[2]))), max(1, round(s * min(2, p[2] * .6)))); } }
     const R = mine(); if (R && !G.demo && (R.bo > .15 || R.hi > 0)) { ctx.fillStyle = "rgba(255,255,255,.55)"; for (let i = 0; i < 9; i++) { const q = random() * TAU, r = max(VW, VH) * (.42 + random() * .12); ctx.fillRect(round(VW / 2 + cos(q) * r), round(VH / 2 + sin(q) * r * .7), 1 + abs(cos(q)) * 12 | 0, 1); } }
     if (R && R.slo > 0 && !G.demo) { ctx.fillStyle = "rgba(255,211,92,.12)"; ctx.fillRect(0, 0, VW, VH); } if (R && R.tun > 0 && !G.demo) { ctx.fillStyle = "rgba(141,85,232,.14)"; ctx.fillRect(0, 0, VW, VH); }
-    if (!G.demo && over.childElementCount === 0) hud();
+    if (!G.demo && over.childElementCount === 0) hud(); HUD.flush();
   }
   function kartDraw(R, p, ca, cx0, bill, shade) {
     let rel = nrm(R.a - ca) - atan2(p[0] - cx0, F); if (R.dr) rel += R.dr * .42; else rel += R.st * .13; if (R.sp > 0) rel += (R.sp) * 11; if (R.trick) rel += R.vz * .055; const mineR = R.i === me && !R.fin, z = max(R.z, R.fall > 0 ? -400 : 0) + sin(R.hop * PI) * 7; if (R.fall > 0 && R.z < -140) return; if (R.z >= 0) shade(p, 13);
@@ -339,11 +339,11 @@ html.mxkart{overflow:hidden}`;
     const roll = R.roll > 0 ? ITK[floor(G.t * 16) % ITK.length] : R.it, P = pads();
     if (!touch) { const X = cx - 17, Y = u(safeT + 12); ctx.fillStyle = INK; ctx.fillRect(X, Y, 34, 34); ctx.fillStyle = R.it ? "#5a3f9a" : "#241a3e"; ctx.fillRect(X + 2, Y + 2, 30, 30); if (roll) { icon(roll, X + 4, Y + 4); if (R.it) tx(IT[R.it].n, cx, Y + 38, { a: "c", c: "#fff" }); } if (G.mode !== "time") tx((R.cd > 0 ? "" : "Q  ") + R.C.an + (R.cd > 0 ? "  " + Math.ceil(R.cd) + " s" : ""), 10, VH - 16, { c: R.cd > 0 ? "#8a7fb0" : "#8fe3ff" }); }
     else if (!R.fin) {
-      const pad = ([x, y, r], c, on, bg) => { disc(u(x), u(y), u(r), INK); disc(u(x), u(y), u(r) - 1, on ? "#5a3f9a" : bg || "#2a1f4c"); hoop(u(x), u(y), u(r) - 3, c); };
+      const pad = ([x, y, r], c, on, bg) => { const o = window.MX_GUI3.orb(bg || "#3a2a66", { r: u(r), dep: 3, ring: c, side: "#2a1f4c", off: 1 }); ctx.drawImage(o, u(x) - (o.width >> 1), u(y) - u(r) - 1 + (on ? 2 : 0)); };
       if (tilting()) { const [x, y, q] = P.gas, on = GA.id != null; pad([x, y, q], on ? "#8dff9a" : "#4fc46a", on, on ? null : "#1c4a34"); tx("GAS", u(x) + 1, u(y) - 7, { s: 2, a: "c", c: "#fff" });
         // indicatore dello sterzo, in basso al centro
         const w = u(CW > CV ? 150 : 96), X = round(cx - w / 2), Y = u(CV - safeB - 22), k = round(cx + TL.v * w / 2); ctx.fillStyle = INK; ctx.fillRect(X - 2, Y - 2, w + 4, 7); ctx.fillStyle = "#3a2a66"; ctx.fillRect(X, Y, w, 3); ctx.fillStyle = "#d9cdf5"; ctx.fillRect(round(cx), Y - 1, 1, 5); ctx.fillStyle = INK; ctx.fillRect(k - 3, Y - 4, 7, 11); ctx.fillStyle = "#ffd35c"; ctx.fillRect(k - 2, Y - 3, 5, 9); }
-      else { const s = SP.id != null ? [SP.x, SP.y] : P.stick; ctx.globalAlpha = .55; disc(u(s[0]), u(s[1]), u(54), "#1e1438"); ctx.globalAlpha = 1; hoop(u(s[0]), u(s[1]), u(54), "#8a7fb0"); const kx = u(s[0] + SP.dx * .7), ky = u(s[1] + SP.dy * .5); disc(kx, ky, u(25), INK); disc(kx, ky, u(23), "#c59bff"); disc(kx - 1, ky - 2, u(14), "#e6d8ff"); }
+      else { const s = SP.id != null ? [SP.x, SP.y] : P.stick; ctx.globalAlpha = .55; disc(u(s[0]), u(s[1]), u(54), "#1e1438"); ctx.globalAlpha = 1; hoop(u(s[0]), u(s[1]), u(54), "#8a7fb0"); const kx = u(s[0] + SP.dx * .7), ky = u(s[1] + SP.dy * .5); { const o = window.MX_GUI3.orb("#b48cff", { r: u(26), dep: 3, ring: "#d9c6ff", side: "#5a3f9a" }); ctx.drawImage(o, kx - (o.width >> 1), ky - u(26) - 1); } }
       const lv = level(R.dc); pad(P.dr, R.dr ? DRC[lv] : "#ff8a4c", DB.id != null); tx("DERIVA", u(P.dr[0]) + 1, u(P.dr[1]) - 3, { a: "c", c: "#fff" }); if (R.dr) { const q = min(1, R.dc / DRT[2]), n = round(q * 40); ctx.fillStyle = DRC[lv]; for (let i = 0; i < n; i++) { const w = -PI / 2 + i / 40 * TAU; ctx.fillRect(round(u(P.dr[0]) + cos(w) * (u(P.dr[2]) + 2)), round(u(P.dr[1]) + sin(w) * (u(P.dr[2]) + 2)), 2, 2); } }
       pad(P.it, R.it ? "#ffd35c" : "#5a4c7a", false, R.it ? "#5a3f9a" : null); if (roll) icon(roll, u(P.it[0]) - 13, u(P.it[1]) - 14); else tx("?", u(P.it[0]) + 1, u(P.it[1]) - 7, { s: 2, a: "c", c: "#5a4c7a" }); if (G.mode !== "time") { pad(P.ab, R.cd > 0 ? "#5a4c7a" : "#6fd0ff", false, R.cd > 0 ? null : "#1f4a6e"); if (R.cd > 0) tx(Math.ceil(R.cd), u(P.ab[0]) + 1, u(P.ab[1]) - 3, { a: "c", c: "#9a90b2" }); else tx("★", u(P.ab[0]) + 1, u(P.ab[1]) - 7, { s: 2, a: "c", c: "#8fe3ff" }); }
     }

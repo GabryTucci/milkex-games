@@ -437,11 +437,8 @@ const MUULE_LEVELS = [
   // Gli oggetti sulla scacchiera restano nitidi: lì conta riconoscerli al volo
   const PX = window.MX_PX, INK = "#140c1e", grid = (a, P, w = a[0].length) => { const D = {}; a.forEach((l, y) => { for (let x = 0; x < l.length;) { const c = l[x]; let n = 1; while (l[x + n] === c) n++; if (P[c]) D[c] = (D[c] || "") + `M${x} ${y}h${n}v1h-${n}z`; x += n; } }); return `<svg viewBox="0 0 ${w} ${a.length}" shape-rendering="crispEdges" aria-hidden="true">${Object.keys(D).map(c => `<path fill="${P[c]}" d="${D[c]}"/>`).join("")}</svg>`; };
   const ai = d => grid(d.split("/"), { a: "#cdb8f2", b: "#ff9a4c", c: "#ffd35c" });
-  // scritta a pixel, anche su più righe; w è lo spazio in pixel dello schermo. Se una parola non ci sta si rimpicciolisce
-  function pix(t, o = {}) {
-    let z = o.s || 3; const w = o.w || Math.min(460, innerWidth - 28) - 56, long = () => Math.max(...t.split(" ").map(q => PX.width(q, z))); while (z > 1.5 && long() > w) z -= .5; const L = PX.wrap(t, w / z), W = Math.max(...L.map(l => PX.width(l))) + 2, c = PX.mk(W, L.length * 11), x = c.getContext("2d");
-    L.forEach((l, i) => PX.text(x, l, o.a === "l" ? 1 : W / 2, i * 11 + 1, { c: o.c || "#ffd35c", c2: o.c2 === undefined ? "#f0742f" : o.c2, o: INK, a: o.a === "l" ? "l" : "c" })); c.className = "px"; c.style.width = W * z + "px"; c.style.height = L.length * 11 * z + "px"; c.setAttribute("role", "img"); c.setAttribute("aria-label", t); return c;
-  }
+  // scritte: quelle grandi sono scolpite (milk-gui3d.js), quelle piccole restano testo
+  const G3 = window.MX_GUI3; function pix(t, o = {}) { const s = o.s || 3, w = o.w || Math.min(460, innerWidth - 28) - 64; return s < 2.4 ? G3.small(t, s * 7.6, o.c === undefined ? "#ffd35c" : o.c, o.a) : G3.text(G3.nice(t), { h: s * 10, w, a: o.a, ...(o.c2 === "" ? { c: o.c || "#ffffff", c2: "#d9cdf5", e: "#4a3a7c" } : o.c ? { c: o.c, c2: o.c2 || o.c, e: "#4a3a7c" } : {}) }); }
   const num = (e, t, o) => { t = String(t); const k = t + (o.c || ""); if (e.dataset.t === k) return; e.dataset.t = k; e.replaceChildren(pix(t, { c2: "", c: "#fff", ...o })); };
 
   // ------------------------------------------------------------------ stile
@@ -449,7 +446,7 @@ const MUULE_LEVELS = [
   css.textContent = `
 .mxml{--u-bg:#120c24;--u-pan:#1d1533;--u-ink:#f3edff;--u-2:#c9bee6;--u-mut:#a99ccc;--u-line:#55438a;--u-acc:#ffb35c;--u-btn:#e8742f;--u-vio:#a57bff;--u-cell:#2b2050;--u-cell2:#352860;--wc:#db6a2c;--nx:#db6a2c;--ink:#140c1e;
   background-color:var(--u-bg)!important;color:var(--u-ink);cursor:default!important;touch-action:manipulation!important;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;font:400 15px/1.45 "Geist",system-ui,sans-serif}
-.mxml *{box-sizing:border-box}.mxml button{font:inherit;color:inherit;cursor:pointer}.mxml button:focus-visible,.mxml canvas:focus-visible{outline:3px solid #ffd35c;outline-offset:2px}.mxml canvas:not(.ucow):not(.ubg):not(.mxcbg){position:static!important;inset:auto!important}.mxml .ucow{right:auto!important;bottom:auto!important}
+.mxml *{box-sizing:border-box}.mxml button{font:inherit;color:inherit;cursor:pointer}.mxml button:focus-visible,.mxml canvas:focus-visible{outline:3px solid #ffd35c;outline-offset:2px}.mxml canvas:not(.ucow):not(.ubg):not(.mxcbg):not(.orb){position:static!important;inset:auto!important}.mxml .ucow{right:auto!important;bottom:auto!important}
 .mxml canvas.px{display:block;margin:0 auto;image-rendering:pixelated;max-width:100%}.mxml canvas.ubg{position:absolute!important;inset:0!important;width:100%;height:100%;image-rendering:pixelated;pointer-events:none}
 .mxml .uhud{position:absolute;left:0;right:0;top:0;height:calc(60px + env(safe-area-inset-top));padding:env(safe-area-inset-top) calc(12px + env(safe-area-inset-right)) 0 calc(12px + env(safe-area-inset-left));display:flex;align-items:center;gap:8px;z-index:5}
 .mxml .uhud .mxhome,.mxml .uhud .mxsnd,.mxml .upill,.mxml .ugo,.mxml .mxname button{border:3px solid var(--ink)!important;border-radius:0!important;background:#3a2a66!important;color:#f3edff!important;box-shadow:inset 3px 3px 0 #6a52a8,inset -3px -3px 0 #22173f;font-weight:600;transition:none}
@@ -463,14 +460,12 @@ const MUULE_LEVELS = [
 .mxml .uw{position:relative;overflow:hidden}
 .mxml .uwi{position:relative;width:min(520px,100%);margin:0 auto;padding:34px 0 34px}.mxml .uwh{width:fit-content;max-width:calc(100% - 28px);margin:0 auto 14px;padding:12px 18px 14px;text-align:center;background:var(--u-pan);border:3px solid var(--ink);box-shadow:0 0 0 3px var(--wc)}.mxml .uwh small{font:500 13px "Geist Mono",monospace;color:var(--u-mut)}.mxml .uwh h2{margin:7px 0 8px}.mxml .uwh em{font:500 15px "Geist Mono",monospace;color:color-mix(in srgb,var(--wc) 55%,#fff)}
 .mxml .uway{position:relative}
-.mxml .nd{position:absolute;width:56px;height:56px;margin:-28px 0 0 -28px;border:3px solid var(--ink);background:var(--u-pan);padding:0;display:grid;place-items:center;box-shadow:inset 0 0 0 3px var(--wc),0 5px 0 var(--ink)}@media (hover:hover){.mxml .nd:hover:not(:disabled){filter:brightness(1.18)}}.mxml .nd:active:not(:disabled){transform:translateY(3px);box-shadow:inset 0 0 0 3px var(--wc),0 2px 0 var(--ink)}
-.mxml .nd.done{background:var(--wc);box-shadow:inset 3px 3px 0 color-mix(in srgb,var(--wc) 55%,#fff),inset -3px -3px 0 color-mix(in srgb,var(--wc) 60%,#000),0 5px 0 var(--ink)}
-.mxml .nd.ex{outline:3px solid #ffd35c}.mxml .nd.hard:not(.done){box-shadow:inset 0 0 0 3px var(--wc),inset 0 0 0 6px var(--ink),inset 0 0 0 8px var(--wc),0 5px 0 var(--ink)}
-.mxml .nd:disabled{background:#1a1230;box-shadow:inset 0 0 0 3px #33265a,0 5px 0 var(--ink);cursor:default}.mxml .nd.ex:disabled{outline-color:#6b5a3a}
-.mxml .nd.now{box-shadow:inset 0 0 0 3px var(--wc),0 5px 0 var(--ink),0 0 0 6px #fff;animation:uN 1.1s steps(2,jump-none) infinite}@keyframes uN{to{box-shadow:inset 0 0 0 3px var(--wc),0 5px 0 var(--ink),0 0 0 9px var(--wc)}}
+.mxml .nd{position:absolute;width:64px;height:74px;margin:-34px 0 0 -32px;border:0;background:none;padding:0 0 10px;display:grid;place-items:center}.mxml .nd .orb{position:absolute!important;inset:0!important;width:100%;height:100%;image-rendering:pixelated}.mxml .nd .g3s{position:relative;color:#fff!important;font-weight:800;font-size:19px!important;text-shadow:0 2px 0 rgba(20,12,30,.75),0 0 3px #140c1e}.mxml .nd.ex{width:76px;height:86px;margin:-40px 0 0 -38px}.mxml .nd:disabled .g3s{color:#8f83b4!important;text-shadow:0 -1px 0 #0d0819}
+@media (hover:hover){.mxml .nd:hover:not(:disabled){filter:brightness(1.12)}}.mxml .nd:active:not(:disabled){transform:translateY(4px)}.mxml .nd:disabled{cursor:default}
+.mxml .nd.now::before{content:"";position:absolute;inset:-9px -9px -1px;border-radius:50%;border:4px solid #fff;animation:uN 1.1s ease-in-out infinite alternate}@keyframes uN{to{inset:-14px -14px -6px;border-color:var(--wc)}}
 .mxml .nd .sts{position:absolute;bottom:-18px;left:50%;transform:translateX(-50%);display:flex}.mxml .nd .sts svg{width:19.5px;height:19.5px;margin:0 -1px}.mxml .nd .sts svg:nth-child(2){transform:translateY(3px)}
-.mxml .nd small{position:absolute;top:-25px;left:50%;transform:translateX(-50%);font:600 12px/1 "Geist Mono",monospace;color:#ffd35c;background:var(--ink);padding:3px 6px;white-space:nowrap}
-.mxml .ucow{position:absolute!important;width:104px!important;height:78px!important;pointer-events:none;image-rendering:pixelated}.mxml .udec{position:absolute;width:66px;height:66px;opacity:.5;pointer-events:none}.mxml .udec canvas{width:66px;height:66px;display:block;image-rendering:pixelated}
+.mxml .nd small{position:absolute;z-index:1;top:-20px;border-radius:7px;left:50%;transform:translateX(-50%);font:600 12px/1 "Geist Mono",monospace;color:#ffd35c;background:var(--ink);padding:3px 6px;white-space:nowrap}
+.mxml .ucow{position:absolute!important;width:104px!important;height:78px!important;pointer-events:none;image-rendering:pixelated}.mxml .udec{position:absolute;width:66px;height:66px;opacity:.85;pointer-events:none}.mxml .udec canvas{width:66px;height:66px;display:block;image-rendering:pixelated}
 /* partita */
 .mxml .upl{position:absolute;inset:0;padding:calc(64px + env(safe-area-inset-top)) 8px calc(10px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:8px}.mxml .upl[hidden]{display:none}.mxml .upl>*{position:relative}
 .mxml .utop{width:min(560px,100%);display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:stretch;flex:none;padding-top:4px}
@@ -492,7 +487,7 @@ const MUULE_LEVELS = [
 .mxml .ust{display:flex;justify-content:center;gap:4px;margin:12px 0 8px}.mxml .ust svg{width:65px;height:65px}.mxml .ust svg:nth-child(2){transform:translateY(-10px)}.mxml .ust.pop svg{animation:uS .4s steps(5) both;animation-delay:calc(var(--i)*.16s)}@keyframes uS{from{opacity:0;scale:.3}}
 .mxml .urw{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px}.mxml .usc{margin:4px 0 12px}.mxml .ucd ol{text-align:left;columns:2;padding-left:24px;font-size:14px;color:var(--u-2);margin:8px 0}.mxml .ucd ol .me{color:var(--u-acc)}.mxml .mxu{font-style:italic;color:var(--u-acc)}.mxml .mxname input{color:var(--u-ink);border:3px solid #55438a;border-radius:0;background:#140e26}
 .mxml .udex{display:grid;gap:10px;text-align:left}.mxml .udex .urule{margin:0}.mxml .ucd.big{width:min(680px,100%)}
-html.mxmuule .gamebtn{display:none!important}html.mxeco .mxml .nd.now{animation:none}html.noanim .mxml *{animation-duration:.01s!important;animation-iteration-count:1!important;transition-duration:.01s!important}html.noanim .mxml .nd.now{animation:none}html.noanim .mxml .umsg.on{animation:uM 1.15s steps(1) both!important}@media (prefers-reduced-motion:reduce){.mxml .nd.now{animation:none}}
+html.mxmuule .gamebtn{display:none!important}html.mxeco .mxml .nd.now::before{animation:none}html.noanim .mxml *{animation-duration:.01s!important;animation-iteration-count:1!important;transition-duration:.01s!important}html.noanim .mxml .nd.now::before{animation:none}html.noanim .mxml .umsg.on{animation:uM 1.15s steps(1) both!important}@media (prefers-reduced-motion:reduce){.mxml .nd.now::before{animation:none}}
 .mxml .mxcb{border:3px solid var(--ink)!important;border-radius:0!important;background:#3a2a66!important;color:#f3edff!important;box-shadow:inset 3px 3px 0 #6a52a8,inset -3px -3px 0 #22173f!important;padding:9px 14px!important}
 .mxml .uchest{position:absolute;left:calc(14px + env(safe-area-inset-left));bottom:calc(16px + env(safe-area-inset-bottom));z-index:6}.mxml.play .uchest{display:none!important}
 .mxml .mxcbg.soft{opacity:.7}
@@ -519,31 +514,37 @@ html.mxmuule .gamebtn{display:none!important}html.mxeco .mxml .nd.now{animation:
   function cow(c, w, mood = 0, t = performance.now()) {
     if (!window.MX_COW || !c) return; const x = c.getContext("2d", { willReadFrequently: true }), k = c.width / 74; x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, c.width, c.height); x.save();
     if (MONDI[w].m) { x.translate(c.width * .54, c.height * (.52 - .05 * mood * Math.abs(Math.sin(t / 130)))); x.scale(k * .92, k * .92); window.MX_COW.astro(x, t, 0, 0, -.18 + mood * .25 * Math.sin(t / 160), KX && KX.fit("muule")); }
-    else { x.translate(c.width * .47, c.height * (.9 - .16 * mood * Math.abs(Math.sin(t / 130)))); x.scale(k, k); window.MX_COW.draw(x, t, { p: 0, walk: 0, crouch: 0, lie: 0, graze: 0, chew: 0, closed: mood < 0 ? 1 : 0, moo: mood > 0 ? 1 : 0 }, false, KX && KX.fit("muule")); } x.restore(); PX.hard(x, c.width, c.height, {});
+    else { x.translate(c.width * .47, c.height * (.9 - .16 * mood * Math.abs(Math.sin(t / 130)))); x.scale(k, k); window.MX_COW.draw(x, t, { p: 0, walk: 0, crouch: 0, lie: 0, graze: 0, chew: 0, closed: mood < 0 ? 1 : 0, moo: mood > 0 ? 1 : 0 }, false, KX && KX.fit("muule")); } x.restore();
   }
 
-  // sfondo di un mondo: due tinte mescolate con la retinatura e i simboli della sua materia. Un pixel vale 3 punti dello schermo
-  const Q = 3, SYM = [["+", "=", "?", "×"], ["Q", "m", "ΔT", "°C"], ["Fe", "Si", "Ca", "K"], ["★", "·", "g", "·"], ["H", "O", "C", "N"], ["2", "4", "8", "16"], ["ψ", "?", "½", "ψ"], ["λ", "n", "°", "λ"], ["α", "β", "γ", "τ"].map(q => q === "α" ? "He" : q === "β" ? "e−" : q === "τ" ? "½" : q), ["↑", "↓", "↑", "↓"], ["∞", "·", "★", "·"], ["↓", "←", "↑", "→"]];
+  // sfondo di un mondo: due tinte mescolate con la retinatura e i simboli della sua materia. Un pixel vale 2 punti dello schermo
+  const Q = 2, SYM = [["+", "=", "?", "×"], ["Q", "m", "ΔT", "°C"], ["Fe", "Si", "Ca", "K"], ["★", "·", "g", "·"], ["H", "O", "C", "N"], ["2", "4", "8", "16"], ["ψ", "?", "½", "ψ"], ["λ", "n", "°", "λ"], ["α", "β", "γ", "τ"].map(q => q === "α" ? "He" : q === "β" ? "e−" : q === "τ" ? "½" : q), ["↑", "↓", "↑", "↓"], ["∞", "·", "★", "·"], ["↓", "←", "↑", "→"]];
   const mix = (a, b, k) => { const p = PX.rgb(a), q = PX.rgb(b); return p.map((v, i) => Math.round(v + (q[i] - v) * k)); }, B4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
   function ground(c, w, W, H, next) {
     const nw = c.width = Math.max(1, Math.ceil(W / Q)), nh = c.height = Math.max(1, Math.ceil(H / Q)), x = c.getContext("2d"); if (box.classList.contains("mxcsky")) return;   // con uno sfondo della collezione resta quello
     const A = mix("#120c24", MONDI[w].c, .3), Z = mix("#120c24", MONDI[next].c, next === w ? .12 : .3), im = x.createImageData(nw, nh), d = new Uint32Array(im.data.buffer), N = 7, pal = Array.from({ length: N + 1 }, (_, i) => { const v = A.map((q, k) => Math.round(q + (Z[k] - q) * i / N)); return (0xff000000 | v[2] << 16 | v[1] << 8 | v[0]) >>> 0; });
     for (let y = 0; y < nh; y++) { const u = (next === w ? y / nh : Math.max(0, y / nh * 2 - 1)) * N, k = u | 0, f = (u - k) * 16; for (let i = 0; i < nw; i++) d[y * nw + i] = pal[Math.min(N, k + (f > B4[(y & 3) << 2 | i & 3] ? 1 : 0))]; }
     x.putImageData(im, 0, 0); let sd = w * 97 + 13; const R = () => (sd = (sd * 16807 + 11) % 2147483647) / 2147483647, col = `rgba(${mix(MONDI[w].c, "#ffffff", .35)},`;
-    for (let i = 0, n = nw * nh / 420 | 0; i < n; i++) { x.fillStyle = col + (.12 + R() * .3).toFixed(2) + ")"; x.fillRect(R() * nw | 0, R() * nh | 0, 1, 1); }
-    x.globalAlpha = .15; const c0 = "#" + mix(MONDI[w].c, "#ffffff", .4).map(v => v.toString(16).padStart(2, "0")).join(""); for (let y = 8; y < nh - 10; y += 26) for (let i = (y / 26 & 1) * 20 + 4; i < nw - 8; i += 42) PX.text(x, SYM[w][R() * 4 | 0], i + R() * 14 | 0, y + R() * 10 | 0, { c: c0, o: null, s: R() < .3 ? 2 : 1 }); x.globalAlpha = 1;
+    for (let i = 0, n = nw * nh / 900 | 0; i < n; i++) { x.fillStyle = col + (.12 + R() * .3).toFixed(2) + ")"; x.fillRect(R() * nw | 0, R() * nh | 0, 1, 1); }
+    // simboli incisi nel fondo: un filo di luce sotto e d'ombra sopra
+    x.textAlign = "center"; x.textBaseline = "middle"; for (let y = 24; y < nh - 14; y += 40) for (let i = (y / 40 & 1) * 32 + 18; i < nw - 8; i += 66) { const s = SYM[w][R() * 4 | 0], X = i + R() * 20 | 0, Y = y + R() * 14 | 0; x.font = `800 ${14 + R() * 14 | 0}px "Geist",system-ui,sans-serif`; x.fillStyle = col + ".16)"; x.fillText(s, X + 1, Y + 1); x.fillStyle = "rgba(10,5,24,.42)"; x.fillText(s, X, Y); }
+    // sfere mezze nascoste ai lati, come pianeti lontani
+    const RP = G3.ramp("#" + mix("#1a1034", MONDI[w].c, .5).map(v => v.toString(16).padStart(2, "0")).join("")), im2 = x.getImageData(0, 0, nw, nh), e = new Uint32Array(im2.data.buffer);
+    for (let q = 0, n = Math.max(3, nh / 90 | 0); q < n; q++) { const r = 7 + R() * R() * 26, sd2 = q & 1, X0 = sd2 ? nw - R() * r * 1.1 : R() * r * 1.1, Y0 = (q + .2 + R() * .6) / n * nh; for (let y = Math.max(0, Y0 - r | 0); y < Math.min(nh, Y0 + r); y++) for (let i = Math.max(0, X0 - r | 0); i < Math.min(nw, X0 + r); i++) { const a = (i + .5 - X0) / r, b = (y + .5 - Y0) / r, z = 1 - a * a - b * b; if (z > 0) e[y * nw + i] = RP[Math.max(0, Math.min(4, Math.round((-a * .45 - b * .6 + Math.sqrt(z) * .62) * 3.6 + .3 + (B4[(y & 3) << 2 | i & 3] / 16 - .5))))]; } }
+    x.putImageData(im2, 0, 0);
   }
-  // il sentiero: pietre quadrate da un livello all'altro
+  // il sentiero: sassi tondi da un livello all'altro
   function trail(c, pts, W, H, col) {
-    c.width = Math.ceil(W / Q); c.height = Math.ceil(H / Q); const x = c.getContext("2d"), P = [], hi = mix(col, "#ffffff", .45), lo = mix(col, "#120c24", .25); for (let k = 1; k < pts.length; k++) { const [a, b] = pts[k - 1], [e, f] = pts[k], m = (f - b) / 2; for (let i = 0; i < 6; i++) { const u = i / 6, v = 1 - u; P.push([(v * v * v * a + 3 * v * v * u * a + 3 * v * u * u * e + u * u * u * e) / 100 * W / Q | 0, (v * v * v * b + 3 * v * v * u * (b + m) + 3 * v * u * u * (f - m) + u * u * u * f) / Q | 0]); } }
-    for (const [i, y] of P) { x.fillStyle = INK; x.fillRect(i - 3, y - 2, 6, 6); } for (const [i, y] of P) { x.fillStyle = `rgb(${lo})`; x.fillRect(i - 2, y - 1, 4, 4); x.fillStyle = `rgb(${hi})`; x.fillRect(i - 2, y - 1, 4, 1); }
+    c.width = Math.ceil(W / Q); c.height = Math.ceil(H / Q); const x = c.getContext("2d"), P = [], h = "#" + mix(col, "#2b2050", .35).map(v => v.toString(16).padStart(2, "0")).join(""), st = G3.plate({ pw: 11, ph: 10, col: h, side: "#1a1034", r: 4, bev: 3, dep: 2 });
+    for (let k = 1; k < pts.length; k++) { const [a, b] = pts[k - 1], [e, f] = pts[k], m = (f - b) / 2; for (let i = 1; i < 6; i++) { const u = i / 6, v = 1 - u; P.push([(v * v * v * a + 3 * v * v * u * a + 3 * v * u * u * e + u * u * u * e) / 100 * W / Q | 0, (v * v * v * b + 3 * v * v * u * (b + m) + 3 * v * u * u * (f - m) + u * u * u * f) / Q | 0]); } }
+    for (const [i, y] of P) x.drawImage(st, i - 5, y - 5);
   }
-  const decC = new Map(); function decor(k) { let c = decC.get(k); if (!c) { c = PX.mk(22, 22); const x = c.getContext("2d"); try { x.drawImage(IMG[k], 0, 0, 22, 22); } catch { } PX.hard(x, 22, 22, {}); decC.set(k, c); } const o = PX.mk(22, 22); o.getContext("2d").drawImage(c, 0, 0); return o; }
+  const decC = new Map(); function decor(k) { let c = decC.get(k); if (!c) { c = PX.mk(33, 33); const x = c.getContext("2d"); try { x.drawImage(IMG[k], 0, 0, 33, 33); } catch { } G3.puff(c, 7); decC.set(k, c); } const o = PX.mk(33, 33); o.getContext("2d").drawImage(c, 0, 0); return o; }
   function paintMap() {
     if (box.hidden || map.hidden) return; map.querySelectorAll(".uw").forEach((e, w) => { ground(e.querySelector(".ubg"), w, e.clientWidth, e.clientHeight, Math.min(w + 1, MONDI.length - 1)); const y = e.querySelector(".uway"); trail(y.querySelector(".ubg"), e.pts, y.clientWidth, y.clientHeight, MONDI[w].c); });
     imgs().then(() => map.querySelectorAll(".udec").forEach(e => { if (!e.firstChild) e.append(decor(e.dataset.k)); }));
   }
-  const ttl = t => $("h1").replaceChildren(pix(t, { s: innerWidth > 700 ? 3 : PX.width(t, 2) + 4 <= innerWidth - (box.classList.contains("play") ? 258 : 180) ? 2 : 1.5, w: 9999, a: "l" }));
+  const ttl = t => $("h1").replaceChildren(G3.text(G3.nice(t), { h: innerWidth > 700 ? 34 : 24, w: innerWidth - (box.classList.contains("play") ? 262 : 196), a: "l", one: 1 }));
 
   // ------------------------------------------------------------------ mappa
   function showMap(at) {
@@ -558,7 +559,7 @@ html.mxmuule .gamebtn{display:none!important}html.mxeco .mxml .nd.now{animation:
       ${world(now) === w ? `<canvas class="ucow" width="69" height="52" style="top:${pts[(now - 1) % 12][1] - 52}px;left:calc(${pts[(now - 1) % 12][0]}% ${pts[(now - 1) % 12][0] > 50 ? "- 142px" : "+ 38px"})"></canvas>` : ""}</div></div></section>`;
     }).join("");
     map.querySelectorAll(".uw").forEach((e, w) => { e.pts = PTS[w]; const h = e.querySelector("h2"); h.setAttribute("aria-label", h.textContent); h.replaceChildren(pix(h.textContent, { s: innerWidth < 700 ? 2.5 : 3 })); });
-    map.querySelectorAll(".nd").forEach(b => b.prepend(pix(b.dataset.n, { s: 2, c: b.disabled ? "#8a7fb0" : "#fff", c2: "" }))); paintMap();
+    map.querySelectorAll(".nd").forEach(b => { const w = world(+b.dataset.id), ex = b.classList.contains("ex"), o = G3.orb(b.disabled ? "#3a2d62" : MONDI[w].c, { r: ex ? 18 : 15, off: b.disabled ? 1 : 0, ring: b.disabled ? (ex ? "#7a6538" : "#4a3a7c") : ex ? "#ffc24a" : b.classList.contains("hard") ? "#ff7d8c" : b.classList.contains("done") ? "#e9defb" : "#a48be0", side: b.disabled ? "#2a1f4c" : ex ? "#a8641c" : b.classList.contains("hard") ? "#a02c40" : "#5a4590" }), c = PX.mk(o.width, o.height); c.getContext("2d").drawImage(o, 0, 0); c.className = "orb"; b.prepend(c, pix(b.dataset.n, { s: 2, c: "" })); }); paintMap();
     map.onclick = e => { const b = e.target.closest(".nd"); if (b && !b.disabled) { SFX("clic"); intro(+b.dataset.id); } };
     cow(map.querySelector(".ucow"), world(now), 0, 1200); const t = map.querySelector(`[data-id="${at || now}"]`); if (t) map.scrollTop += t.getBoundingClientRect().top - box.getBoundingClientRect().top - box.clientHeight * .5;
   }
@@ -578,7 +579,8 @@ html.mxmuule .gamebtn{display:none!important}html.mxeco .mxml .nd.now{animation:
   let G = null, IMG = {}, cell = 40, dpr = 1, raf = 0, idle = 0, SP = new Map();
   const imgs = () => imgs.p || (imgs.p = Promise.all(Object.keys(SRC).map(k => new Promise(r => { const m = new Image(); m.onload = m.onerror = r; m.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg(SRC[k])); IMG[k] = m; }))));
   // gli oggetti si disegnano una volta sola alla misura giusta, poi si copiano: costa molto meno batteria
-  function spr(k) { let c = SP.get(k); if (c) return c; const z = Math.max(8, Math.round(cell * dpr)); c = document.createElement("canvas"); c.width = c.height = z; const x = c.getContext("2d"); x.imageSmoothingQuality = "high"; try { x.drawImage(IMG[k], 0, 0, z, z); } catch { } SP.set(k, c); return c; }
+  const tile = c => { const k = "t" + c + cell; let q = SP.get(k); if (!q) { const n = Math.max(8, Math.round(cell / 2)); q = G3.plate({ pw: n, ph: n, col: c, r: 4, bev: 4, well: 1 }); SP.set(k, q); } return q; };
+  function spr(k) { let c = SP.get(k); if (c) return c; const z = Math.max(8, Math.round(cell / 1.5)); c = document.createElement("canvas"); c.width = c.height = z; const x = c.getContext("2d", { willReadFrequently: true }); x.imageSmoothingQuality = "high"; try { x.drawImage(IMG[k], 0, 0, z, z); } catch { } if (!["ice1", "ice2", "worm", "exit", "ent"].includes(k)) G3.puff(c, z * .3); const o = document.createElement("canvas"), m = Math.max(1, Math.round(cell * dpr / z)); o.width = o.height = z * m; const y = o.getContext("2d"); y.imageSmoothingEnabled = false; y.drawImage(c, 0, 0, z * m, z * m); SP.set(k, o); return o; }
   const put = (k, x, y, s = 1, a = 1, rot = 0) => { if (a <= 0 || s <= 0) return; g.globalAlpha = a; const z = cell * s; if (rot) { g.save(); g.translate(x, y); g.rotate(rot); g.drawImage(spr(k), -z / 2, -z / 2, z, z); g.restore(); } else g.drawImage(spr(k), x - z / 2, y - z / 2, z, z); g.globalAlpha = 1; };
   const cx = i => (i % G.S.w + .5) * cell, cy = i => ((i / G.S.w | 0) + .5) * cell, pk = p => p.t ? "milk" : p.s === BH ? "bh" : "c" + p.c + ["", "h", "v", "s", "", "n"][p.s];
   function drawPiece(p, x, y, s = 1, a = 1, rot = 0) {
@@ -588,7 +590,7 @@ html.mxmuule .gamebtn{display:none!important}html.mxeco .mxml .nd.now{animation:
   const WC = ["#1f9d97", "#d0457a", "#c79a00"];
   function draw() {
     if (!G) return; const S = G.S, V = G.V, t = performance.now(), W = S.w * cell, H = S.h * cell, cs = G.cs; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
-    for (let i = 0; i < S.N; i++) { if (S.hole[i]) continue; const x = (i % S.w) * cell, y = (i / S.w | 0) * cell; g.fillStyle = (i % S.w + (i / S.w | 0)) & 1 ? cs[0] : cs[1]; g.fillRect(x + 1, y + 3, cell - 2, cell - 6); g.fillRect(x + 3, y + 1, cell - 6, cell - 2);
+    for (let i = 0; i < S.N; i++) { if (S.hole[i]) continue; const x = (i % S.w) * cell, y = (i / S.w | 0) * cell; g.imageSmoothingEnabled = false; g.drawImage(tile((i % S.w + (i / S.w | 0)) & 1 ? cs[0] : cs[1]), x, y, cell, cell);
       if (V.ice[i]) put("ice" + V.ice[i], x + cell / 2, y + cell / 2, .98); if (S.exit[i]) { g.save(); g.globalAlpha = .9; g.restore(); put("exit", x + cell / 2, y + cell / 2 + cell * .04); }
       const j = S.worm[i]; if (j >= 0) { const q = G.wn[i]; g.fillStyle = WC[q]; g.globalAlpha = .9; g.beginPath(); g.arc(x + cell / 2, y + cell / 2, cell * .48, 0, 7); g.fill(); g.globalAlpha = 1; put("worm", x + cell / 2, y + cell / 2, 1.18); } }
     const A = G.A; g.save(); g.beginPath(); g.rect(0, 0, W, H); g.clip();
@@ -658,7 +660,7 @@ html.mxmuule .gamebtn{display:none!important}html.mxeco .mxml .nd.now{animation:
   const pop = at => { const t0 = performance.now(); return anim(280, () => { const u = Math.min(1, (performance.now() - t0) / 280); G.A = { pop: Object.fromEntries(at.map(i => [i, () => .3 + .7 * ease(u)])) }; }); };
 
   function hud() {
-    const V = G.V, L = G.L; num($("#uMv b"), V.mv, { s: 3, c: V.mv < 4 && !L.still ? "#ff8d97" : "#fff" }); num($(".uscr b"), fmt(V.score), { s: 2 }); const mx = L.st ? L.st[1] * 1.15 : 1; $(".ubar").style.display = L.st ? "" : "none"; $(".ubar i").style.width = Math.min(100, V.score / mx * 100) + "%";
+    const V = G.V, L = G.L; num($("#uMv b"), V.mv, { s: 2.5, c: V.mv < 4 && !L.still ? "#ff8d97" : "#fff" }); num($(".uscr b"), fmt(V.score), { s: 2 }); const mx = L.st ? L.st[1] * 1.15 : 1; $(".ubar").style.display = L.st ? "" : "none"; $(".ubar i").style.width = Math.min(100, V.score / mx * 100) + "%";
     for (const [k, n] of goals(L, V.left)) { const e = $(`.ugl [data-k="${k}"]`), v = Math.max(0, n), b = e.querySelector("b"), s = v ? String(v) : "OK"; if (b.dataset.t !== s + (v ? "#fff" : "#7be3a4")) { num(b, s, { s: 2, c: v ? "#fff" : "#7be3a4" }); e.classList.toggle("ok", !v); e.classList.remove("bump"); void e.offsetWidth; e.classList.add("bump"); } }
     const q = $(".ugr"); q.hidden = !L.gr; if (L.gr) { const left = L.gr.k - G.S.turn % L.gr.k; q.textContent = `g ${["↓", "←", "↑", "→"][V.g]} gira fra ${left}`; }
   }

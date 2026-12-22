@@ -383,6 +383,7 @@ html.noanim .kx,html.noanim .kxst,html.noanim .kxst *{animation:none!important;t
   const TINT = [["#171029", "#7a4a2c", "#4a3352", "#33234a"], ["#101730", "#2c5a96", "#2a3a6e", "#1c2750"], ["#171029", "#6a35c0", "#432a7e", "#2e1c5a"], ["#0b0618", "#7a3326", "#33204f", "#1f1238"]], BOR = ["#d9a566", "#9fc4f0", "#b07aff", "#ff9a3c"];
   // scritta a pixel, su più righe se non ci sta
   function pix(t, o = {}) {
+    const G3 = window.MX_GUI3; if (G3) { const s = o.s || 2, e = s < 2.6 ? G3.small(t, s * 7.6, o.c || "#fff", o.a) : G3.text(G3.nice(t), { h: s * 10, w: o.w, a: o.a, c: o.c || "#ffffff", c2: o.c2 || (o.c ? o.c : "#d9cdf5"), e: o.c2 ? "#8a3414" : "#3a2a66" }); e.style.display = "inline-block"; if (o.hide) { e.removeAttribute("role"); e.removeAttribute("aria-label"); e.setAttribute("aria-hidden", "true"); } return e; }
     const s = o.s || 2, L = PX.wrap(t, Math.max(30, (o.w || 9999) / s), 1), w = Math.max(...L.map(l => PX.width(l))) + 2, h = L.length * 11 - 1, c = PX.mk(w, h), x = c.getContext("2d"); L.forEach((l, i) => PX.text(x, l, o.a === "l" ? 1 : w / 2, 1 + i * 11, { c: o.c || "#fff", c2: o.c2, a: o.a === "l" ? "l" : "c" }));
     c.className = "kxpx"; c.style.width = w * s + "px"; c.style.aspectRatio = w + "/" + h; if (o.hide) c.setAttribute("aria-hidden", "true"); else { c.setAttribute("role", "img"); c.setAttribute("aria-label", t); } return c;
   }
