@@ -294,10 +294,6 @@ body{background:
 .gcard{display:grid;grid-template-columns:96px 1fr;gap:14px;align-items:center;text-align:left;padding:14px;border-radius:22px;background:var(--glass);border:1px solid var(--line);box-shadow:var(--sh-1);color:var(--ink)}
 .gcard:active{transform:scale(.98)}
 .gpic{width:96px;height:96px;border-radius:18px;background-size:cover;background-position:center}
-.glab .gpic{background:radial-gradient(circle at 50% 55%,#db6a2c 0 7px,transparent 8px),radial-gradient(ellipse 46px 15px at 50% 55%,transparent 44px,#7a4fd0 45px 46px,transparent 47px),
-  linear-gradient(rgba(29,23,38,.06) 1px,transparent 1px) 0 0/12px 12px,linear-gradient(90deg,rgba(29,23,38,.06) 1px,transparent 1px) 0 0/12px 12px,#f6f1e8}
-.gnight .gpic{background:radial-gradient(ellipse 80% 60% at 50% 0%,rgba(200,36,60,.45),transparent 70%),#140c1c;position:relative}
-.gnight .gpic::after{content:"N";position:absolute;inset:0;display:grid;place-items:center;font-family:"MX Fraktur","Old English Text MT",serif;font-size:56px;color:#f3e7d8;text-shadow:0 0 14px rgba(255,60,80,.7)}
 .gtx small{font-family:"Geist Mono",monospace;font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;color:var(--orange-500)}
 .gtx b{display:block;font-family:"Latin Modern",Georgia,serif;font-weight:400;font-size:1.3rem;margin:2px 0 4px}
 .gtx p{margin:0;font-size:.85rem;line-height:1.4;color:var(--mut)}
@@ -310,37 +306,14 @@ html,body{overflow-x:hidden}
 .gamebtn{display:none!important}
 html.mxplaying .gamebtn{display:none!important}
 .gpic svg{width:100%;height:100%;display:block;border-radius:18px}
-.glab .gpic,.gnight .gpic{background:none}
-.gnight .gpic::after{content:none}
 
-.gpic{position:relative;overflow:hidden}.gpic .gcow{position:absolute;width:62%;height:62%;pointer-events:none}
-.gpic .gcow.big{width:80%;height:80%}
-/* icone dei giochi animate (come la navicella di Nightmare) */
-.gpic .tw{animation:gTw 2.6s ease-in-out infinite}@keyframes gTw{50%{opacity:.15}}
-.glab .gdash{animation:gDash 1.4s linear infinite}@keyframes gDash{to{stroke-dashoffset:-14}}
-.glab .gcow{animation:gBob 2.8s ease-in-out infinite}
-.glab .gcow.big{animation:gFloat 7s ease-in-out infinite}
-@keyframes gBob{50%{translate:0 -3px}}
-@keyframes gFloat{0%,100%{translate:0 0;rotate:0deg}50%{translate:-4px -6px;rotate:-8deg}}
-.gflap .gcow{animation:gFlap 1.5s cubic-bezier(.3,0,.5,1) infinite}
-@keyframes gFlap{0%,100%{translate:0 6px;rotate:6deg}18%{translate:0 -6px;rotate:-6deg}}
-.gflap .qwalls{animation:gWalls 3.2s ease-in-out infinite alternate}@keyframes gWalls{to{transform:translateX(-7px)}}
-.gflap .qpsi{transform-box:fill-box;transform-origin:center;animation:gPsi 2.2s ease-in-out infinite}
-@keyframes gPsi{50%{transform:translateY(-3px) scale(1.08)}}
-.gflap .qglow{animation:gGlow 2.2s ease-in-out infinite}@keyframes gGlow{50%{opacity:.55}}
-.gflap .qwave{animation:gDash 1.2s linear infinite reverse}
-.gsid .sjm{animation:gJm 3s ease-in-out infinite alternate}@keyframes gJm{from{transform:translateX(calc(var(--a) * -1px))}to{transform:translateX(calc(var(--a) * 1px))}}
-.gsid .sshoot{opacity:0;animation:gShoot 7s linear infinite 1.5s}@keyframes gShoot{0%{opacity:0;transform:translate(0,0)}2%{opacity:1}11%{opacity:0;transform:translate(-46px,23px)}100%{opacity:0;transform:translate(-46px,23px)}}
-.gsid .scon path{stroke-dasharray:100;animation:gCon 9s ease-in-out infinite}@keyframes gCon{0%{stroke-dashoffset:100;opacity:1}35%,85%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:0;opacity:0}}
-.gfight .fkf{opacity:0}.gfight .fki{opacity:1}.gfight .fka .fki{animation:gFkAi 1.8s steps(1) infinite}.gfight .fka .fkw{animation:gFkAw 1.8s steps(1) infinite}.gfight .fka .fkh{animation:gFkAh 1.8s steps(1) infinite}.gfight .fkb .fki{animation:gFkBi 1.8s steps(1) infinite}.gfight .fkb .fkh{animation:gFkAh 1.8s steps(1) infinite}.gfight .fka{animation:gFkA 1.8s ease-in-out infinite}.gfight .fkb{animation:gFkB 1.8s ease-out infinite}.gfight .fkfx{transform-origin:68.4px 55.2px;opacity:0;animation:gFkX 1.8s ease-out infinite}@keyframes gFkAi{0%{opacity:1}38%{opacity:0}74%{opacity:1}}@keyframes gFkAw{0%{opacity:0}38%{opacity:1}50%{opacity:0}}@keyframes gFkAh{0%{opacity:0}50%{opacity:1}74%{opacity:0}}@keyframes gFkBi{0%{opacity:1}50%{opacity:0}74%{opacity:1}}@keyframes gFkA{0%,100%{transform:translateX(-2px)}20%{transform:translateX(0)}38%,48%{transform:translateX(-3px)}54%,66%{transform:translateX(2px)}}@keyframes gFkB{0%,48%,100%{transform:none}54%{transform:translateX(4px) rotate(2deg)}68%{transform:translateX(2px)}86%{transform:none}}@keyframes gFkX{0%,49%{opacity:0;transform:scale(.4)}52%{opacity:1;transform:scale(1.25)}64%{opacity:0;transform:scale(1.6)}100%{opacity:0}}
-.gchess .cht{animation:gCht 3.6s ease-in-out infinite}@keyframes gCht{0%,20%,100%{transform:translateX(0);opacity:1}45%{opacity:.35}60%,80%{transform:translateX(-60px);opacity:1}}.gchess .chw{animation:gDash 1.6s linear infinite reverse}
-.gsurv .sz1{animation:gSz 2.4s steps(6) infinite alternate}.gsurv .sz2{animation:gSz 2s steps(5) -.8s infinite alternate}.gsurv .sz3{animation:gSz 2.8s steps(7) -1.4s infinite alternate}@keyframes gSz{to{transform:translateX(-9px)}}
-.gsurv .szl{animation:gSl .9s steps(2) infinite}@keyframes gSl{0%,60%{opacity:0}61%,100%{opacity:1}}
-.gkart .ktbo{animation:gKt .5s steps(2) infinite}.gkart .ktbo.b2{animation-delay:-.2s}@keyframes gKt{50%{transform:translateY(1px)}}
-.gkart .ktda{animation:gKd .5s steps(3) infinite}@keyframes gKd{from{opacity:1}to{opacity:.25}}
-.gmuule [class^="mu"]{animation:gMu 2.7s ease-in-out infinite;transform-box:fill-box;transform-origin:center}.gmuule .mu1{animation-delay:-.9s}.gmuule .mu2{animation-delay:-1.8s}@keyframes gMu{0%,60%,100%{transform:none}75%{transform:scale(1.12) rotate(4deg)}88%{transform:scale(.97) rotate(-3deg)}}
-html.noanim .gpic *,html.noanim .gpic .gcow{animation:none!important}
-@media (prefers-reduced-motion:reduce){.gpic *,.gpic .gcow{animation:none!important}}
+.gpic{position:relative;overflow:hidden}
+/* immagini dei giochi: il personaggio in primo piano si muove a scatti di un pixel */
+.gpic img{position:absolute;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated;pointer-events:none}
+.gpic img+img{animation:gHop 2.4s steps(4) infinite alternate}@keyframes gHop{from{transform:translateY(2%)}to{transform:translateY(-2%)}}
+.gsid .gpic img+img{animation:none}.gflap .gpic img+img{animation-duration:.7s}.gsurv .gpic img+img{animation:gKick .9s steps(2) infinite}@keyframes gKick{0%,70%{transform:none}85%{transform:translateX(-2%)}}
+html.noanim .gpic *{animation:none!important}
+@media (prefers-reduced-motion:reduce){.gpic *{animation:none!important}}
 
 
 :root[data-theme="light"] .sheet .cta.ghost{color:#1d1726!important;border-color:rgba(29,23,38,.18)!important}

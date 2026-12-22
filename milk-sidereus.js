@@ -1210,7 +1210,9 @@
     }
     return "";
   }
-  function sceneSvg(era) { return sceneBase(era).replace(/<\/svg>$/, village(era, dark()) + "</svg>"); }
+  // sfondi in pixel 3D (milk-sid3d.js), tenuti da parte: al massimo gli ultimi quattro
+  const SCN = new Map(), sceneSvg = era => { const S3 = window.MX_SID3, k = era + (dark() ? "d" : "l"); if (!S3) return sceneFlat(era); let s = SCN.get(k); if (!s) { try { s = S3.scene(era, dark()); } catch (e) { console.warn("sfondo", e); return sceneFlat(era); } SCN.set(k, s); if (SCN.size > 4) SCN.delete(SCN.keys().next().value); } return s; };
+  function sceneFlat(era) { return sceneBase(era).replace(/<\/svg>$/, village(era, dark()) + "</svg>"); }
   function sceneBase(era) {
     const d = dark();
     const stars = Array.from({ length: 70 }, (_, i) => { const x = (i * 137) % 800, y = (i * 61) % 230, r = .6 + (i % 3) * .45;
@@ -1771,13 +1773,13 @@ html.mxsid .gamebtn{display:none!important}
 
   let sceneKey = "", VE = -1;   // VE: un'era passata che si sta riguardando (-1: quella di adesso)
   const vEra = () => VE >= 0 && VE < S.era ? VE : S.era;
-  function drawScene() { const e = vEra(), k = e + (dark() ? "d" : "l"); if (k === sceneKey) return; sceneKey = k; $("#sdScene").innerHTML = sceneSvg(e); decoKey = ""; drawDeco(); $("#sdCow").innerHTML = cowSvg(S.era); cowCv = $("#sdCow canvas"); }
+  function drawScene() { const e = vEra(), k = e + (dark() ? "d" : "l"); if (k === sceneKey) return; sceneKey = k; $("#sdScene").innerHTML = sceneSvg(e); $("#sdScene").style.background = window.MX_SID3 ? window.MX_SID3.sky(e, dark()) : ""; $("#sdStage").style.background = window.MX_SID3 ? window.MX_SID3.side(e, dark()) : ""; decoKey = ""; drawDeco(); $("#sdCow").innerHTML = cowSvg(S.era); cowCv = $("#sdCow canvas"); }
 
   // nello sfondo: le scoperte dell'era come costellazione nel cielo (si tocca una stella per leggerne la scheda)
   // e gli studiosi che passeggiano sul prato, più numerosi e più grandi man mano che se ne assumono
   let decoKey = "", decoSeen = null;
   const MANC = ["#bd6240", "#7a4fd0", "#3f8f9a"];
-  const person = (col, g, dk) => `<svg viewBox="0 0 22 40" aria-hidden="true"><circle cx="11" cy="7" r="5.5" fill="${dk ? "#e8c9a8" : "#efcfae"}"/><path d="M5.5 6.2q1-5.6 5.5-5.6t5.5 5.6q-5.5-2.6-11 0z" fill="${dk ? "#2a2040" : "#5a3a22"}"/>
+  const person = (col, g, dk) => window.MX_SID3 ? `<svg viewBox="0 0 22 40" aria-hidden="true"><path class="lg a" d="M7.5 33v6"/><path class="lg b" d="M14.5 33v6"/>${window.MX_SID3.person(col, dk)}<text x="11.5" y="28" text-anchor="middle" font-size="8" fill="#fff" font-family="Latin Modern,Georgia,serif">${g}</text></svg>` : `<svg viewBox="0 0 22 40" aria-hidden="true"><circle cx="11" cy="7" r="5.5" fill="${dk ? "#e8c9a8" : "#efcfae"}"/><path d="M5.5 6.2q1-5.6 5.5-5.6t5.5 5.6q-5.5-2.6-11 0z" fill="${dk ? "#2a2040" : "#5a3a22"}"/>
     <path d="M3 34V21q0-7.5 8-7.5t8 7.5v13z" fill="${col}"/><text x="11" y="27.5" text-anchor="middle" font-size="8" fill="#fff" font-family="Latin Modern,Georgia,serif">${g}</text>
     <path class="lg a" d="M7.5 34v5"/><path class="lg b" d="M14.5 34v5"/></svg>`;
   function drawDeco() {

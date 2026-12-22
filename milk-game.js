@@ -350,9 +350,15 @@ html.mxplaying.mxmini{overflow:auto!important}
     ["Doppia fenditura", "#a184ec", (c, k) => { c.fillRect(-16, -16, 4, 10); c.fillRect(-16, -2, 4, 4); c.fillRect(-16, 6, 4, 10);
       for (let y = -15; y <= 15; y += 2) { const I = Math.cos(y * .55 + Math.sin(k) * .3) ** 2 * Math.exp(-y * y / 260); c.globalAlpha = .25 + .75 * I; c.fillRect(2, y, 6 + 10 * I, 1.6); } c.globalAlpha = 1; }],
     ["Navier-Stokes", "#f2914f", (c, k) => { c.beginPath(); c.moveTo(0, -18); c.bezierCurveTo(10, -6, 16, 2, 14, 8); c.bezierCurveTo(12, 16, -12, 16, -14, 8); c.bezierCurveTo(-16, 2, -10, -6, 0, -18); c.fill(); c.globalAlpha = .5; c.fillStyle = "#fff"; c.beginPath(); c.ellipse(-5 + Math.sin(k) * 2, 2, 3, 5, .4, 0, 6.283); c.fill(); c.globalAlpha = 1; }]];
+  // personaggi in pixel 3D (milk-night3d.js): si caricano la prima volta che servono; finché non ci sono, o senza, restano i disegni qui sopra
+  let n3P = null; const night3 = () => {
+    if (window.MX_NIGHT3 || n3P) return window.MX_NIGHT3; const wait = g => new Promise((ok, ko) => { let n = 0; const q = () => window[g] ? ok() : ++n > 100 ? ko() : setTimeout(q, 80); q(); });
+    n3P = Promise.resolve(window.MX_COW || (window.MX_COW_LIB = 1, load("milk-cow.js"))).then(() => wait("MX_COW3")).then(() => load("milk-night3d.js")).catch(() => { setTimeout(() => { n3P = null; }, 15000); });
+  };
   // gli stessi alieni, disegnabili su un'altra tela (Quantum Mimì): occhi che guardano verso lookX
   window.MX_ALIEN = (c, x, y, i, t, lookX, sc = 1.35) => {
     const [name, col, draw] = SCARY[i % SCARY.length], k = t * .003 + i;
+    const N3 = night3(); if (N3) { N3.alien(c, x, y, i, k, (lookX - x) / 120, sc * 1.1); return { name, col }; }
     c.save(); c.translate(x, y + Math.sin(k) * 1.5); c.scale(sc, sc);
     c.fillStyle = col; c.strokeStyle = col; c.lineCap = "round"; c.lineJoin = "round"; c.lineWidth = 1;
     draw(c, k);
@@ -398,7 +404,7 @@ html.mxplaying.mxmini{overflow:auto!important}
     G.aliens = [];
     // in ogni riga i nomi lunghi si alternano a quelli corti: due etichette lunghe non stanno mai vicine
     // le righe partono sotto la barra in alto e si stringono se lo schermo è basso (restano lontane dalla mucca)
-    const TOP0 = LOW ? 150 : 140, RS = Math.max(58, Math.min(80, (BY - 230 - TOP0) / Math.max(1, rows - 1)));
+    const TOP0 = LOW ? 150 : 152, RS = Math.max(58, Math.min(80, (BY - 230 - TOP0) / Math.max(1, rows - 1)));
     for (let r = 0; r < rows; r++) {
       const row = Array.from({ length: cols }, (_, c) => SCARY[(r * cols + c + G.wave * 5) % SCARY.length]);
       const byLen = [...row].sort((a, b) => b[0].length - a[0].length), long = byLen.slice(0, Math.floor(cols / 2)), short = byLen.slice(Math.floor(cols / 2));
@@ -423,6 +429,7 @@ html.mxplaying.mxmini{overflow:auto!important}
   function drawAlien(a, t) {
     const [name, col, draw] = a.k, k = t * .003 + a.ph;
     a.col = col; a.name = name;
+    const N3 = night3(); if (N3) N3.alien(ctx, a.x, a.y, SCARY.indexOf(a.k), k, (G.ship.x - a.x) / 120, 1.38); else {
     ctx.save(); ctx.translate(a.x, a.y + Math.sin(k) * 1.5); ctx.scale(1.35, 1.35);
     if (W >= 700 && G.aliens.length < 30) { ctx.shadowColor = col; ctx.shadowBlur = 8; }
     ctx.fillStyle = col; ctx.strokeStyle = col; ctx.lineCap = "round"; ctx.lineJoin = "round";
@@ -435,7 +442,7 @@ html.mxplaying.mxmini{overflow:auto!important}
       ctx.fillStyle = "#1d1726"; ctx.beginPath(); ctx.arc(ex + look, -2, 1.8, 0, 6.283); ctx.fill();
     }
     ctx.strokeStyle = "#1d1726"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(-9, -8); ctx.lineTo(-3, -6); ctx.moveTo(9, -8); ctx.lineTo(3, -6); ctx.stroke();
-    ctx.restore();
+    ctx.restore(); }
     // il nome è disegnato una volta sola e poi copiato
     let lab = LABELS[name];
     if (!lab) {
@@ -448,7 +455,8 @@ html.mxplaying.mxmini{overflow:auto!important}
     ctx.drawImage(lab, a.x - lab.width / 4, a.y + 24, lab.width / 2, lab.height / 2);
   }
   function drawShip(t, c = ctx, sx = G.ship.x, sy = BY - 60, score = G.score, V = kv("nave")) {   // la mucca astronauta (Mumù) dentro la sua navicella, con qualche dettaglio da nerd
-    const x = sx, y = sy;
+    const x = sx, y = sy, N3 = night3();
+    if (N3) { if (c === ctx) { const v = (sx - (G.px === undefined ? sx : G.px)) / 3; G.px = sx; G.tilt = (G.tilt || 0) * .8 + Math.max(-2.4, Math.min(2.4, v)) * .2; } N3.ship(c, x, y, t, { score, V, tilt: c === ctx ? G.tilt : 0, sc: c === ctx ? 1.35 : 1.12 }); return; }
     c.save(); c.translate(x, y);
     const g = c.createRadialGradient(0, 0, 4, 0, 0, 36); g.addColorStop(0, `rgba(${V ? V.g : "242,145,79"},.22)`); g.addColorStop(1, `rgba(${V ? V.g : "242,145,79"},0)`);
     c.fillStyle = g; c.beginPath(); c.arc(0, 0, 36, 0, 6.283); c.fill();
@@ -1075,6 +1083,9 @@ html.mxplaying.mxmini{overflow:auto!important}
     await chest();
     if (!window.MX_COW) { window.MX_COW_LIB = 1; await load("milk-cow.js").catch(() => { }); }   // la mucca è la stessa degli altri giochi
     await synced();
+    // sfondi in pixel 3D: se il motore non arriva restano quelli disegnati
+    for (let i = 0; i < 40 && !window.MX_F3D; i++) await new Promise(r => setTimeout(r, 80));
+    if (window.MX_F3D && !window.MX_SID3) await load("milk-sid3d.js").catch(() => { });
     if (!window.MX_SIDEREUS_OPEN) await load("milk-sidereus.js");
     window.MX_SIDEREUS_OPEN();
   };
@@ -1239,7 +1250,7 @@ html.mxplaying.mxmini{overflow:auto!important}
       box.classList.toggle("mini", open && mini); document.documentElement.classList.toggle("mxmini", open && mini);
       box.hidden = !open; document.documentElement.style.overflow = open && !mini ? "hidden" : "";
       if (!open) mini = false;
-      if (open) { box.querySelector(".mxhome span").textContent = mini ? "Esci" : "Home"; size(); newGame(); G.over = true; start(); requestAnimationFrame(frame); }
+      if (open) { night3(); box.querySelector(".mxhome span").textContent = mini ? "Esci" : "Home"; size(); newGame(); G.over = true; start(); requestAnimationFrame(frame); }
     });
   };
   addEventListener("keydown", e => {

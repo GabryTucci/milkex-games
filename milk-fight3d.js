@@ -323,5 +323,5 @@
   // da punto del mondo (y in alto) a pixel: [x, y, ingrandimento, profondità]
   function spot(v, x, y, z) { const p = at(camera(v), x, -y, z || 0), D = v.dist * v.s, n = (D - p[2]) / D, k = 1 / max(.05, n); return [v.cx + (p[0] - v.cx) * k, v.cy + (p[1] - v.cy) * k, k, n]; }
   const API = { mat, ell, cone, tri, loft, quad, box, limb, T, RX, RY, RZ, SC, at };
-  window.MX_F3D = { shot, spot, camera, cow, tint, face, prop, shade, rim, mirror, clear: () => CACHE.clear(), lim: n => { LIM = n; }, get made() { return made; } };
+  window.MX_F3D = { grade: g => { GR = g || null; }, shot, spot, camera, cow, tint, face, prop, shade, rim, mirror, clear: () => CACHE.clear(), lim: n => { LIM = n; }, get made() { return made; } };
 })();
