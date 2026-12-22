@@ -1033,7 +1033,7 @@ html.mxplaying.mxmini{overflow:auto!important}
   // Quantum Mimì: si carica la prima volta che serve, insieme al disegno di Mimì se la pagina non ce l'ha
   const load = src => new Promise((ok, ko) => { const s = document.createElement("script"); s.src = BASE + src; s.onload = ok; s.onerror = ko; document.body.append(s); });
   // monete, casse e collezione di tutti i giochi: servono anche a Nightmare e al laboratorio, quindi si caricano subito
-  let chestP = null; const chest = () => window.MX_CHEST ? Promise.resolve() : chestP || (chestP = load("milk-chest.js").catch(() => { chestP = null; }));
+  let chestP = null; const chest = () => window.MX_CHEST ? Promise.resolve() : chestP || (chestP = Promise.all([window.MX_PX || load("milk-pixel.js")]).then(() => window.MX_BOX3D || load("milk-box3d.js")).then(() => load("milk-chest.js")).catch(() => { chestP = null; }));
   chest().then(() => { if (!KX()) return; KX().art.night = (c, it, s) => { if (it.s !== "nave") return; c.fillStyle = "#0b0814"; c.fillRect(0, 0, s, s); c.translate(s / 2, s * .56); c.scale(1.25, 1.25); drawShip(1200, c, 0, 0, 170, it.v); return true; }; if (!box.hidden && over.querySelector("#gGo") && !over.querySelector(".mxcr")) over.querySelector("#gGo").after(KX().row("night", 0)); });
   // full: dalla home (schermo intero); senza: nell'attesa, finestra ridotta sopra la pagina
   window.MX_FLAPPY = async full => {

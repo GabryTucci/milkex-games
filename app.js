@@ -82,7 +82,11 @@ const isLatex = r => (r.language || "").toLowerCase() === "tex" || /progetto lat
 async function loadMe() {
   const me = await gh("/user");
   // come sul computer: MILKeX è solo per gli account invitati al repository delle versioni
-  try { await gh("/repos/GabryTucci/MILKeX-app"); }
+  // La chiave di MILKeX Games legge solo il profilo e non vede quel repository: lì l'invito lo controlla il server
+  try {
+    if (!window.MX_GAMES) await gh("/repos/GabryTucci/MILKeX-app");
+    else { const r = await fetch(AUTH_URL + "/saves", { headers: { Authorization: "Bearer " + token() }, cache: "no-store" }); if (r.status === 401) throw Object.assign(new Error("non invitato"), { status: 403 }); }
+  }
   catch (e) { if (e.status === 404 || e.status === 403) { store.set(TK, null); throw Object.assign(new Error(`L'account GitHub ${me.login} non è invitato a MILKeX: chiedi al proprietario di aggiungerti.`), { auth: true }); } }
   store.set(MEK, { login: me.login, name: me.name || me.login, avatar: me.avatar_url });
   return me;
