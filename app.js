@@ -1403,82 +1403,16 @@ function simsButton() {
   const url = /github\.io$/.test(location.hostname) ? location.origin + "/milkex-simulazioni/" : "https://gabrytucci.github.io/milkex-simulazioni/";
   return h("button", { class: "round", "aria-label": "Simulazioni", title: "Simulazioni", onclick: () => { const w = window.open(url, "_blank"); if (w) w.opener = null; else location.href = url; } }, s.firstChild);
 }
-// classifica unica di Nightmare e Quantum Mimì, consultabile in qualunque momento
+// classifiche dei giochi, consultabili in qualunque momento
 function trophyButton() {   // coppa (il percorso è qui dentro: la schermata dei giochi può nascere prima che il resto del file sia letto)
   return h("button", { class: "round", "aria-label": "Classifica", title: "Classifica", onclick: () => leaderboardSheet() }, icSvg("M8 4h8v3a4 4 0 0 1-8 0zM8 5H5a3 3 0 0 0 3 4M16 5h3a3 3 0 0 1-3 4M12 11v4M9 20h6M10 15h4l1 5H9z"));
 }
-// podio della classifica: i primi tre su tre caselle della tavola periodica (Au, Ag, Cu), gli altri come livelli energetici
-function podium(ol, game) {
-  const rows = [...ol.querySelectorAll("li")].map(li => {
-    const mx = !!li.querySelector(".mxu"), t = li.textContent, k = t.lastIndexOf(" — ");
-    return { name: t.slice(0, k).replace(/\s*μ\s*$/, "").trim(), score: +(li.dataset.s || t.slice(k + 3)) || 0, mx, me: li.classList.contains("me") };
-  }).filter(r => r.name);
-  if (!rows.length) return;
-  const E = [["79", "Au", "Oro", "196,97"], ["47", "Ag", "Argento", "107,87"], ["29", "Cu", "Rame", "63,546"]];
-  const who = r => h("div", { class: "pwho" + (r.me ? " me" : "") }, h("b", {}, r.name), r.mx ? h("i", { class: "mxu", title: "utente di MILKeX" }, "μ") : null);
-  const step = (r, i) => {
-    if (!r) return h("div", { class: "pstep empty p" + (i + 1) });
-    const [z, sym, nm, A] = E[i];
-    const el = h("div", { class: "pstep p" + (i + 1) + (r.me ? " me" : "") },
-      who(r),
-      h("div", { class: "pscore" }, window.MX_FMT_SCORE ? window.MX_FMT_SCORE(r.score) : r.score.toLocaleString("it-IT"), h("small", {}, game === "elo" || game.startsWith("chess") ? " Elo" : " pt")),
-      h("div", { class: "ptile" },
-        h("span", { class: "pz" }, z), h("span", { class: "pA" }, A),
-        h("span", { class: "psym" }, sym), h("span", { class: "pnm" }, nm)));
-    return el;
-  };
-  const top = rows[0].score || 1;
-  const pod = h("div", { class: "podium" },
-    h("div", { class: "pgrid", "aria-hidden": "true" }),
-    h("div", { class: "pcap", "aria-hidden": "true" }, { mimi: "|ψ⟩ = Σ cₙ|n⟩", fight: "F = m·a", elo: "ΔR = K·(S − E)", chess: "ΔR = K·(S − E)", chesselo: "ΔR = K·(S − E)", muule: "S = k ln Ω", surv: "∀ε>0 ∃δ>0", surv2: "|ψ⟩ = |↑↓⟩ + |↓↑⟩", kart: "a = v²/r" }[game] || "ΔE · Δt ≥ ħ/2"),
-    step(rows[1], 1), step(rows[0], 0), step(rows[2], 2));
-  const rest = h("ol", { class: "plev", start: 4 }, rows.slice(3).map((r, k) =>
-    h("li", { class: r.me ? "me" : "" },
-      h("span", { class: "pn" }, "n=" + (k + 4)),
-      h("span", { class: "pnm2" }, r.name, r.mx ? h("i", { class: "mxu", title: "utente di MILKeX" }, " μ") : null),
-      h("span", { class: "pbar" }, h("i", { style: `width:${Math.max(4, 100 * r.score / top)}%` })),
-      h("span", { class: "psc" }, window.MX_FMT_SCORE ? window.MX_FMT_SCORE(r.score) : r.score.toLocaleString("it-IT")))));
-  const wrap = h("div", { class: "lbpod" }, pod, rows.length > 3 ? rest : null);
-  ol.replaceWith(wrap);
-}
-const LBS = { nightmare: "Night", mimi: "Mimì", sid: "Sidereus", chess: "Chess", muule: "Muulecole", surv: "Vivor", surv2: "Vivor in 2", kart: "Kart" };   // nomi corti sui telefoni
-async function leaderboardSheet(game = "nightmare") {
-  const list = h("ol", { class: "lbl" }, h("li", {}, "classifica in arrivo…"));
-  const tabs = h("div", { class: "seg lbseg" }, [["nightmare", "Nightmare"], ["mimi", "Quantum Mimì"], ["sid", "Sidereus"], ["fight", "Kombat"], ["chess", "Muu-Chess"], ["muule", "Muulecole"], ["surv", "Muurvivor"], ["surv2", "Muurvivor in due"], ["kart", "Mumù Kart"]].map(([g, l]) => [g, innerWidth < 430 && LBS[g] || l]).map(([g, l]) =>
-    h("button", { class: g === game || (g === "fight" && game === "elo") || (g === "chess" && game === "chesselo") ? "on" : "", onclick: e => { tabs.querySelectorAll("button").forEach(b => b.classList.toggle("on", b === e.currentTarget)); load(g); } }, l)));
-  // Muurtal Kombat ha due classifiche: la scalata contro i bot (punti) e il 1 contro 1 online (punteggio Elo)
-  const sub = h("div", { class: "seg lbsub", hidden: true }, [["fight", "Scalata contro i bot"], ["elo", "1 contro 1 online"], ["chess", "Contro i bot"], ["chesselo", "Online"]].map(([g, l]) =>
-    h("button", { "data-g": g, onclick: () => load(g) }, l)));   // Muu-Chess: miglior Elo contro i bot ed Elo online
-  const foot = h("p", { class: "lbfoot" });
-  const FOOT = "I migliori 10 di tutti: utenti di MILKeX (con la μ) e giocatori di MILKeX Games. Entri in classifica a fine partita.";
-  const load = g => {
-    const ol = h("ol", { class: "lbl" }, h("li", {}, "classifica in arrivo…"));
-    box.querySelector(".lbpod, ol.lbl, small, .lbnone")?.replaceWith(ol);
-    const kb = g === "fight" || g === "elo", ch = g === "chess" || g === "chesselo";
-    sub.hidden = !kb && !ch; sub.querySelectorAll("button").forEach(b => { b.classList.toggle("on", b.dataset.g === g); b.hidden = b.dataset.g.startsWith("chess") !== ch; });
-    foot.textContent = g === "chess" ? "Il miglior Elo raggiunto contro i bot, in partite senza mosse annullate. Si parte da 800." : g === "elo" || g === "chesselo" ? "Chi vince gli incontri online sale, chi perde scende: si parte da 1000 e battere chi è più in alto fa guadagnare di più." : FOOT;
-    if (g === "elo" || g === "chesselo") {   // classifica degli incontri online, dalla sala di Muurtal Kombat o di Muu-Chess
-      const url = (window.MX_SCORES_URL || "https://milkex-auth.gabrieletucci05.workers.dev/scores").replace(/scores$/, ch ? "chess/rank" : "fight/rank");
-      let me = ""; try { me = ((token() && (store.get(MEK) || {}).login) || localStorage.getItem(window.MX_NAME_KEY || "milkex.games.name") || "").toLowerCase(); } catch { }
-      fetch(url, { cache: "no-store" }).then(r => r.json()).then(j => {
-        if (!ol.isConnected) return;
-        if (!j.top || !j.top.length) { ol.innerHTML = '<li class="none">Ancora nessuna partita online: giocane una per entrare in classifica.</li>'; return; }
-        ol.replaceChildren(...j.top.slice(0, 10).map(x => h("li", { class: x.name.toLowerCase() === me ? "me" : "", "data-s": x.elo },
-          x.name, x.mx ? h("i", { class: "mxu" }, " μ") : null, ` — ${x.elo}`)));
-        podium(ol, g);
-      }).catch(() => { if (ol.isConnected) ol.innerHTML = "<li>classifica non raggiungibile</li>"; });
-      return;
-    }
-    if (!window.MX_SCORE_UI) { ol.innerHTML = "<li>classifica non disponibile</li>"; return; }
-    Promise.resolve(window.MX_SCORE_UI(ol, g, 0)).then(() => {
-      if (!ol.isConnected) return;
-      if (ol.textContent.trim() === "sei il primo!") { ol.innerHTML = '<li class="none">Ancora nessun punteggio: gioca una partita per entrare in classifica.</li>'; return; }
-      podium(ol, g);
-    });
-  };
-  const box = h("div", { class: "lbbox" }, tabs, sub, list, foot);
-  setTimeout(() => load(game), 0);
-  const v = await sheet("Classifica", box, [{ label: "Segnala un nome", value: "rep", ghost: true }, { label: "Chiudi", ghost: true }]);
+async function leaderboardSheet() {   // la schermata vera è MX_BOARD, in milk-game.js
+  const box = h("div", {});
+  if (!window.MX_BOARD) { toast("Classifica non disponibile"); return; }
+  const ART = { gnight: [nightArt, "ship"], gflap: [flapArt, "mimi"], gsid: [sidArt, "sid"], gfight: [fightArt, ""], gchess: [chessArt, ""], gmuule: [muuleArt, ""], gsurv: [survArt, ""], gkart: [kartArt, ""] };
+  window.MX_BOARD(box, { pic: g => svgEl(ART[g][0](), ART[g][1]), me: () => (token() && (store.get(MEK) || {}).login) || "" });
+  const v = await sheet("Classifiche", box, [{ label: "Segnala un nome", value: "rep", ghost: true }, { label: "Chiudi", ghost: true }]);
   if (v === "rep") reportSheet([...box.querySelectorAll(".pwho b, .pnm2")].map(x => x.firstChild ? x.firstChild.textContent.trim() : "").filter(Boolean));
 }
 // soprannomi scorretti: chi gioca li segnala, chi gestisce il sito li può togliere e bloccare

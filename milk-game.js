@@ -858,6 +858,113 @@ html.mxplaying.mxmini{overflow:auto!important}
     try { const j = await scoreCall(game, score, name); if (el.isConnected) (el.dataset.style === "q" ? window.MX_DRAW_TOP_Q : drawTop)(el, j); }
     catch (e) { if (el.isConnected) el.outerHTML = `<small>Classifica non disponibile${e && e.message ? " (" + esc(e.message) + ")" : ""}.</small>`; }
   };
+  const LBCSS = `
+.lbbox .mxu{color:#a184ec;font-style:italic;font-family:"Latin Modern",serif}
+.lbask{margin:0 0 10px!important}
+.lbg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.lbbox button{font:inherit;color:var(--ink);cursor:pointer;border:1px solid var(--line);background:var(--glass)}
+.lbc{display:flex;align-items:center;gap:10px;min-height:68px;padding:8px;border-radius:16px;text-align:left}
+.lbc b{font-weight:500;font-size:14.5px;line-height:1.2;min-width:0;overflow-wrap:break-word}
+.lbbox .gpic{width:50px!important;height:50px!important;border-radius:12px!important;flex:none}.lbbox .gpic svg{border-radius:12px!important}.lbbox .gpic *{animation-play-state:paused!important}
+.lbc:hover,.lbk:hover,.lbr:hover{border-color:#db6a2c}.lbc:active{transform:scale(.98)}.lbbox button:focus-visible{outline:2px solid #db6a2c;outline-offset:2px}
+.lbh{display:flex;align-items:center;gap:10px;margin:0 0 12px}.lbh .gpic{width:36px!important;height:36px!important}.lbh>b{font-weight:500;font-size:16px;min-width:0}
+.lbk{display:flex;align-items:center;gap:4px;min-height:40px;padding:0 12px 0 8px;border-radius:12px;font-size:14px!important}
+.lbs{display:flex;gap:8px;margin:0 0 10px}.lbs button{flex:1;min-height:40px;border-radius:999px;font-size:14px}
+.lbs button.on{border-color:#db6a2c;color:var(--peach);font-weight:600}
+.lbpod{min-height:180px}.lbnone{padding:56px 12px 12px;text-align:center;color:var(--mut)}.lbr{display:block;margin:0 auto;min-height:40px;padding:0 16px;border-radius:12px}
+@media (min-width:600px){.lbg{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}}
+@media (max-width:359px){.lbc{gap:8px}.lbc b{font-size:13px}.lbc .gpic{width:38px!important;height:38px!important}}
+/* podio della classifica: caselle della tavola periodica Au/Ag/Cu su carta millimetrata, gli altri come livelli n=4…10 */
+.lbpod{margin:0 0 8px}
+.podium{position:relative;display:grid;grid-template-columns:1fr 1.12fr 1fr;align-items:end;gap:8px;padding:34px 8px 0;border-radius:14px;overflow:hidden;border:1px solid var(--line);
+  background:radial-gradient(120% 80% at 50% 100%,rgba(123,79,214,.16),transparent 70%),var(--glass)}
+.pgrid{position:absolute;inset:0;pointer-events:none;opacity:.55;
+  background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:12px 12px;
+  -webkit-mask-image:linear-gradient(transparent,#000 40%);mask-image:linear-gradient(transparent,#000 40%)}
+.pcap{position:absolute;top:8px;left:0;right:0;text-align:center;font:italic 13px "Latin Modern",Cambria,serif;color:var(--mut);opacity:.8}
+.pstep{position:relative;display:flex;flex-direction:column;align-items:center;min-width:0}
+.pwho{display:flex;align-items:baseline;gap:3px;max-width:100%;font-size:13px;color:var(--ink)}
+.pwho b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pwho.me b{color:var(--peach)}
+.pscore{white-space:nowrap;font:500 13px "Geist Mono",ui-monospace,monospace;color:var(--mut);margin:2px 0 6px;font-variant-numeric:tabular-nums}
+.lbbox .pscore small{display:inline;margin:0;font-size:10px;opacity:.7}
+.ptile{position:relative;width:100%;border-radius:10px 10px 0 0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  font-family:"Geist Mono",ui-monospace,monospace;color:#1d1726;box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -12px 18px rgba(0,0,0,.12)}
+.p1 .ptile{height:132px;background:linear-gradient(160deg,#ffe9a6,#f3c552 45%,#c9902a)}
+.p2 .ptile{height:104px;background:linear-gradient(160deg,#f4f4f8,#c9cbd6 50%,#9a9db0)}
+.p3 .ptile{height:84px;background:linear-gradient(160deg,#ffcfaa,#e08a55 50%,#a65a2d)}
+.pz{position:absolute;top:6px;left:8px;font-size:11px;font-weight:600}
+.pA{position:absolute;top:6px;right:8px;font-size:9px;opacity:.7}
+.psym{font:600 34px/1 "Latin Modern",Cambria,serif;letter-spacing:.5px}
+.p1 .psym{font-size:42px}
+.pnm{font-size:10px;margin-top:2px;opacity:.8}
+.pstep.me .ptile{outline:2px solid var(--peach);outline-offset:2px}
+.pstep.empty{visibility:hidden}
+.plev{list-style:none;margin:10px 0 0;padding:0;font:13px "Geist Mono",ui-monospace,monospace}
+.plev li{display:grid;grid-template-columns:38px minmax(0,1fr) 56px minmax(52px,max-content);align-items:center;gap:8px;padding:6px 10px;border-radius:9px;color:var(--ink)}
+.plev li:nth-child(odd){background:var(--glass)}
+.plev li.me{background:rgba(219,106,44,.18)}
+.pn{color:var(--mut);font-size:11px}
+.pnm2{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:inherit}
+.pbar{height:4px;border-radius:2px;background:var(--line);overflow:hidden}
+.pbar i{display:block;height:100%;background:var(--grad)}
+.psc{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--mut)}
+.lbfoot{font-size:12px;color:var(--mut)}`;
+  // ---------- schermata delle classifiche: prima si sceglie il gioco, poi si vede il podio. La stessa su telefono, sito e computer ----------
+  const BOARDS = [   // gruppo grafico, nome, elenchi [chiave, etichetta], che cosa conta
+    ["gnight", "Nightmare", [["nightmare"]], "Conta il punteggio migliore di una partita."],
+    ["gflap", "Quantum Mimì", [["mimi"]], "Conta il punteggio migliore di una partita."],
+    ["gsid", "Sidereus Muuuuncius", [["sid"]], "Contano le intuizioni di tutte le tue storie."],
+    ["gfight", "Muurtal Kombat", [["fight", "Contro i bot"], ["elo", "Online"]], "Conta il punteggio migliore della scalata contro i bot."],
+    ["gchess", "Muu-Chess", [["chess", "Contro i bot"], ["chesselo", "Online"]], "Il miglior Elo raggiunto contro i bot, in partite senza mosse annullate. Si parte da 800."],
+    ["gmuule", "Muulecole", [["muule"]], "Conta la somma dei tuoi record in tutti i livelli."],
+    ["gsurv", "Muurvivor", [["surv", "Da soli"], ["surv2", "In due"]], "Conta il punteggio migliore di una partita."],
+    ["gkart", "Mumù Kart", [["kart"]], "Conta il punteggio migliore di un Gran Premio intero: quattro gare, piazzamenti e tempi."]];
+  const ELO = "Chi vince gli incontri online sale, chi perde scende: si parte da 1000 e battere chi è più in alto fa guadagnare di più.";
+  const PCAP = { mimi: "|ψ⟩ = Σ cₙ|n⟩", fight: "F = m·a", elo: "ΔR = K·(S − E)", chess: "ΔR = K·(S − E)", chesselo: "ΔR = K·(S − E)", muule: "S = k ln Ω", surv: "∀ε>0 ∃δ>0", surv2: "|ψ⟩ = |↑↓⟩ + |↓↑⟩", kart: "a = v²/r" };
+  const MU = '<i class="mxu" title="utente di MILKeX">μ</i>', none = t => `<p class="lbnone">${t}</p>`;
+  // podio: i primi tre su tre caselle della tavola periodica (Au, Ag, Cu), gli altri come livelli energetici
+  function podium(rows, game) {
+    const E = [["79", "Au", "Oro", "196,97"], ["47", "Ag", "Argento", "107,87"], ["29", "Cu", "Rame", "63,546"]], F = window.MX_FMT_SCORE, top = rows[0].score || 1;
+    const step = i => { const r = rows[i], [z, sym, nm, A] = E[i]; if (!r) return `<div class="pstep empty p${i + 1}"></div>`;
+      return `<div class="pstep p${i + 1}${r.me ? " me" : ""}"><div class="pwho${r.me ? " me" : ""}"><b>${esc(r.name)}</b>${r.mx ? MU : ""}</div><div class="pscore">${F(r.score)}<small>${/elo|chess/.test(game) ? " Elo" : " pt"}</small></div><div class="ptile"><span class="pz">${z}</span><span class="pA">${A}</span><span class="psym">${sym}</span><span class="pnm">${nm}</span></div></div>`; };
+    return `<div class="podium"><div class="pgrid" aria-hidden="true"></div><div class="pcap" aria-hidden="true">${PCAP[game] || "ΔE · Δt ≥ ħ/2"}</div>${step(1)}${step(0)}${step(2)}</div>` + (rows.length > 3 ? `<ol class="plev" start="4">${rows.slice(3).map((r, k) =>
+      `<li class="${r.me ? "me" : ""}"><span class="pn">n=${k + 4}</span><span class="pnm2">${esc(r.name)}${r.mx ? " " + MU : ""}</span><span class="pbar"><i style="width:${Math.max(4, 100 * r.score / top)}%"></i></span><span class="psc">${F(r.score)}</span></li>`).join("")}</ol>` : "");
+  }
+  let myName = "";
+  // el: dove disegnarla; pic(gruppo): il disegno del gioco; me(): il nome di chi guarda, se si conosce già
+  window.MX_BOARD = (el, { pic, me } = {}) => {
+    if (!document.getElementById("mxlbcss")) { const st = document.createElement("style"); st.id = "mxlbcss"; st.textContent = LBCSS; document.head.append(st); }
+    el.classList.add("lbbox"); let seq = 0;
+    const art = (b, at) => { const p = pic && pic(at); if (p) b.prepend(p); };
+    const home = back => {
+      seq++; el.innerHTML = '<p class="lbask">Di quale gioco?</p><div class="lbg"></div>';
+      for (const B of BOARDS) { const b = document.createElement("button"); b.type = "button"; b.className = "lbc " + B[0]; b.innerHTML = `<b>${B[1]}</b>`; art(b, B[0]); b.onclick = () => open(B); el.lastChild.append(b); if (back === B) setTimeout(() => b.focus({ preventScroll: true }), 0); }
+    };
+    const open = B => {
+      el.innerHTML = `<div class="lbh ${B[0]}"><button type="button" class="lbk" aria-label="Tutti i giochi"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Giochi</button><b>${B[1]}</b></div>${B[2].length > 1 ? `<div class="lbs">${B[2].map(([g, l]) => `<button type="button" data-g="${g}">${l}</button>`).join("")}</div>` : ""}<div class="lbpod" aria-live="polite"></div><p class="lbfoot"></p>`;
+      art(el.querySelector(".lbh"), B[0]); const k = el.querySelector(".lbk"); el.querySelector(".lbh").prepend(k); k.onclick = () => home(B); k.focus({ preventScroll: true });
+      el.querySelectorAll("[data-g]").forEach(b => b.onclick = () => load(B, b.dataset.g)); load(B, B[2][0][0]);
+    };
+    const load = async (B, g) => {
+      const n = ++seq, out = el.querySelector(".lbpod"), elo = g === "elo" || g === "chesselo";
+      el.querySelectorAll("[data-g]").forEach(b => { const on = b.dataset.g === g; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
+      el.querySelector(".lbfoot").textContent = (elo ? ELO : B[3]) + " Si vedono i primi 10; la μ indica chi usa MILKeX."; out.innerHTML = none("Classifica in arrivo…");
+      let rows, stored = ""; try { stored = localStorage.getItem(NAMEKEY) || ""; } catch { }
+      try {
+        if (elo) {
+          const r = await fetch(SCORES.replace(/scores$/, g === "elo" ? "fight/rank" : "chess/rank"), { cache: "no-store" }); if (!r.ok) throw 0; const j = await r.json(), who = ((me && me()) || myName || stored).toLowerCase();
+          rows = (j.top || []).map(x => ({ name: x.name, score: +x.elo || 0, mx: x.mx, me: !!who && x.name.toLowerCase() === who }));
+        } else {
+          const j = await scoreCall(g, 0, stored || null); if (j.me) myName = String(j.me); const who = String(j.me || (me && me()) || stored).toLowerCase();
+          rows = (j.top || []).map(x => ({ name: String(x.login), score: +x.score || 0, mx: x.milkex, me: !!who && String(x.login).toLowerCase() === who }));
+        }
+      } catch { if (n === seq) { out.innerHTML = none("Classifica non raggiungibile. Controlla la connessione.") + '<button type="button" class="lbr">Riprova</button>'; out.querySelector(".lbr").onclick = () => load(B, g); } return; }
+      if (n !== seq) return;   // nel frattempo si è scelto altro
+      out.innerHTML = rows.length ? podium(rows.slice(0, 10), g) : none(elo ? "Ancora nessuna partita online: giocane una per entrare in classifica." : "Ancora nessun punteggio: gioca una partita per entrare in classifica.");
+    };
+    home();
+  };
   // l'esame è sempre fra poco: mezz'ora da adesso, arrotondata per eccesso al quarto d'ora (18:02 → 18:45)
   let EXAM = null;
   function examTime(fresh) {
@@ -961,6 +1068,7 @@ html.mxplaying.mxmini{overflow:auto!important}
     await chest();
     if (!window.MX_COW) { window.MX_COW_LIB = 1; await load("milk-cow.js").catch(() => { }); }
     await synced();
+    if (!window.MX_PX) await load("milk-pixel.js");
     if (!window.MX_MUULE_OPEN) await load("milk-muule.js");
     window.MX_MUULE_OPEN();
   };
@@ -1003,7 +1111,12 @@ html.mxplaying.mxmini{overflow:auto!important}
 .mxgm h2{font:400 34px "Latin Modern","CMU Serif",Georgia,serif;margin:0;line-height:1}
 .mxgm h2 .lxk{color:#7a4fd0}.mxgm h2 .lxe{color:#db6a2c;display:inline-block;transform:translateY(.12em);margin:0 -.04em}
 .mxgm .hd small{display:block;font:500 11px "Geist Mono",ui-monospace,monospace;color:#8a7f99;margin-top:6px}
-.mxgm .x{margin-left:auto;width:40px;height:40px;border-radius:12px;border:1px solid rgba(42,34,54,.14);background:none;color:inherit;font-size:20px;cursor:pointer;display:grid;place-items:center}
+.mxgm .bd{--ink:#1d1726;--mut:#756b84;--line:rgba(42,34,54,.12);--glass:rgba(255,255,255,.7);--peach:#b4501a;--grad:#db6a2c;max-width:760px;margin:0 auto}
+:root[data-theme="dark"] .mxgm .bd{--ink:#efeaf8;--mut:#9a90b2;--line:rgba(239,234,248,.1);--glass:rgba(255,255,255,.035);--peach:#f2914f}
+.mxgm [hidden]{display:none!important}
+.mxgm .tp{margin-left:auto;height:40px;padding:0 16px;border-radius:12px;border:1px solid rgba(42,34,54,.14);background:none;color:inherit;font:inherit;font-size:14px;cursor:pointer}.mxgm .tp:hover{border-color:#db6a2c}
+:root[data-theme="dark"] .mxgm .tp{border-color:rgba(239,234,248,.14)}
+.mxgm .x{width:40px;height:40px;border-radius:12px;border:1px solid rgba(42,34,54,.14);background:none;color:inherit;font-size:20px;cursor:pointer;display:grid;place-items:center}
 :root[data-theme="dark"] .mxgm .x{border-color:rgba(239,234,248,.14)}
 .mxgm .g{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .mxgm .gcard{display:flex;gap:16px;align-items:center;text-align:left;padding:14px;border-radius:22px;cursor:pointer;font:inherit;color:inherit;background:rgba(255,255,255,.7);border:1px solid rgba(42,34,54,.12);transition:border-color .15s,transform .15s}
@@ -1021,7 +1134,7 @@ html.mxplaying.mxmini{overflow:auto!important}
     const A = await art().catch(() => null); if (!A) { window.MX_FLAPPY && window.MX_FLAPPY(true); return; }
     const d = document.createElement("div"); d.className = "mxgm";
     d.innerHTML = `<div class="w" role="dialog" aria-label="MILKeX Games"><div class="hd"><div><h2>MIL<span class="lxk">K</span><span class="lxe">e</span>X Games</h2><small>giochi di fisica per le pause · <i>t</i><sub>pausa</sub> ≈ 5 min</small></div>
-      <button class="x" type="button" aria-label="Chiudi">×</button></div><div class="g"></div><div class="ft">Esc per chiudere · anche sul telefono, da MILKeX Games</div></div>`;
+      <button class="tp" type="button">Classifiche</button><button class="x" type="button" aria-label="Chiudi">×</button></div><div class="g"></div><div class="bd" hidden></div><div class="ft">Esc per chiudere · anche sul telefono, da MILKeX Games</div></div>`;
     const dk = dark(), close = () => { d.remove(); removeEventListener("keydown", esc); }, esc = e => { if (e.key === "Escape") close(); };
     const games = [
       ["glab", "laboratorio", "Mimì e Mumù nel mondo della fisica", dk ? "Mumù fluttua nello spazio: prendila e lanciala, la gravità delle galassie la attira. Col tema chiaro trovi Mimì." : "Mimì è qui in home: lanciala, prova la pietra di uranio, la scatola e lo scanner a raggi X. Col tema scuro trovi Mumù.", A.labArt(), true, () => { }],
@@ -1038,6 +1151,9 @@ html.mxplaying.mxmini{overflow:auto!important}
       b.append(A.svgEl(svg, cows)); b.insertAdjacentHTML("beforeend", `<div class="gtx"><small>${sub}</small><b>${title}</b><p>${text}</p></div>`);
       b.onclick = () => { close(); go(); }; d.querySelector(".g").append(b);
     }
+    const tp = d.querySelector(".tp"), bd = d.querySelector(".bd"), gg = d.querySelector(".g");
+    tp.onclick = () => { const on = bd.hidden; bd.hidden = !on; gg.hidden = on; tp.textContent = on ? "Torna ai giochi" : "Classifiche"; d.querySelector(".w").scrollTop = 0;
+      if (on) window.MX_BOARD(bd, { pic: c => { const x = games.find(q => q[0] === c); return A.svgEl(x[4], x[5]); } }); };
     d.onclick = e => { if (e.target === d || e.target.closest(".x")) close(); };
     addEventListener("keydown", esc); document.body.append(d); d.querySelector(".gcard").focus();
   };

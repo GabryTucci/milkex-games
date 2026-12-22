@@ -220,7 +220,8 @@
   const sum = o => Object.values(o || {}).reduce((a, b) => a + (+b || 0), 0), day = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
   let D = null, at = 0, ver = 0, raw = null;
   function data() { const t = performance.now(); if (D && t - at < 800) return D; at = t; const s = ls.get(KEY); if (D && s === raw) return D; raw = s; D = parse(s) || { v: 1, g: {} }; ver++; return D; }
-  const game = g => { const d = data(); return d.g[g] = Object.assign({ e: {}, s: {}, o: {}, q: {}, qa: 0, f: "", d: 0 }, d.g[g]); };
+  // sempre lo stesso oggetto, mai una copia: chi lo tiene in mano mentre altri lo rileggono deve scrivere su quello che poi si salva
+  const game = g => { const d = data(), x = d.g[g] || (d.g[g] = {}), z = { e: {}, s: {}, o: {}, q: {}, qa: 0, f: "", d: 0 }; for (const k in z) if (x[k] == null) x[k] = z[k]; return x; };
   let syT = 0;
   function save() { raw = JSON.stringify(D); at = performance.now(); ver++; ls.set(KEY, raw); clearTimeout(syT); syT = setTimeout(() => { if (window.MX_SYNC) window.MX_SYNC(); }, 5000); }
   const START = 100;   // regalo di benvenuto, uguale su ogni dispositivo
