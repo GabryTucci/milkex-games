@@ -427,13 +427,14 @@ function MUUCHESS_ENGINE() {
 .mxch .act{display:flex;gap:6px;justify-content:center;flex:none;flex-wrap:wrap}.mxch .act .pill{padding:8px 12px}.mxch .act{align-items:stretch}.mxch .act .ico{padding:6px 13px;font-size:17px;line-height:1.2}
 .mxch .ask{display:flex;gap:8px;align-items:center;justify-content:center;font-size:14px}.mxch .ask:empty{display:none}
 /* schermate */
-.mxch .cho{position:absolute;inset:0;z-index:8;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:calc(62px + env(safe-area-inset-top)) 14px calc(20px + env(safe-area-inset-bottom));display:grid;justify-items:center;align-items:start;align-items:safe center;pointer-events:none}
+.mxch .cho{position:absolute;inset:calc(54px + env(safe-area-inset-top)) 0 0 0;z-index:8;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;overscroll-behavior:contain;padding:8px 14px calc(20px + env(safe-area-inset-bottom));display:grid;justify-items:center;align-items:start;align-items:safe center}/* mai pointer-events:none qui: Safari su iPad e iPhone non fa più scorrere il riquadro */
+.mxch.wide.low .cho{top:calc(44px + env(safe-area-inset-top))}
 .mxch .cho:empty{display:none}.mxch .cho.dim{background:rgba(20,14,32,.45)}
 .mxch .chcard{pointer-events:auto;width:min(620px,100%);background:var(--c-pan);border:1px solid var(--c-line);border-radius:24px;padding:24px;box-shadow:0 30px 70px -40px rgba(20,10,40,.7)}
 .mxch .chcard.big{width:min(880px,100%)}.mxch .chcard h2{font:400 36px/1.05 "Latin Modern","CMU Serif",Georgia,serif;margin:0 0 6px}.mxch .chcard h2 em{color:var(--c-acc)}
 .mxch .chcard h3{font:400 20px "Latin Modern",Georgia,serif;margin:20px 0 8px}.mxch .chcard p{margin:0 0 12px;color:var(--c-2)}
 .mxch .chcard .chgo{border:0;border-radius:999px;background:var(--c-btn);color:#fff;padding:12px 26px;font-weight:500;font-size:16px}:root[data-theme="dark"] .mxch .chcard .chgo{color:#1d1222}.mxch .chcard .chgo:active{transform:scale(.98)}.mxch .chcard .chgo:disabled{opacity:.45}
-.mxch .chrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.mxch .chrow.end{margin-top:20px}
+.mxch .chrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.mxch .chrow.end{margin-top:12px;padding:10px 0;position:sticky;bottom:calc(-20px - env(safe-area-inset-bottom));background:var(--c-pan);z-index:1}
 .mxch .hm{display:grid;gap:10px;margin:16px 0 4px}.mxch .hm button{display:grid;grid-template-columns:52px 1fr;gap:0 14px;align-items:center;text-align:left;padding:12px 14px;border-radius:18px;border:1px solid var(--c-line);background:none}
 .mxch .hm button:hover{border-color:var(--c-vio)}.mxch .hm svg{width:52px;height:52px;grid-row:1/3}.mxch .hm b{font:400 21px "Latin Modern",Georgia,serif;align-self:end}.mxch .hm span{color:var(--c-mut);font-size:13px;align-self:start}
 .mxch .seg{display:flex;flex-wrap:wrap;gap:6px}.mxch .seg button{white-space:nowrap;flex:0 1 auto;border:1px solid var(--c-line);background:none;border-radius:999px;padding:8px 14px}.mxch .seg button.on{background:var(--c-vs);border-color:var(--c-vio)}
@@ -450,7 +451,7 @@ function MUUCHESS_ENGINE() {
 .mxch .hw{font:italic 400 1.18em/1 "Latin Modern","CMU Serif",Georgia,serif}
 html.mxchess .gamebtn{display:none!important}
 @media (max-width:560px){.mxch .chud{gap:6px}.mxch .chud h1{font-size:19px;min-width:0;overflow:hidden}.mxch .chud .pill{padding:7px 11px;font-size:12.5px}.mxch .bots{gap:6px}.mxch .bots button{padding:8px 2px}.mxch .bots b{font-size:11.5px;letter-spacing:-.01em}.mxch .deck{grid-template-columns:repeat(2,minmax(0,1fr))}.mxch .seg button{padding:8px 11px}.mxch .act .pill{padding:7px 12px}.mxch .chcard{padding:18px 16px;border-radius:20px}.mxch .chcard h2{font-size:30px}.mxch .pcs{grid-template-columns:repeat(3,1fr)}.mxch .chtop{columns:1}}
-html.noanim .mxch *,html.mxeco .mxch .rg{animation-duration:.01s!important;transition-duration:.01s!important}html.noanim .mxch .fx span{animation:chFx 1.3s steps(1) both!important}
+html.mxeco .mxch .rg,html.mxeco .mxch svg.ov .w{animation:none!important}html.noanim .mxch *{animation-duration:.01s!important;animation-iteration-count:1!important;transition-duration:.01s!important}html.noanim .mxch .fx span{animation:chFx 1.3s steps(1) both!important}
 @media (prefers-reduced-motion:reduce){.mxch .rg,.mxch .ov .w{animation:none!important}}`;
   document.head.append(css);
 
@@ -536,7 +537,7 @@ html.noanim .mxch *,html.mxeco .mxch .rg{animation-duration:.01s!important;trans
     <div class="say" id="chSay"></div><div class="cho" id="chO"></div>`;
   document.body.append(box);
   const $ = s => box.querySelector(s), bd = $("#chBd"), over = $("#chO"), RC = document.documentElement.classList;
-  if (window.MX_SOUND_BTN) $(".mxhome").after(window.MX_SOUND_BTN());
+  if (window.MX_SOUND_BTN) $(".mxhome").after(window.MX_SOUND_BTN(), window.MX_SOUND_BTN("eco"), window.MX_SOUND_POP(true));
   const SFX = (n, v) => window.MX_SFX && window.MX_SFX(n, v);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const LS = { get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch { return d; } }, set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch { } } };
@@ -548,7 +549,7 @@ html.noanim .mxch *,html.mxeco .mxch .rg{animation-duration:.01s!important;trans
   // i ritratti delle mucche sono quelli di Muurtal Kombat: si carica il suo file la prima volta che servono
   const BASE = (document.currentScript && document.currentScript.src || "").replace(/milk-chess\.js.*$/, "") || "/";
   let faces = null;
-  const face = (c, id) => { faces = faces || (window.MX_FIGHT_PORTRAIT ? Promise.resolve() : ["milk-pixel.js", "milk-fight.js"].reduce((p, f) => p.then(() => new Promise(r => { const s = document.createElement("script"); s.src = BASE + f; s.onload = r; s.onerror = r; document.body.append(s); })), Promise.resolve())); faces.then(() => requestAnimationFrame(() => { if (c.isConnected && window.MX_FIGHT_PORTRAIT) window.MX_FIGHT_PORTRAIT(c, id); })); };
+  const face = (c, id) => { faces = faces || (window.MX_FIGHT_PORTRAIT ? Promise.resolve() : ["milk-pixel.js", "milk-fight3d.js", "milk-fight-arena.js", "milk-fight-cine.js", "milk-fight.js"].reduce((p, f) => p.then(() => new Promise(r => { const s = document.createElement("script"); s.src = BASE + f; s.onload = r; s.onerror = r; document.body.append(s); })), Promise.resolve())); faces.then(() => requestAnimationFrame(() => { if (c.isConnected && window.MX_FIGHT_PORTRAIT) window.MX_FIGHT_PORTRAIT(c, id); })); };
 
   const skyGo = KX && KX.backdrop(box, "chess", { cls: "soft" });
   function dressUp() { PSVG = mkP(); const b = kv("scacch"); for (const [i, k] of ["--sqL", "--sqD"].entries()) b ? box.style.setProperty(k, b[i]) : box.style.removeProperty(k); if (skyGo && !box.hidden) skyGo(); if (G) { els.clear(); bd.innerHTML = ""; coords(); players(); draw(); } }
@@ -838,6 +839,7 @@ html.noanim .mxch *,html.mxeco .mxch .rg{animation-duration:.01s!important;trans
       <button type="button" data-g="n">${pic(5)}<b>Gioca online</b><span>contro una persona vera, con classifica Elo</span></button>
       <button type="button" data-g="l">${pic(-1)}<b>In due qui</b><span>vi passate il dispositivo, o girate la scacchiera</span></button></div></div>`);
     if (KX) over.querySelector(".hm").after(KX.row("chess", 0, { done: () => { if (!G) home(); } }));
+    over.querySelector(".chcard").append(window.MX_ECO.row());
     over.querySelector(".hm").onclick = e => { const b = e.target.closest("button"); if (!b) return; SFX("clic"); ({ r: resume, b: () => setup("bot"), n: () => setup("net"), l: () => setup("local") })[b.dataset.g](); };
   }
   function setup(mode) {

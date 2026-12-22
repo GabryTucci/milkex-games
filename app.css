@@ -349,7 +349,7 @@ html.noanim .gpic *,html.noanim .gpic .gcow{animation:none!important}
 
 .status .waitg{flex:none;align-self:center;padding:.5rem .9rem;border-radius:999px;background:var(--orange-500);color:#1d1222;font-weight:600;font-size:.85rem}
 
-.sheet .outline{max-height:60vh;overflow-y:auto}
+.sheet .outline{max-height:66vh;overflow-y:auto;overscroll-behavior:contain}.sheet .outline>*{flex:none}.sheet .outline.more{-webkit-mask:linear-gradient(#000 calc(100% - 56px),transparent);mask:linear-gradient(#000 calc(100% - 56px),transparent)}
 
 /* avvio: lo stesso cielo (tema scuro) o la stessa carta a quadretti (tema chiaro) della home, subito, senza il viola di passaggio */
 #splash{background:
@@ -495,7 +495,7 @@ body:has(.s-conv) #mxhelp{display:none!important}
 .ghlogin .tokhelp{margin:8px 0 0}
 .ghlogin .or{display:flex;align-items:center;gap:10px;margin:16px 0 2px;color:var(--mut);font-size:.8rem}
 .ghlogin .or::before,.ghlogin .or::after{content:"";flex:1;height:1px;background:var(--line)}
-body:has(.sheet .lbbox) #mxhelp{display:none}   /* altrimenti copre «Chiudi» */
+body:has(.sheet .lbbox) #mxhelp,body:has(.sheet .outline) #mxhelp{display:none}.sheet .outline .oitem.oitem{box-shadow:none!important}   /* altrimenti copre «Chiudi» */
 /* MILKeX Games: accesso facoltativo degli utenti di MILKeX */
 .gacct{margin-top:1.1rem;padding:.9rem 1rem;border:1px solid var(--line);border-radius:1rem;background:var(--glass)}
 .gacct b{font-weight:500}.gacct p{margin:.35rem 0 .8rem;font-size:.9rem;color:var(--ink-2,inherit);opacity:.85}

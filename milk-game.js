@@ -41,7 +41,20 @@ html.mxplaying .gamebtn{display:none!important}   /* durante il gioco si esce da
 .mxhome span{display:none}
 .mxleft{display:flex;align-items:center;gap:8px}.mxleft .mxsnd{width:34px;height:34px}.mxleft .mxsnd svg{width:18px;height:18px}.mxsnd.off{opacity:.55}
 .mxleft{position:relative}.mxsndpop{display:none}
-@media (max-width:699px){.mxleft{gap:6px}.mxleft .mxsnd{width:38px;height:38px}.mxleft .mxsnd svg{width:19px;height:19px}.mxleft .mxsnd[data-k="music"]{display:none}.mxleft .mxsnd.off{opacity:1}
+/* risparmio energetico: un solo interruttore per tutti i giochi (MX_ECO) */
+.mxecor{display:inline-flex;align-items:center;gap:12px;margin:10px auto;padding:9px 14px;min-height:40px;box-sizing:border-box;border:1px solid color-mix(in srgb,currentColor 22%,transparent);border-radius:8px;background:none;color:inherit;font:500 14px "Geist",system-ui,sans-serif;letter-spacing:0;text-transform:none;text-shadow:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.mxecor:focus-visible{outline:2px solid #f2914f;outline-offset:2px}
+.mxecor i{position:relative;width:34px;height:20px;border-radius:10px;background:color-mix(in srgb,currentColor 26%,transparent);flex:none;transition:background .15s}
+.mxecor i::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .15s}
+.mxecor.on i{background:#d9702f}.mxecor.on i::after{transform:translateX(14px)}
+.mxecow .mxecor{width:auto!important;background:none!important;box-shadow:none!important;color:inherit!important;font:500 14px "Geist",system-ui,sans-serif!important;padding:9px 14px!important;border:1px solid color-mix(in srgb,currentColor 22%,transparent)!important;border-radius:8px!important;transform:none!important}
+.mxgame>:has(.mxsndpop.on),.sid>:has(.mxsndpop.on){z-index:30!important}   /* il riquadro sta sopra alla scheda del menu */
+.mxsndpop button{white-space:nowrap;text-align:left;color:#efeaf8!important}
+.mxecow{display:flex;justify-content:center;width:100%}
+html.mxeco .mxgame *,html.mxeco .sid *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html.mxeco .mxintro .ghost{animation:none!important}
+html.mxplaying:not(.mxmini) .gpic{visibility:hidden}html.mxplaying:not(.mxmini) .gpic *,html.mxeco .gpic *{animation-play-state:paused!important}   /* le figure dell'elenco non si muovono dietro al gioco */
+@media (max-width:699px){.mxleft{gap:6px}.mxleft .mxsnd{width:38px;height:38px}.mxleft .mxsnd svg{width:19px;height:19px}.mxleft .mxsnd[data-k="music"],.mxleft .mxsnd[data-k="eco"]{display:none}.mxleft .mxsnd.off{opacity:1}
   .mxsndpop.on{display:flex;flex-direction:column;gap:2px;position:absolute;top:calc(100% + 8px);left:0;z-index:5;pointer-events:auto;min-width:170px;padding:6px;border-radius:14px;
     background:rgba(26,21,41,.96);border:1px solid rgba(239,234,248,.16);box-shadow:0 10px 30px rgba(0,0,0,.4)}
   .mxsndpop button{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 10px;border:0;border-radius:10px;background:none;color:#efeaf8;font:500 14px system-ui,sans-serif;cursor:pointer}
@@ -63,9 +76,9 @@ html.mxplaying #offline{display:none!important}
 .mxquiz .q{font:italic 19px/1.45 "Latin Modern","CMU Serif",Georgia,serif;color:#efeaf8!important;margin:6px 0 16px!important}
 .mxquiz .b{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:stretch}
 .mxquiz .b button{flex:1 1 140px;max-width:220px;min-height:48px;display:inline-flex;align-items:center;justify-content:center;text-align:center;line-height:1.15!important;padding:10px 18px!important;font-size:18px!important}
-.mxdim{background:rgba(8,5,18,.5);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);pointer-events:auto!important;animation:mxDimIn .35s ease both}
-.mxfl .mxdim{background:rgba(20,14,40,.35)}
-@keyframes mxDimIn{from{background:rgba(8,5,18,0);-webkit-backdrop-filter:blur(0);backdrop-filter:blur(0)}}
+.mxdim{background:rgba(8,5,18,.66);pointer-events:auto!important;animation:mxDimIn .35s ease both}
+.mxfl .mxdim{background:rgba(20,14,40,.5)}
+@keyframes mxDimIn{from{background:rgba(8,5,18,0)}}   /* niente sfocatura: a tutto schermo sopra una tela è la cosa più pesante per il telefono */
 .mxquiz .b button.alt{background:transparent!important;color:#efeaf8!important;border:1px solid rgba(239,234,248,.35)!important}
 .mxquiz .tm{position:relative;height:6px;border-radius:3px;background:rgba(239,234,248,.12);margin:0 auto 16px;max-width:320px}
 .mxquiz .tm i{position:absolute;left:0;top:0;bottom:0;width:100%;border-radius:3px;background:#f2914f}
@@ -251,21 +264,31 @@ html.mxplaying.mxmini{overflow:auto!important}
   // interruttori nella barra in alto dei giochi, accanto alla casetta: l'altoparlante per i suoni, la nota per la musica (indipendenti).
   // Sul telefono, dove c'è anche la musica, l'altoparlante apre un riquadro con i due interruttori; senza musica (Nightmare) accende e spegne e basta.
   const flip = key => { try { localStorage.setItem(key, localStorage.getItem(key) === "0" ? "1" : "0"); } catch { } if (music && !musicOn()) music.pause(); if (musicOn()) unlockMusic(); paintSnd(); };
+  // risparmio energetico, uguale per tutti i giochi: metà delle immagini al secondo, meno pixel, niente sfocature né effetti.
+  // Finché non si sceglie, segue l'impostazione «Prestazioni» di MILKeX.
+  const EK = "milkex.games.eco", ecoCl = document.documentElement.classList, ecoOn = () => { if (ecoCl.contains("noanim")) return true; let v = null; try { v = localStorage.getItem(EK) ?? localStorage.getItem("milkex.flappy.lite"); } catch { } return v != null ? v === "1" : ecoCl.contains("bglite") || ecoCl.contains("bgstill"); };
+  const ecoSet = v => { try { localStorage.setItem(EK, v ? "1" : "0"); } catch { } ecoPaint(); dispatchEvent(new Event("mxeco")); };
+  const ecoPaint = () => { const on = ecoOn(); ecoCl.toggle("mxeco", on); document.querySelectorAll(".mxecor").forEach(b => { b.classList.toggle("on", on); b.setAttribute("aria-checked", on); }); paintSnd(); };
+  const ecoRow = () => { const w = document.createElement("div"), b = document.createElement("button"); w.className = "mxecow"; b.type = "button"; b.className = "mxecor" + (ecoOn() ? " on" : ""); b.setAttribute("role", "switch"); b.setAttribute("aria-checked", ecoOn()); b.title = "Meno immagini al secondo e meno effetti, in tutti i giochi: la batteria dura di più e il dispositivo scalda meno"; b.innerHTML = "Risparmio energetico<i></i>"; b.onclick = e => { e.stopPropagation(); ecoSet(!ecoOn()); }; b.addEventListener("pointerdown", e => e.stopPropagation()); w.append(b); return w; };
+  window.MX_ECO = { on: ecoOn, set: ecoSet, row: ecoRow };
+  const BAT = on => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 8h15v8.500h-15zM21 10.500v3.500" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>${on ? '<path d="M8 14.300c-.3-3 2-4.600 6-4.400.2 3.600-1.700 5.300-4.300 4.700M7.300 15.200l3.400-2.900" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linecap="round" stroke-linejoin="round"/>' : '<path d="M6.500 11v2.500M9.700 11v2.500M12.900 11v2.500" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>'}</svg>`;
+  setTimeout(ecoPaint); new MutationObserver(() => { if (ecoCl.contains("mxeco") !== ecoOn()) { ecoPaint(); dispatchEvent(new Event("mxeco")); } }).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
   const paintSnd = () => {
     document.querySelectorAll(".mxsnd").forEach(b => {
+      if (b.dataset.k === "eco") { const on = ecoOn(); b.innerHTML = BAT(on); b.style.color = on ? "#4fae6c" : ""; b.title = on ? "Risparmio energetico attivo: tocca per toglierlo" : "Attiva il risparmio energetico"; b.setAttribute("aria-label", b.title); b.setAttribute("aria-pressed", on); return; }
       const m = b.dataset.k === "music", on = m ? musicOn() : soundOn();
       b.innerHTML = m ? NOTE(on) : SPK(on); b.classList.toggle("off", !on);
       b.title = m ? (on ? "Togli la musica" : "Attiva la musica") : (on ? "Togli i suoni" : "Attiva i suoni"); b.setAttribute("aria-label", b.title);
     });
     document.querySelectorAll(".mxsndpop").forEach(p => {
-      p.querySelector('[data-k="sound"]').classList.toggle("on", soundOn()); p.querySelector('[data-k="music"]').classList.toggle("on", musicOn());
+      for (const [k, v] of [["sound", soundOn()], ["music", musicOn()], ["eco", ecoOn()]]) { const x = p.querySelector(`[data-k="${k}"]`); if (x) x.classList.toggle("on", v); }
     });
   };
-  window.MX_SOUND_POP = () => {   // telefono: riquadro con Suoni e Musica, aperto dall'altoparlante
+  window.MX_SOUND_POP = noMusic => {   // telefono: riquadro con Suoni, Musica (se il gioco ne ha) e Risparmio energetico, aperto dall'altoparlante
     const pop = document.createElement("div"); pop.className = "mxsndpop";
-    pop.innerHTML = '<button type="button" data-k="sound">Suoni<i></i></button><button type="button" data-k="music">Musica<i></i></button>';
+    pop.innerHTML = '<button type="button" data-k="sound">Suoni<i></i></button><button type="button" data-k="music">Musica<i></i></button><button type="button" data-k="eco">Risparmio energetico<i></i></button>'; if (noMusic) pop.querySelector('[data-k="music"]').remove();
     pop.querySelectorAll("button").forEach(x => {
-      x.onclick = e => { e.stopPropagation(); flip(x.dataset.k === "music" ? "milkex.music" : "milkex.sound"); };
+      x.onclick = e => { e.stopPropagation(); if (x.dataset.k === "eco") return ecoSet(!ecoOn()); flip(x.dataset.k === "music" ? "milkex.music" : "milkex.sound"); };
       x.addEventListener("pointerdown", e => e.stopPropagation());
     });
     pop.addEventListener("pointerdown", e => e.stopPropagation());
@@ -276,7 +299,8 @@ html.mxplaying.mxmini{overflow:auto!important}
     const b = document.createElement("button"); b.type = "button"; b.className = "mxhome mxsnd"; b.dataset.k = kind || "sound";
     b.onclick = e => {
       e.stopPropagation();
-      if (b.dataset.k !== "music" && PHONE()) { const pop = b.parentNode.querySelector(".mxsndpop"); if (pop) { pop.classList.toggle("on"); paintSnd(); return; } }
+      if (b.dataset.k === "eco") return ecoSet(!ecoOn());
+      if (b.dataset.k !== "music" && getComputedStyle(b.parentNode.querySelector('[data-k="eco"]') || b).display === "none") { const pop = b.parentNode.querySelector(".mxsndpop"); if (pop) { pop.classList.toggle("on"); paintSnd(); return; } }
       flip(b.dataset.k === "music" ? "milkex.music" : "milkex.sound");
     };
     b.addEventListener("pointerdown", e => e.stopPropagation());
@@ -286,19 +310,21 @@ html.mxplaying.mxmini{overflow:auto!important}
   box.innerHTML = '<canvas></canvas><div class="mxhud"><span><button type="button" class="mxhome" aria-label="Torna alla home" title="Torna alla home (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11.2L12 4l8.5 7.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 10v9a1 1 0 0 0 1 1h3.5v-5.5h3V20H17a1 1 0 0 0 1-1v-9" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg><span>Home</span></button></span><span class="hc"><span id="gL" class="lives"></span><span class="sc">Punti <b id="gS">0</b></span></span><span>Record <b id="gR">0</b></span></div><div class="mxover" id="gO"></div>';
   document.body.append(box);
   const cv = box.querySelector("canvas"), ctx = cv.getContext("2d"), over = box.querySelector("#gO");
-  box.querySelector(".mxhome").parentNode.classList.add("mxleft"); box.querySelector(".mxhome").after(window.MX_SOUND_BTN());   // Nightmare: niente musica, solo suoni sì/no
+  box.querySelector(".mxhome").parentNode.classList.add("mxleft"); box.querySelector(".mxhome").after(window.MX_SOUND_BTN(), window.MX_SOUND_BTN("eco"), window.MX_SOUND_POP(true));   // Nightmare: niente musica
   box.querySelector(".mxhome").addEventListener("click", e => { e.stopPropagation(); if (!box.hidden) btn.click(); });
   box.querySelector(".mxhome").addEventListener("pointerdown", e => e.stopPropagation());
   window.MX_HOME_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11.2L12 4l8.5 7.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 10v9a1 1 0 0 0 1 1h3.5v-5.5h3V20H17a1 1 0 0 0 1-1v-9" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>`;
   // telefoni: niente bagliori (shadowBlur è la parte più pesante del disegno) e testo pre-impostato
   const LOW = matchMedia("(pointer:coarse)").matches || innerWidth < 700;
-  if (LOW) Object.defineProperty(ctx, "shadowBlur", { set() { }, get() { return 0; } });
+  const SB = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, "shadowBlur"); let ECO = ecoOn();
+  Object.defineProperty(ctx, "shadowBlur", { set(v) { if (!LOW && !ECO) SB.set.call(ctx, v); }, get() { return LOW || ECO ? 0 : SB.get.call(ctx); } });
   let W = 0, H = 0, D = 1, BY = 0, LIFT = 0;
   // telefono e tablet: l'astronave sta più in alto, sopra il dito che la guida dalla striscia in basso
   const TOUCH = matchMedia("(pointer:coarse)").matches;
-  const size = () => { D = Math.min(innerWidth < 700 ? 1.5 : 2, devicePixelRatio || 1); W = box.clientWidth || innerWidth; H = box.clientHeight || innerHeight; cv.width = W * D; cv.height = H * D;
+  const size = () => { D = Math.min(ECO ? 1 : innerWidth < 700 ? 1.5 : 2, devicePixelRatio || 1); W = box.clientWidth || innerWidth; H = box.clientHeight || innerHeight; cv.width = W * D; cv.height = H * D;
     LIFT = TOUCH ? Math.round(Math.min(104, Math.max(72, H * .115))) : 0; BY = H - LIFT; };
   addEventListener("resize", () => { if (!box.hidden) size(); });
+  addEventListener("mxeco", () => { ECO = ecoOn(); for (const k in LABELS) delete LABELS[k]; if (!box.hidden) size(); });
   // il telefono può svuotare le tele quando l'app va in secondo piano: al ritorno si ricostruiscono
   const back = () => { if (document.hidden) return; for (const k in LABELS) delete LABELS[k]; if (!box.hidden) size(); };
   document.addEventListener("visibilitychange", back); addEventListener("pageshow", back); cv.addEventListener("contextrestored", back);
@@ -484,6 +510,8 @@ html.mxplaying.mxmini{overflow:auto!important}
   function frame(t) {
     if (box.hidden) return;
     requestAnimationFrame(frame);
+    // al massimo 60 immagini al secondo; 30 col risparmio energetico e dietro ai menu, dove si muovono solo le stelle
+    const idle = G.over && !G.boom.length; if (G.last && t - G.last < (idle ? ECO ? 200 : 45 : ECO ? 31 : 13)) return;
     // rotazione dello schermo: il telefono cambia le misure dopo l'evento resize, quindi si controllano a ogni fotogramma
     if (box.clientWidth !== W || box.clientHeight !== H) { const ow = W; size(); if (ow && G.ship) G.ship.x = Math.max(30, Math.min(W - 30, G.ship.x * W / ow)); }
     const dt = Math.min(40, t - (G.last || t)); G.last = t;
@@ -1022,6 +1050,7 @@ html.mxplaying.mxmini{overflow:auto!important}
     over.querySelector(".mxintro p").insertAdjacentHTML("afterend", `<div class="legend"><div class="lt">Aiuti per l'esame (cadono dagli alieni colpiti)</div>${HELPS.map(h => `<div class="li">${helpSvg(h, 22)}<b style="color:${h.col}">${h.name}</b><span>${h.desc}</span></div>`).join("")}</div>`);
     over.querySelector("#gGo").onclick = () => { clearInterval(clockT); newGame(); };
     if (KX()) over.querySelector("#gGo").after(KX().row("night", 0));
+    over.querySelector("small, .mxcr") ? over.querySelector(".mxcr").after(ecoRow()) : over.querySelector("#gGo").after(ecoRow());
     const tick = () => { const c = over.querySelector("#gClock"); if (!c) return clearInterval(clockT); const d = new Date(); c.textContent = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
     clearInterval(clockT); clockT = setInterval(tick, 1000); tick();
   }
@@ -1054,6 +1083,9 @@ html.mxplaying.mxmini{overflow:auto!important}
     await chest();
     await synced();
     if (!window.MX_PX) await load("milk-pixel.js");
+    if (!window.MX_F3D) await load("milk-fight3d.js");
+    if (!window.MX_ARENA) await load("milk-fight-arena.js");
+    if (!window.MX_CINE) await load("milk-fight-cine.js");
     if (!window.MX_FIGHT_OPEN) await load("milk-fight.js");
     window.MX_FIGHT_OPEN();
   };
@@ -1133,7 +1165,7 @@ html.mxplaying.mxmini{overflow:auto!important}
     const A = await art().catch(() => null); if (!A) { window.MX_FLAPPY && window.MX_FLAPPY(true); return; }
     const d = document.createElement("div"); d.className = "mxgm";
     d.innerHTML = `<div class="w" role="dialog" aria-label="MILKeX Games"><div class="hd"><div><h2>MIL<span class="lxk">K</span><span class="lxe">e</span>X Games</h2><small>giochi di fisica per le pause · <i>t</i><sub>pausa</sub> ≈ 5 min</small></div>
-      <button class="tp" type="button">Classifiche</button><button class="x" type="button" aria-label="Chiudi">×</button></div><div class="g"></div><div class="bd" hidden></div><div class="ft">Esc per chiudere · anche sul telefono, da MILKeX Games</div></div>`;
+      <button class="tp" type="button">Classifiche</button><button class="x" type="button" aria-label="Chiudi">×</button></div><div class="g"></div><div class="bd" hidden></div><div class="ec"></div><div class="ft">Esc per chiudere · anche sul telefono, da MILKeX Games</div></div>`;
     const dk = dark(), close = () => { d.remove(); removeEventListener("keydown", esc); }, esc = e => { if (e.key === "Escape") close(); };
     const games = [
       ["glab", "laboratorio", "Mimì e Mumù nel mondo della fisica", dk ? "Mumù fluttua nello spazio: prendila e lanciala, la gravità delle galassie la attira. Col tema chiaro trovi Mimì." : "Mimì è qui in home: lanciala, prova la pietra di uranio, la scatola e lo scanner a raggi X. Col tema scuro trovi Mumù.", A.labArt(), true, () => { }],
@@ -1150,6 +1182,7 @@ html.mxplaying.mxmini{overflow:auto!important}
       b.append(A.svgEl(svg, cows)); b.insertAdjacentHTML("beforeend", `<div class="gtx"><small>${sub}</small><b>${title}</b><p>${text}</p></div>`);
       b.onclick = () => { close(); go(); }; d.querySelector(".g").append(b);
     }
+    d.querySelector(".ec").append(ecoRow());
     const tp = d.querySelector(".tp"), bd = d.querySelector(".bd"), gg = d.querySelector(".g");
     tp.onclick = () => { const on = bd.hidden; bd.hidden = !on; gg.hidden = on; tp.textContent = on ? "Torna ai giochi" : "Classifiche"; d.querySelector(".w").scrollTop = 0;
       if (on) window.MX_BOARD(bd, { pic: c => { const x = games.find(q => q[0] === c); return A.svgEl(x[4], x[5]); } }); };

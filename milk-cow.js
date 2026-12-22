@@ -20,8 +20,8 @@
   const off = () => document.documentElement.classList.contains("noanim");   // animazioni spente: niente mucca
   const light = () => document.documentElement.dataset.theme !== "dark";
   let W = 0, H = 0, D = 1;
-  function size() { D = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * D; cv.height = H * D; }
-  size(); addEventListener("resize", size);
+  function size() { D = Math.min(document.documentElement.classList.contains("mxeco") ? 1 : 2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * D; cv.height = H * D; }
+  size(); addEventListener("resize", size); addEventListener("mxeco", size);
   // il telefono può svuotare le tele quando l'app va in secondo piano: al ritorno si ricostruiscono
   const back = () => { if (!document.hidden) size(); };
   document.addEventListener("visibilitychange", back); addEventListener("pageshow", back); cv.addEventListener("contextrestored", back);
@@ -243,12 +243,12 @@
   const TONE = new Uint8ClampedArray(4096); for (let b = 0; b < 16; b++) for (let v = 0; v < 256; v++) TONE[b << 8 | v] = Math.round(v / 21 + BAYER[b]) * 21 + (v > 246 ? 3 : 0);
   let pcv = null, pcx = null, pin = false;
   // chi: la posa (o la tela) di chi chiede; la stessa mucca non si ridisegna più di 30 volte al secondo
-  let had = null; const SLOW = matchMedia("(pointer:coarse)").matches ? 42 : 30;
+  let had = null; const SLOW0 = matchMedia("(pointer:coarse)").matches ? 42 : 30, RCL = document.documentElement.classList;
   function pixel(fn, who, t, dead) {
     if (pin || !ctx.getTransform) return fn(); const m = ctx.getTransform(), k = Math.hypot(m.a, m.b); if (!(k > .05)) return fn();
     const px = Math.max(1, Math.round(k / 1.900)), R = Math.min(3, k / px), w = Math.ceil(CELL[2] * R), h = Math.ceil(CELL[3] * R), out = ctx;
     const put = () => { const sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = px === 1 && !!(m.b || m.c); ctx.drawImage(pcv, 0, 0, w, h, CELL[0], CELL[1], w / R, h / R); ctx.imageSmoothingEnabled = sm; };
-    if (had && had.who === who && had.f === FIT && had.R === R && had.dead === dead && t > had.t && t - had.t < SLOW) return put(); had = { who, f: FIT, R, dead, t };
+    if (had && had.who === who && had.f === FIT && had.R === R && had.dead === dead && t > had.t && t - had.t < (RCL.contains("mxeco") ? 50 : SLOW0)) return put(); had = { who, f: FIT, R, dead, t };
     if (!pcv) { pcv = document.createElement("canvas"); pcx = pcv.getContext("2d", { willReadFrequently: true }); }
     if (pcv.width < w || pcv.height < h || pcv.width > w * 2) { pcv.width = w; pcv.height = h; } const W = pcv.width;
     pcx.setTransform(1, 0, 0, 1, 0, 0); pcx.clearRect(0, 0, W, pcv.height); pcx.setTransform(R, 0, 0, R, -CELL[0] * R, -CELL[1] * R); pcx.globalAlpha = 1;
@@ -363,12 +363,13 @@
   let last = 0, roofCache = null, roofAt = 0;
   function frame(t) {
     requestAnimationFrame(frame);
+    if (RCL.contains("mxplaying") && !RCL.contains("mxmini")) return;   // coperta da un gioco: ferma
     if (window.MX_PLAYGROUND) { const on = MX_PLAYGROUND(); dock.style.display = on ? "" : "none"; if (!on) { big.hidden = true; tSling.classList.remove("on"); } }
     const ok = cowFrame(t);
     if (ok !== false && !off() && !(window.MX_PLAYGROUND && !window.MX_PLAYGROUND())) { if (light()) drawGadgets(t); else spaceCow(t); }
   }
   function cowFrame(t) {
-    if (t - last < (document.hasFocus() ? 41 : 100)) return false;
+    if (t - last < (!document.hasFocus() ? 100 : RCL.contains("mxeco") ? 62 : 41)) return false;
     const dt = Math.min(80, t - last); last = t;
     ctx.setTransform(D, 0, 0, D, 0, 0); ctx.clearRect(0, 0, W, H);
     if (innerWidth !== W || innerHeight !== H) size();

@@ -8,14 +8,14 @@
   if (window.MX_FLAPPY_OPEN) return;
   const css = document.createElement("style");
   css.textContent = `
-.mxfl{--q-ink:#efeaf8;--q-mut:#b9addb;--q-acc:#ff9a5c;--q-vio:#b18cff;--q-glass:rgba(22,15,40,.62);--q-line:rgba(196,168,255,.28);background:#07050f!important;cursor:pointer}
-:root:not([data-theme="dark"]) .mxfl{--q-ink:#1f1830;--q-mut:#5d5372;--q-acc:#d9622a;--q-vio:#6a3fd0;--q-glass:rgba(255,253,250,.66);--q-line:rgba(106,63,208,.22);background:#eef0fb!important}
+.mxfl{--q-ink:#efeaf8;--q-mut:#b9addb;--q-acc:#ff9a5c;--q-vio:#b18cff;--q-glass:rgba(22,15,40,.62);--q-solid:rgba(22,15,40,.92);--q-line:rgba(196,168,255,.28);background:#07050f!important;cursor:pointer}
+:root:not([data-theme="dark"]) .mxfl{--q-ink:#1f1830;--q-mut:#5d5372;--q-acc:#d9622a;--q-vio:#6a3fd0;--q-glass:rgba(255,253,250,.66);--q-solid:rgba(255,253,250,.94);--q-line:rgba(106,63,208,.22);background:#eef0fb!important}
 :root:not([data-theme="dark"]) .mxfl.sky{--q-glass:rgba(255,253,250,.94)}
 html.mxflappy .gamebtn{display:none!important}
 .mxfl .flhud{position:absolute;left:0;right:0;top:0;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:12px 16px 10px;padding-top:calc(14px + env(safe-area-inset-top));pointer-events:none;color:var(--q-ink)}
 .mxfl .flhud>span:first-child{justify-self:start}.mxfl .flhud .hc{position:relative;display:flex;justify-content:center}.mxfl .flhud .hc .tun{position:absolute;top:calc(100% + 6px);left:50%;translate:-50% 0;white-space:nowrap}.mxfl .flhud>span:last-child{justify-self:end}
-.mxfl .pill{display:inline-flex;align-items:baseline;gap:8px;padding:7px 14px;border-radius:999px;background:var(--q-glass);border:1px solid var(--q-line);
-  backdrop-filter:blur(10px) saturate(1.3);-webkit-backdrop-filter:blur(10px) saturate(1.3);font:500 11px "Geist Mono",ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--q-mut)}
+.mxfl .pill{display:inline-flex;align-items:baseline;gap:8px;padding:7px 14px;border-radius:999px;background:var(--q-solid);border:1px solid var(--q-line);
+  font:500 11px "Geist Mono",ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--q-mut)}
 .mxfl .pill b{font:400 22px "Latin Modern","CMU Serif",Georgia,serif;letter-spacing:0;text-transform:none;color:var(--q-ink);font-variant-numeric:tabular-nums}
 .mxfl .pill.sc b{color:var(--q-acc)}
 .mxfl .tun{align-items:center;opacity:0;transform:translateY(-4px);transition:opacity .25s,transform .25s;color:var(--q-vio)}
@@ -27,7 +27,7 @@ html.mxflappy .gamebtn{display:none!important}
 .mxfl .flx:hover{border-color:var(--q-acc)}
 .mxfl .flover{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;padding:14px;box-sizing:border-box}
 .mxfl .flover>div{pointer-events:auto;max-width:min(500px,100%);max-height:100%;overflow:auto;box-sizing:border-box;text-align:center;padding:30px 32px 26px;border-radius:26px;
-  background:var(--q-glass);border:1px solid var(--q-line);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);
+  background:var(--q-solid);border:1px solid var(--q-line);
   box-shadow:0 30px 80px -30px rgba(10,5,30,.6),inset 0 1px 0 rgba(255,255,255,.12);color:var(--q-ink);font-family:"Latin Modern","CMU Serif",Georgia,serif;cursor:default;animation:qIn .35s cubic-bezier(.2,.8,.2,1)}
 @keyframes qIn{from{opacity:0;transform:translateY(10px) scale(.98)}}
 .mxfl .flover .kick{font:500 11px "Geist Mono",ui-monospace,monospace;letter-spacing:.18em;text-transform:uppercase;color:var(--q-vio)}
@@ -40,19 +40,15 @@ html.mxflappy .gamebtn{display:none!important}
   background:radial-gradient(circle,#fffaf0 0 52%,rgba(255,190,120,.85) 62%,rgba(255,154,92,0) 74%);box-shadow:0 0 18px rgba(255,170,100,.45)}
 .mxfl .flover .leg span{font-size:14px;color:var(--q-mut);line-height:1.4}
 .mxfl .flover .big{font-size:56px;line-height:1;margin:6px 0;color:var(--q-acc);font-variant-numeric:tabular-nums}
-.mxfl .flover button{margin-top:4px;border:0;border-radius:999px;padding:12px 30px;color:#fff;font:inherit;font-size:18px;cursor:pointer;
+.mxfl .flover button:not(.mxecor){margin-top:4px;border:0;border-radius:999px;padding:12px 30px;color:#fff;font:inherit;font-size:18px;cursor:pointer;
   background:linear-gradient(135deg,#7a4fd0,#e0703a);box-shadow:0 10px 26px -10px rgba(224,112,58,.75);transition:transform .15s}
-.mxfl .flover button:hover{transform:translateY(-1px)}
+.mxfl .flover button:not(.mxecor):hover{transform:translateY(-1px)}
 .mxfl .flover ol.top{list-style:none;counter-reset:q;margin:4px auto 16px;padding:0;max-width:280px;text-align:left;font:13px "Geist Mono",ui-monospace,monospace}
 .mxfl .flover ol.top li{counter-increment:q;display:flex;gap:10px;align-items:baseline;padding:5px 10px;border-radius:10px;color:var(--q-mut)}
 .mxfl .flover ol.top li::before{content:counter(q);width:16px;color:var(--q-vio)}
 .mxfl .flover ol.top li span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mxfl .flover ol.top li b{color:var(--q-ink);font-weight:500}
 .mxfl .flover ol.top li.me{background:rgba(255,154,92,.14);color:var(--q-ink)}.mxfl .flover ol.top li.me b{color:var(--q-acc)}
 .mxfl .flover .nolb{font-size:13px}
-.mxfl .flover .gq{display:inline-flex;align-items:center;gap:4px;margin:0 0 14px;padding:4px;border-radius:999px;border:1px solid var(--q-line);font:500 11px "Geist Mono",ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--q-mut)}
-.mxfl .flover .gq span{padding:0 8px}
-.mxfl .flover .gq button{margin:0;padding:6px 14px;font:500 12px "Geist",system-ui,sans-serif;letter-spacing:0;text-transform:none;background:none;box-shadow:none;color:var(--q-mut)}
-.mxfl .flover .gq button.on{background:linear-gradient(135deg,#7a4fd0,#e0703a);color:#fff}
 @media (max-width:699px){.mxfl .flover>div{padding:22px 18px 20px}.mxfl .flover h2{font-size:36px}.mxfl .flover p{font-size:14px}
   .mxfl .flhud{padding:10px 10px 8px;padding-top:calc(10px + env(safe-area-inset-top))}.mxfl .pill{padding:5px 10px;font-size:9.5px;gap:6px}.mxfl .pill b{font-size:18px}.mxfl .tun i{width:50px}}`;
   document.head.append(css);
@@ -67,13 +63,14 @@ html.mxflappy .gamebtn{display:none!important}
   const LOW = matchMedia("(pointer:coarse)").matches || innerWidth < 700;
   // grafica: "qualità" (piena risoluzione, tutti gli effetti) o "fluida" (meno pixel ed effetti, più immagini al secondo)
   const RC = document.documentElement.classList;
-  let LITE = (() => { try { const v = localStorage.getItem("milkex.games.eco") ?? localStorage.getItem("milkex.flappy.lite"); if (v != null) return v === "1"; } catch { } return RC.contains("bglite") || RC.contains("bgstill") || RC.contains("noanim"); })();
-  const setLite = v => { LITE = v; try { localStorage.setItem("milkex.games.eco", v ? "1" : "0"); } catch { } size(); if (G) G.dots = makeDots(); };
+  let LITE = window.MX_ECO.on();
+  addEventListener("mxeco", () => { LITE = window.MX_ECO.on(); K = 1; slow = 0; if (!box.hidden) size(); if (G) G.dots = makeDots(); });
   const makeDots = () => Array.from({ length: LITE ? 26 : LOW ? 70 : 140 }, () => ({ x: Math.random(), y: Math.random(), z: .2 + Math.random() * .8, ph: Math.random() * 6.28 }));
   const bg = document.createElement("canvas"), bgc = bg.getContext("2d");   // parte fissa dello sfondo, disegnata una volta
   let W = 0, H = 0, D = 1, CS = 1.4, bgKey = "";
-  // nitidezza piena: tutta la risoluzione dello schermo (fino a 3×)
-  const size = () => { D = Math.min(LITE ? 1.25 : LOW ? 2.5 : 3, devicePixelRatio || 1); W = box.clientWidth || innerWidth; H = box.clientHeight || innerHeight; cv.width = Math.round(W * D); cv.height = Math.round(H * D); CS = H < 560 ? 1.1 : H < 760 ? 1.3 : 1.5; bgKey = ""; };
+  // nitidezza piena: tutta la risoluzione dello schermo (fino a 3×); se il dispositivo non sta dietro ai 60 fotogrammi si scende da sola (K)
+  let K = 1, slow = 0;
+  const size = () => { D = Math.max(1, Math.min(LITE ? 1.25 : LOW ? 2.5 : 3, devicePixelRatio || 1) * K); W = box.clientWidth || innerWidth; H = box.clientHeight || innerHeight; cv.width = Math.round(W * D); cv.height = Math.round(H * D); CS = H < 560 ? 1.1 : H < 760 ? 1.3 : 1.5; bgKey = ""; };
   addEventListener("resize", () => { if (!box.hidden) size(); });
   // il telefono può svuotare le tele quando l'app va in secondo piano: al ritorno si ricostruiscono
   const back = () => { if (document.hidden) return; bgKey = ""; if (!box.hidden) size(); };
@@ -91,7 +88,7 @@ html.mxflappy .gamebtn{display:none!important}
   // suoni (milk-game.js): altoparlante per gli effetti, nota per la musica; sul telefono l'altoparlante apre i due interruttori
   const SFX = (n, v) => window.MX_SFX && window.MX_SFX(n, v);
   const MUSIC = on => window.MX_MUSIC && window.MX_MUSIC("mimi-musica", on);
-  if (window.MX_SOUND_BTN) { const hb = box.querySelector(".mxhome"); hb.parentNode.classList.add("mxleft"); hb.after(window.MX_SOUND_BTN(), window.MX_SOUND_BTN("music"), window.MX_SOUND_POP()); }
+  if (window.MX_SOUND_BTN) { const hb = box.querySelector(".mxhome"); hb.parentNode.classList.add("mxleft"); hb.after(window.MX_SOUND_BTN(), window.MX_SOUND_BTN("music"), window.MX_SOUND_BTN("eco"), window.MX_SOUND_POP()); }
   let G = null, raf = 0;
   const POSE = { p: 0, walk: 0, crouch: 0, lie: 0, graze: 0, chew: 0, closed: 0, moo: 0, air: -1, tilt: 0 };
   function newGame() {
@@ -171,7 +168,10 @@ html.mxflappy .gamebtn{display:none!important}
     if (box.hidden) return;
     raf = requestAnimationFrame(frame);
     // al massimo 60 fotogrammi al secondo (30 col risparmio energetico, meno a partita ferma): sugli schermi a 120 Hz si dimezza il lavoro
-    if (G.last && t - G.last < (G.over ? 100 : LITE || !G.started ? 31 : 15)) return;
+    // dopo l'urto la caduta resta fluida; quando Mimì è a terra e lo scoppio è finito l'immagine è ferma e non si ridisegna quasi più
+    const still = G.over && !G.boom.length && G.y >= H - 4.5 && t - G.deadT > 300;
+    if (G.last && t - G.last < (still ? 700 : LITE && !G.started ? 62 : LITE || !G.started ? 31 : 13)) return;
+    if (G.started && !G.over && !LITE && G.last) { const d = t - G.last; slow += ((d > 22 && d < 200 ? 1 : 0) - slow) * .02; if (slow > .6 && D > 1) { K *= .75; slow = 0; size(); } }
     // rotazione dello schermo: il telefono cambia le misure dopo l'evento resize, quindi si controllano a ogni fotogramma
     if (box.clientWidth !== W || box.clientHeight !== H) { const oh = H; size(); if (oh && G) { G.y *= H / oh; G.x = Math.max(96, W * .28); } }
     const dt = Math.min(34, t - (G.last || t)); G.last = t;
@@ -411,12 +411,11 @@ html.mxflappy .gamebtn{display:none!important}
     over.innerHTML = quick ? "" : `<div><div class="kick">MILKeX · minigioco</div><h2>Quantum <em>Mimì</em></h2><div class="sub">attraverso le barriere di potenziale</div>
       <p>Tocca lo schermo (o premi Spazio) e Mimì sale. Passa nei varchi delle barriere ed evita gli alieni dei concetti che fanno paura.</p>
       <div class="leg"><i>ψ</i><span>Prendila: per qualche secondo Mimì attraversa le barriere per effetto tunnel, e ogni barriera attraversata vale doppio.</span></div>
-      <div class="gq"><span>Batteria</span><button type="button" data-q="0" class="${LITE ? "" : "on"}">Normale</button><button type="button" data-q="1" class="${LITE ? "on" : ""}">Risparmio energetico</button></div>
       <button id="flGo">Inizia</button></div>`;
     if (!quick) {
       if (KX) over.querySelector("#flGo").after(KX.row("flappy", 0));
       over.querySelector("#flGo").onclick = e => { e.stopPropagation(); over.innerHTML = ""; flap(); };   // flap: salto e musica
-      over.querySelectorAll(".gq button").forEach(b => b.onclick = e => { e.stopPropagation(); setLite(b.dataset.q === "1"); over.querySelectorAll(".gq button").forEach(x => x.classList.toggle("on", x === b)); });
+      over.querySelector("#flGo").before(window.MX_ECO.row());
     }
   }
   const isPanel = e => e.target.closest(".flover>div, .mxhome");

@@ -839,13 +839,16 @@ function viewerScreen(p) {
   }
   function outlineSheet(out) {
     const box = h("div", { class: "outline" });
-    const add = (items, lvl) => items.forEach(o => { const l = o.lvl ?? lvl; box.append(h("button", { class: "oitem" + (l === 0 ? " ochap" : " osub"), style: `padding-left:${0.9 + l * 1.1}rem`, onclick: () => { history.back(); jump(o.dest); } }, o.title)); if (lvl < 1) add(o.items || [], lvl + 1); });
+    const add = (items, lvl) => items.forEach(o => { const l = o.lvl ?? lvl; box.append(h("button", { class: "oitem" + (l === 0 ? " ochap" : " osub"), style: `padding-left:calc(26px + ${l * 1.1}rem)`, onclick: () => { history.back(); jump(o.dest); } }, o.title)); if (lvl < 1) add(o.items || [], lvl + 1); });
     add(out, 0);
     const back = h("div", { class: "sheet-back" }), sh = h("div", { class: "sheet" }, h("div", { class: "grab" }), h("h3", {}, "Indice"), box);
     const close = () => { SHEET_CLOSE = null; sh.classList.add("out"); back.classList.add("out"); setTimeout(() => { sh.remove(); back.remove(); }, 280); };
     back.onclick = () => history.back();
     SHEET_CLOSE = close; history.pushState({ sheet: 1 }, "");
     document.body.append(back, sh);
+    // se l'indice continua sotto, le ultime righe sfumano: si capisce che si può scorrere
+    const more = () => box.classList.toggle("more", box.scrollHeight - box.scrollTop - box.clientHeight > 6);
+    box.addEventListener("scroll", more, { passive: true }); addEventListener("resize", more); more(); setTimeout(more, 350);
   }
   scr.toc = goToc;
   // dai consigli del Test del χ²: va al paragrafo (segnalibri del PDF, poi indice stampato), altrimenti al capitolo
@@ -1497,8 +1500,12 @@ function gamesScreen() {
         () => window.MX_SURV && window.MX_SURV(), survArt(), ""),
       card("gkart", "Mumù Kart", "corsa", "Dieci mucche, dieci veicoli da laboratorio e piste dalle due fenditure al buco nero. Coppe, prove a tempo e gare online fino a 10.",
         () => window.MX_KART && window.MX_KART(), kartArt(), ""),
+      ecoSlot(),
       window.MX_GAMES ? h("p", { class: "gpv" }, h("a", { href: "privacy.html" }, "Privacy, cookie e regole")) : null)));
 }
+
+// risparmio energetico di tutti i giochi (MX_ECO, milk-game.js: può arrivare dopo l'elenco)
+function ecoSlot() { const d = h("div", {}); const put = n => window.MX_ECO ? d.append(window.MX_ECO.row()) : n < 60 && setTimeout(() => put(n + 1), 250); put(0); return d; }
 
 function cowArt(x, y, s, spots, flip, rot = 0, helmet = false) {
   // mucca di profilo che guarda a destra (flip: a sinistra); spots = [macchia grande, macchia piccola]
@@ -1641,7 +1648,7 @@ function svgEl(markup, cows) {
     if (cows === "ship") {   // Nightmare: la navicella di Mumù, la stessa del gioco (con la lucina dell'antenna che lampeggia)
       const c = document.createElement("canvas"), R = Math.min(3, devicePixelRatio || 1);
       c.width = c.height = 120 * R; c.className = "gcow"; c.style.cssText = "left:0;top:0;width:100%;height:100%"; d.append(c);
-      let last = 0; const tick = t => { if (!c.isConnected && last) return; requestAnimationFrame(tick); if (t - last < 100) return; last = t;
+      let last = 0; const tick = t => { if (!c.isConnected && last) return; requestAnimationFrame(tick); if (t - last < 100 || last && document.documentElement.classList.contains("mxplaying")) return; last = t;
         if (!window.MX_DRAW_SHIP) return; const g = c.getContext("2d"); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); window.MX_DRAW_SHIP(c, 60 * R, 84 * R, 1.5 * R, t); };
       requestAnimationFrame(tick);
     } else if (cows === "sid") {   // Sidereus: la mucca dell'app che pascola sulla collina, alza la testa, mastica e sbatte le palpebre
@@ -1650,7 +1657,7 @@ function svgEl(markup, cows) {
       const pose = { p: 0, walk: 0, crouch: 0, lie: 0, graze: 0, chew: 0, closed: 0, moo: 0 };
       let last = 0; const tick = t => { if (!c.isConnected && last) return; requestAnimationFrame(tick);
         const still = document.documentElement.classList.contains("noanim") || matchMedia("(prefers-reduced-motion: reduce)").matches;
-        if (t - last < 80 || (still && last)) return; last = t; if (!window.MX_COW) { last = 0; return; }
+        if (t - last < 80 || last && (still || document.documentElement.classList.contains("mxplaying"))) return; last = t; if (!window.MX_COW) { last = 0; return; }
         const k = (t % 9000) / 9000, g = still ? .9 : k < .45 ? Math.min(1, k / .08) : k < .55 ? 1 - (k - .45) / .1 : 0;   // pascola, poi alza la testa e guarda il cielo
         pose.graze = g; pose.chew = g > .9 ? 1 : 0; pose.closed = !still && (t % 4300) < 140 ? 1 : 0;
         const x = c.getContext("2d"); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, c.width, c.height); x.translate(50 * R, 104 * R); x.scale(1.12 * R, 1.12 * R);

@@ -1766,7 +1766,7 @@ html.mxsid .gamebtn{display:none!important}
     Promise.resolve(window.MX_SCORE_UI(ol, "sid", send)).then(() => { if (send && $("#sdTop")?.querySelector("li")) try { localStorage.setItem("milkex.sidereus.sent", send); } catch { } });
   }
   $("#sdBm").onclick = e => { const b = e.target.closest("button"); if (!b) return; S.bm = b.dataset.m === "max" ? "max" : +b.dataset.m; renderLists(); tickUi(); };
-  if (window.MX_SOUND_BTN) $(".mxhome").after(window.MX_SOUND_BTN());
+  if (window.MX_SOUND_BTN) $(".mxhome").after(window.MX_SOUND_BTN(), window.MX_SOUND_BTN("eco"), window.MX_SOUND_POP(true));
   const SFX = n => window.MX_SFX && window.MX_SFX(n);
 
   let sceneKey = "", VE = -1;   // VE: un'era passata che si sta riguardando (-1: quella di adesso)
@@ -1880,7 +1880,7 @@ html.mxsid .gamebtn{display:none!important}
   const ease = (v, to, dt, ms) => v + (to - v) * Math.min(1, dt / ms);
   function paintCow(t) {
     if (!cowCv || !window.MX_COW) return;
-    const r = cowCv.getBoundingClientRect(), dpr = Math.min(2.5, devicePixelRatio || 1), w = Math.round(r.width * dpr), h = Math.round(r.height * dpr);
+    const r = cowCv.getBoundingClientRect(), dpr = Math.min(window.MX_ECO.on() ? 1.5 : 2.5, devicePixelRatio || 1), w = Math.round(r.width * dpr), h = Math.round(r.height * dpr);
     if (!w) return;
     if (cowCv.width !== w || cowCv.height !== h) { cowCv.width = w; cowCv.height = h; }
     const dt = Math.min(100, t - (AI.last || t)); AI.last = t;
@@ -2123,7 +2123,10 @@ html.mxsid .gamebtn{display:none!important}
   const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   // domanda: done(true/false) dopo che si è letta la spiegazione
   // la foto vera della scoperta, con didascalia e crediti; se manca la rete il riquadro sparisce
-  const seen = e => { const i = e.target; if (i.tagName !== "IMG" || !i.closest || !i.closest(".sd-fig")) return; e.type === "load" ? i.parentNode.classList.add("in") : i.closest("figure").remove(); };
+  const seen = e => { const i = e.target; if (i.tagName !== "IMG" || !i.closest || !i.closest(".sd-fig")) return; if (e.type === "load") return void i.parentNode.classList.add("in");
+    // al primo errore si riprova una volta dopo un momento, poi il riquadro sparisce
+    if (i.dataset.again) return void i.closest("figure").remove();
+    i.dataset.again = "1"; const src = i.src; setTimeout(() => { i.removeAttribute("src"); i.loading = "eager"; i.src = src; }, 2500); };
   for (const t of ["load", "error"]) document.addEventListener(t, seen, true);
   document.addEventListener("click", e => { const b = e.target.closest && e.target.closest(".sd-commons"); if (!b) return; e.stopPropagation(); try { localStorage.setItem("milkex.commons", "1"); } catch { }
     document.querySelectorAll(".sd-commons").forEach(x => { const i = new Image(); i.alt = x.dataset.alt; i.decoding = "async"; i.src = x.dataset.src; x.replaceWith(i); }); }, true);
@@ -2242,7 +2245,7 @@ html.mxsid .gamebtn{display:none!important}
   function frame(t) {
     const dt = Math.min(1, (t - (prev || t)) / 1000); prev = t;
     add(rate() * dt);
-    if (t - (frame.u || 0) > 120) { frame.u = t; tickUi(); drawScene(); }
+    if (t - (frame.u || 0) > (fxLevel() < 2 ? 250 : 120)) { frame.u = t; tickUi(); drawScene(); }
     if (t - (frame.c || 0) > 33) { frame.c = t; paintCow(t); }
     if (Date.now() - saveT > 10000) { saveT = Date.now(); save(); }
     if (euT && Date.now() > euT) { euT = 0; spawnEureka(); }
@@ -2321,13 +2324,14 @@ html.mxsid .gamebtn{display:none!important}
   // effetti del gioco: pieni, ridotti (paesaggio fermo, niente sfocature né scintille, mucca più leggera) o spenti (tutto fermo)
   const FXK = "milkex.sidereus.fx", FXT = ["Tutto fermo: la mucca e il paesaggio non si muovono, niente transizioni. Il più leggero per la batteria.",
     "Il paesaggio è fermo, niente sfocature né scintille; la mucca si muove ancora, ma più piano.", "Tutto animato: mezzi che passano, fumo, bandiere, scintille e sfocature."];
-  function fxLevel() { if (document.documentElement.classList.contains("noanim")) return 0; let v = null; try { v = localStorage.getItem(FXK); } catch { } return v == null ? 2 : +v; }
+  function fxLevel() { if (document.documentElement.classList.contains("noanim")) return 0; let v = null; try { v = localStorage.getItem(FXK); } catch { } v = v == null ? 2 : +v; return window.MX_ECO.on() ? Math.min(1, v) : v; }   // col risparmio energetico al massimo «Ridotti»
   function fxApply() { const v = fxLevel(); box.classList.toggle("fx1", v === 1); box.classList.toggle("fx0", v === 0);
     box.querySelectorAll("#sdFxB button").forEach(b => b.classList.toggle("on", +b.dataset.f === v)); $("#sdFxT").textContent = FXT[v]; }
   fxApply();
   const fxOpen = on => { $("#sdFxP").hidden = !on; $("#sdFx").setAttribute("aria-expanded", String(on)); if (on) fxApply(); };
   $("#sdFx").onclick = e => { e.stopPropagation(); fxOpen($("#sdFxP").hidden); };
-  $("#sdFxB").onclick = e => { const b = e.target.closest("button"); if (!b) return; try { localStorage.setItem(FXK, b.dataset.f); } catch { } fxApply(); };
+  $("#sdFxB").onclick = e => { const b = e.target.closest("button"); if (!b) return; try { localStorage.setItem(FXK, b.dataset.f); } catch { } if (b.dataset.f === "2" && window.MX_ECO.on()) window.MX_ECO.set(false); fxApply(); };
+  addEventListener("mxeco", fxApply);
   box.addEventListener("click", e => { if (!$("#sdFxP").hidden && !e.target.closest(".sd-fxw")) fxOpen(false); });
 
   const RC = document.documentElement.classList;

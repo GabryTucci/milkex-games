@@ -15,6 +15,7 @@ html.mxfight .gamebtn{display:none!important}
 .mxft .ch canvas{image-rendering:pixelated}
 .mxft .fthud{position:absolute;left:0;top:0;right:0;display:flex;align-items:center;gap:8px;padding:10px 12px;padding-top:calc(10px + env(safe-area-inset-top));padding-left:calc(12px + env(safe-area-inset-left));padding-right:calc(12px + env(safe-area-inset-right));pointer-events:none;z-index:4}
 .mxft .fthud .mxleft{pointer-events:auto}
+.mxft.ftcine .ftpad,.mxft.ftcine #ftMoves,.mxft.ftcine #ftPause{visibility:hidden;pointer-events:none}
 .mxft .fthud .sp{flex:1}
 .mxft .tb{pointer-events:auto;border:1px solid var(--f-line);background:var(--f-glass);color:var(--f-ink);border-radius:999px;padding:7px 13px;font:500 11px "Geist Mono",ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;}
 .mxft .ftpad{position:absolute;bottom:calc(14px + env(safe-area-inset-bottom));z-index:3;display:none}
@@ -173,14 +174,14 @@ html.mxfight .gamebtn{display:none!important}
   const RC = document.documentElement.classList;
   const SFX = (n, v) => { if (G && G.net === "host" && G.sfxq) G.sfxq.push([n, v]); return window.MX_SFX && window.MX_SFX(n, v); };   // online: chi fa girare la partita manda i suoni anche all'altra
   const MUSIC = on => window.MX_MUSIC && window.MX_MUSIC("mimi-musica", on);
-  if (window.MX_SOUND_BTN) { const hb = box.querySelector(".mxhome"); hb.after(window.MX_SOUND_BTN(), window.MX_SOUND_BTN("music"), window.MX_SOUND_POP()); }
+  if (window.MX_SOUND_BTN) { const hb = box.querySelector(".mxhome"); hb.after(window.MX_SOUND_BTN(), window.MX_SOUND_BTN("music"), window.MX_SOUND_BTN("eco"), window.MX_SOUND_POP()); }
   const rec = () => { try { return +localStorage.getItem("milkex.fight") || 0; } catch { return 0; } };
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
   // misure: lo schermo può ruotare, quindi si ricontrollano a ogni fotogramma
   let W = 0, H = 0, D = 1, PX = 1, S = 1, SB = 1, GY = 0, CAMX = 750, SAFE = 0;
   // risparmio energetico (lo stesso interruttore di tutti i giochi): 30 fotogrammi al secondo e meno pixel da disegnare
-  let ECO = (() => { try { return localStorage.getItem("milkex.games.eco") === "1"; } catch { return false; } })();
+  let ECO = window.MX_ECO.on(); addEventListener("mxeco", () => { ECO = window.MX_ECO.on(); if (!box.hidden) size(); const b = over.querySelector("#ftEco"); if (b) { b.classList.toggle("on", ECO); b.setAttribute("aria-pressed", ECO); } });
   const safeTop = (() => { const p = document.createElement("div"); p.style.cssText = "position:fixed;top:0;height:env(safe-area-inset-top);visibility:hidden"; document.body.append(p); return () => p.offsetHeight || 0; })();
   const size = () => {
     TOUCH = matchMedia("(pointer:coarse)").matches || navigator.maxTouchPoints > 0 && matchMedia("(max-width:1024px)").matches; box.classList.toggle("touch", TOUCH);
@@ -192,9 +193,9 @@ html.mxfight .gamebtn{display:none!important}
     GY = TOUCH ? (portrait ? H - 210 : H - 34) : H - 70;
     const room = GY - SAFE - 110;   // spazio sopra il terreno per mucca e salto
     SB = S = Math.max(.45, W / 1330, Math.min(room / 330, W / (portrait ? 340 : 620), 1.35));   // mai più largo dell'anello, o si vedrebbe due volte la stessa cosa
-    // pixel da sala giochi: la mucca è alta circa 100 pixel come gli sprite degli anni '90, e ogni pixel occupa un numero intero
+    // pixel da sala giochi: la mucca è alta circa 115 pixel, e ogni pixel occupa un numero intero
     // di punti dello schermo, così sono tutti quadrati e uguali
-    const dr = window.devicePixelRatio || 1, n = Math.max(Math.ceil(dr * 1.7), Math.round(dr * 232 * SB / (ECO ? 84 : 102))); PX = dr / n;
+    const dr = window.devicePixelRatio || 1, n = Math.max(Math.ceil(dr * 1.7), Math.round(dr * 232 * SB / (ECO ? 88 : 116))); PX = dr / n;
     cv.width = ec.width = Math.ceil(W * PX); cv.height = ec.height = Math.ceil(H * PX); hc.width = Math.round(W * D); hc.height = Math.round(H * D);
     cv.style.setProperty("width", cv.width / PX + "px", "important"); cv.style.setProperty("height", cv.height / PX + "px", "important"); cv.style.setProperty("right", "auto"); cv.style.setProperty("bottom", "auto");
   };
@@ -204,18 +205,9 @@ html.mxfight .gamebtn{display:none!important}
   const WORLD = 1500, wr = d => d - WORLD * Math.round(d / WORLD), gap = (a, b) => wr(b.x - a.x);
 
   // ------------------------------------------------------------------ disegno della mucca in piedi
-  // coordinate locali: piedi a terra in (0,0), la mucca guarda a destra; altezza circa 230
-  // ------------------------------------------------------------------ disegno delle mucche
-  // stile a celle, come gli sprite delle sale giochi: colore pieno, ombra netta sul lato lontano dalla luce, contorno scuro
-  const INK = "#2a2236", FUR = "#fbf7ef", FUR_S = "#cfc2d6", PINK = "#f5b9c6", PINK_S = "#d68a9e", HOOF = "#544566", HOOF_S = "#2f2640", MILK = FUR;
+  // le mucche sono modelli 3D: li costruisce milk-fight3d.js; qui ci sono i loro abiti. L'arena la disegna milk-fight-arena.js
+  const F3 = window.MX_F3D, AR = window.MX_ARENA;
   const SHIRT = ["#f4f0e7", "#cdc4b8"];
-  // fisico: m = lottatore (spalle larghe, braccia grosse), f = lottatrice (spalle più strette, vita sottile, fianchi e cosce forti, braccia toniche)
-  // ar: raggi del braccio [spalla, bicipite, gomito, avambraccio al gomito, avambraccio, polso]; lr: raggi della gamba [anca, coscia, ginocchio, sotto il ginocchio, polpaccio, caviglia]
-  const BUILD = {
-    m: { f: false, sb: [-28, -84], sf: [36, -86], armL: 37, ar: [12, 13.5, 9, 10, 11.5, 7.5], fist: 11, lb: [-9, 0], lf: [11, 0], lr: [14.5, 15.5, 10, 10.5, 12, 7.5],
-      neck: [13, -88, 16, -108, 12.5], head: [17, -112], hs: 1.04, nx: 18, ny: -97, hip: 22 },
-    f: { f: true, sb: [-19, -82], sf: [26, -83], armL: 35, ar: [8.5, 9.6, 7, 7.6, 8.6, 6], fist: 8.8, lb: [-11, 2], lf: [11, 2], lr: [14, 13.5, 8.6, 8.8, 10, 6.2],
-      neck: [8, -86, 11, -106, 8.5], head: [12, -109], hs: .97, nx: 11, ny: -94, hip: 25 } };
   // abiti: top = busto (colore, ombra); open = scollatura (v, coat, vest, round, none); inner = camicia o abito sotto; sl = maniche (0 niente, 1 corte, 2 fino al gomito, 3 lunghe)
   // thigh/shin = pantaloni o calze (null = pelo); baggy = pantaloni larghi; skirt = gonna; tails = falde dietro; front = falda davanti (camice o giacca lunga aperta)
   const LOOK = {
@@ -227,303 +219,12 @@ html.mxfight .gamebtn{display:none!important}
     noether: { g: "f", top: ["#8559d8", "#5d3aa8"], open: "round", inner: null, sl: 1, slc: ["#8559d8", "#5d3aa8"], cuff: "#e7a6ff", thigh: ["#3d2d5c", "#271c3f"], shin: ["#3d2d5c", "#271c3f"], sash: "#e7a6ff" },
     schrodinger: { g: "m", top: ["#56457c", "#392c58"], open: "vest", inner: ["#cfdcf0", "#97a8c4"], sl: 2, slc: ["#cfdcf0", "#97a8c4"], cuff: "#b9c8e2", thigh: ["#615e72", "#424050"], shin: ["#615e72", "#424050"], belt: "#2e2538", buttons: "#e0b25a" },
     meitner: { g: "f", top: ["#3c4370", "#262b4c"], open: "none", inner: null, sl: 3, slc: ["#3c4370", "#262b4c"], cuff: SHIRT[0], thigh: ["#6d6680", "#4a4459"], shin: ["#6d6680", "#4a4459"], skirt: ["#3c4370", "#262b4c"], collar: "#3c4370" } };
-  let TINT = null;   // se c'è, la mucca è una sagoma di un solo colore (immagini residue): niente contorni né dettagli
-  // riempie una forma con l'ombra e sopra la parte illuminata spostata verso la luce (davanti e in alto)
-  // quattro toni come negli sprite delle sale giochi: ombra profonda sul bordo lontano dalla luce, ombra, colore e un riflesso chiaro sul bordo illuminato
   const MIX = new Map();
   const mix = (a, b, k) => { const key = a + b + k; let v = MIX.get(key); if (v) return v;
     const h = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16)), A = h(a), B = h(b);
     v = "#" + A.map((x, i) => Math.round(x + (B[i] - x) * k).toString(16).padStart(2, "0")).join(""); MIX.set(key, v); return v; };
-  function cel(c, path, col, ox = 2.6, oy = -2.6) {
-    if (TINT) { path(); c.fillStyle = TINT; c.fill(); return; }
-    const rich = !ECO && Math.abs(ox) >= 2.2;   // con il risparmio energetico niente riflesso sul bordo: un terzo di lavoro in meno per le mucche
-    path(); c.fillStyle = rich ? mix(col[1], "#1a1424", .38) : col[1]; c.fill();
-    c.save(); path(); c.clip();
-    if (!rich) { c.translate(ox, oy); path(); c.fillStyle = col[0]; c.fill(); c.restore(); return; }
-    c.save(); c.translate(ox * 1.1, oy * 1.1); path(); c.fillStyle = col[1]; c.fill(); c.restore();
-    c.save(); c.translate(ox * 2.3, oy * 2.3); path(); c.fillStyle = mix(col[0], "#ffffff", .45); c.fill();   // riflesso: tutta la parte illuminata...
-    path(); c.clip(); c.translate(-ox * 3.3, -oy * 3.3); path(); c.fillStyle = col[0]; c.fill(); c.restore();   // ...poi il colore pieno lascia il riflesso solo sul bordo verso la luce
-    c.restore();
-  }
-  const outline = (c, path, w = 4.5) => { if (TINT) return; path(); c.strokeStyle = INK; c.lineWidth = w; c.lineJoin = "round"; c.stroke(); };
-  // segmento di un arto da (x0,y0) a (x1,y1): raggio r0 all'inizio, rm dove c'è il muscolo (a "at" della lunghezza), r1 alla fine
-  const seg = (c, x0, y0, x1, y1, r0, rm, r1, at = .5) => {
-    const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L, a = Math.atan2(ny, nx);
-    const mx = x0 + dx * at, my = y0 + dy * at, k = 2 * rm - (r0 + r1) / 2;
-    c.beginPath(); c.moveTo(x0 + nx * r0, y0 + ny * r0);
-    c.quadraticCurveTo(mx + nx * k, my + ny * k, x1 + nx * r1, y1 + ny * r1);
-    c.arc(x1, y1, r1, a, a + Math.PI, true);
-    c.quadraticCurveTo(mx - nx * k, my - ny * k, x0 - nx * r0, y0 - ny * r0);
-    c.arc(x0, y0, r0, a + Math.PI, a, true); c.closePath();
-  };
-  const FURC = [FUR, FUR_S];   // cambia col mantello scelto nella collezione (ch.fur)
   const KX = window.MX_CHEST, kab = id => !!KX && !!G && !G.net && KX.ab("fight", id), kv = s => KX ? KX.val("fight", s) : null;   // le abilità valgono solo contro i bot
   const dress = ch => { const m = kv("manto"), a = kv("colpi"); if (!m && !a) return ch; const o = { ...ch }; if (m) { o.fur = m.fur; o.spots = m.spots; } if (a) { o.aura = a.c; o.s1 = { ...ch.s1, col: a.c }; } return o; };
-  // macchia della mucca dentro una forma (solo sul pelo)
-  const spot = (c, path, x, y, rx, ry, col, rot = 0) => { if (TINT) return; c.save(); path(); c.clip(); c.fillStyle = col; c.beginPath(); c.ellipse(x, y, rx, ry, rot, 0, 6.283); c.fill(); c.fillStyle = "rgba(42,34,54,.22)"; c.beginPath(); c.ellipse(x - 2, y + 3, rx, ry, rot, 0, 6.283); c.fill(); c.restore(); };
-  // zoccolo: mano (pugno) o piede
-  function fist(c, x, y, r, ang) {
-    const p = () => { c.beginPath(); c.ellipse(x, y, r * 1.05, r, ang, 0, 6.283); };
-    outline(c, p, 4.5); cel(c, p, [HOOF, HOOF_S], r * .3, -r * .3);
-    if (TINT) return;
-    c.strokeStyle = HOOF_S; c.lineWidth = 2; c.beginPath(); c.moveTo(x + Math.cos(ang) * r * .2, y + Math.sin(ang) * r * .2); c.lineTo(x + Math.cos(ang) * r * 1.02, y + Math.sin(ang) * r * 1.02); c.stroke();
-    c.fillStyle = "rgba(255,255,255,.35)"; c.beginPath(); c.ellipse(x - r * .15, y - r * .45, r * .38, r * .2, -.4, 0, 6.283); c.fill();
-  }
-  function hoof(c, x, y, s, B) {   // s = angolo dello stinco: il piede resta perpendicolare
-    c.save(); c.translate(x, y); c.rotate(-s);
-    const w = B.f ? 19 : 22, p = () => { c.beginPath(); c.moveTo(-8, -6); c.lineTo(w - 6, -5); c.quadraticCurveTo(w + 2, -3, w, 6); c.lineTo(-8, 7); c.quadraticCurveTo(-12, 0, -8, -6); c.closePath(); };
-    outline(c, p, 4.5); cel(c, p, [HOOF, HOOF_S], 2, -2);
-    if (!TINT) { c.strokeStyle = HOOF_S; c.lineWidth = 2; c.beginPath(); c.moveTo(w * .45, -5); c.lineTo(w * .5, 6); c.stroke(); c.fillStyle = "rgba(0,0,0,.25)"; c.fillRect(-9, 4, w + 9, 3); }
-    c.restore();
-  }
-  // braccio: a = angolo dalla verticale verso avanti, bend = piega del gomito (positivo: avambraccio verso l'alto)
-  function arm(c, sx, sy, a, bend, B, L, ch) {
-    const len = B.armL, r = B.ar, ex = sx + Math.sin(a) * len, ey = sy + Math.cos(a) * len;
-    const hx = ex + Math.sin(a + bend) * len * .92, hy = ey + Math.cos(a + bend) * len * .92;
-    const up = () => seg(c, sx, sy, ex, ey, r[0], r[1], r[2], .38), lo = () => seg(c, ex, ey, hx, hy, r[3], r[4], r[5], .3);
-    outline(c, up, 5); outline(c, lo, 5);
-    const sl = L.sl, slc = L.slc;
-    // avambraccio
-    cel(c, lo, sl >= 3 ? slc : FURC, 2.2, -2.2);
-    if (sl < 3) spot(c, lo, ex + (hx - ex) * .45, ey + (hy - ey) * .45, r[4] * .9, r[4] * .55, ch.spots[1], a + bend);
-    if (sl >= 3 && !TINT) { const cx = ex + (hx - ex) * .8, cy = ey + (hy - ey) * .8; seg(c, cx, cy, hx, hy, r[5] + 2, r[5] + 2.4, r[5] + 1.6); c.fillStyle = L.cuff; c.fill(); c.strokeStyle = INK; c.lineWidth = 2; c.stroke(); }
-    // braccio
-    cel(c, up, sl >= 2 ? slc : FURC, 2.4, -2.4);
-    if (!TINT && sl !== 2) { c.fillStyle = (sl >= 3 ? slc : FURC)[0]; c.beginPath(); c.arc(ex, ey, r[2] - .6, 0, 6.283); c.fill(); }
-    if (sl === 0) spot(c, up, sx + (ex - sx) * .5, sy + (ey - sy) * .5, r[1], r[1] * .6, ch.spots[0], a);
-    if (sl === 1 && !TINT) { const mx = sx + (ex - sx) * .55, my = sy + (ey - sy) * .55; const sp = () => seg(c, sx, sy, mx, my, r[0] + 1.5, r[1] + 1.8, r[1] + 1.2, .5); cel(c, sp, slc, 2, -2); outline(c, sp, 2.5); c.strokeStyle = L.cuff; c.lineWidth = 2.5; c.beginPath(); c.arc(mx, my, r[1] + .2, a + 1.9, a + 4.4); c.stroke(); }
-    if (sl === 2 && !TINT) { seg(c, sx + (ex - sx) * .78, sy + (ey - sy) * .78, ex, ey, r[2] + 3, r[2] + 3.6, r[2] + 3); c.fillStyle = L.cuff; c.fill(); c.strokeStyle = INK; c.lineWidth = 2; c.stroke(); }
-    // muscolo: linea del bicipite sul pelo o piega della stoffa
-    if (!TINT && !B.f) { c.strokeStyle = sl >= 2 ? "rgba(0,0,0,.22)" : "rgba(42,34,54,.3)"; c.lineWidth = 2; c.beginPath(); const mx = sx + (ex - sx) * .5, my = sy + (ey - sy) * .5; c.arc(mx, my, r[1] * .7, a + 3.6, a + 4.6); c.stroke(); }
-    fist(c, hx, hy, B.fist, Math.atan2(hy - ey, hx - ex));
-    return [hx, hy];
-  }
-  function leg(c, hx, hy, a, bend, B, L, ch, len) {
-    const r = B.lr, bg = L.baggy || 0, kx = hx + Math.sin(a) * len, ky = hy + Math.cos(a) * len, s = a - bend, fx = kx + Math.sin(s) * len, fy = ky + Math.cos(s) * len;
-    const th = () => seg(c, hx, hy, kx, ky, r[0] + bg, r[1] + bg, r[2] + bg * .6, .35), sh = () => seg(c, kx, ky, fx, fy, r[3] + bg * .6, r[4] + bg, r[5] + bg * .8, .3);
-    outline(c, th, 5); outline(c, sh, 5);
-    cel(c, sh, L.shin || FURC, 2.2, -2.2);
-    cel(c, th, L.thigh || FURC, 2.6, -2.6);
-    if (!TINT) { c.fillStyle = (L.thigh || FURC)[0]; c.beginPath(); c.arc(kx, ky, r[2] + bg * .6 - .6, 0, 6.283); c.fill(); }
-    if (!L.thigh) spot(c, th, hx + (kx - hx) * .5, hy + (ky - hy) * .5, r[1] * .8, r[1] * .55, ch.spots[0], a);
-    if (!TINT) {   // ginocchio e piega dei pantaloni, riga laterale per Mesla
-      if (L.stripe) { c.strokeStyle = L.stripe; c.lineWidth = 2; c.beginPath(); c.moveTo(hx, hy); c.lineTo(kx, ky); c.lineTo(fx, fy); c.stroke(); }
-      if (L.shin && L.thigh && L.shin[0] !== L.thigh[0]) { if (L.buttons) { c.fillStyle = L.buttons; c.beginPath(); c.arc(kx + (fx - kx) * .12 + 6, ky + (fy - ky) * .12, 2.2, 0, 6.283); c.fill(); } }
-    }
-    hoof(c, fx, fy, s, B);
-  }
-  // busto in tre quarti, rivolto a destra; l'origine è l'anca
-  function torsoPath(c, B) {
-    c.beginPath();
-    if (!B.f) {
-      c.moveTo(-17, 6); c.quadraticCurveTo(-22, -26, -30, -54); c.quadraticCurveTo(-40, -76, -31, -89); c.quadraticCurveTo(-20, -99, 0, -98); c.lineTo(24, -99);
-      c.quadraticCurveTo(46, -97, 45, -80); c.quadraticCurveTo(47, -57, 31, -47); c.quadraticCurveTo(25, -24, 21, 6);
-    } else {
-      c.moveTo(-23, 8); c.quadraticCurveTo(-25, -14, -16, -36); c.quadraticCurveTo(-23, -60, -24, -80); c.quadraticCurveTo(-19, -95, -2, -95); c.lineTo(16, -95);
-      c.quadraticCurveTo(33, -93, 32, -79); c.quadraticCurveTo(39, -63, 31, -53); c.quadraticCurveTo(24, -44, 15, -37); c.quadraticCurveTo(27, -15, 23, 8);
-    }
-    c.closePath();
-  }
-  function torso(c, B, L, ch, t) {
-    const tp = () => torsoPath(c, B);
-    outline(c, tp, 5);
-    cel(c, tp, L.open === "vest" ? L.inner : L.top, 6, -5);
-    if (TINT) return;
-    c.save(); tp(); c.clip();
-    const f = B.f, nx = B.nx, ny = B.ny;
-    if (L.open === "v" || L.open === "coat") {   // scollatura aperta: camicia o abito sotto, con i risvolti
-      const coat = L.open === "coat", x0 = nx - 8, x1 = nx + 10, bl = coat ? [nx - 1, 12] : [nx + 2, -50], br = coat ? [nx + 8, 12] : [nx + 2, -50];
-      const op = () => { c.beginPath(); c.moveTo(x0, ny - 4); c.lineTo(x1, ny - 4); c.lineTo(br[0], br[1]); c.lineTo(bl[0], bl[1]); c.closePath(); };
-      cel(c, op, L.inner, 4, -3);
-      // risvolti piccoli ai lati della scollatura
-      c.fillStyle = L.top[1]; c.beginPath(); c.moveTo(x0, ny - 4); c.lineTo(x0 - 7, ny + 1); c.lineTo(x0 + 3, ny + 24); c.closePath(); c.fill();
-      c.beginPath(); c.moveTo(x1, ny - 4); c.lineTo(x1 + 7, ny + 1); c.lineTo(x1 - 2, ny + 24); c.closePath(); c.fill();
-      c.strokeStyle = L.trim || INK; c.lineWidth = L.trim ? 3.2 : 2.2; c.beginPath(); c.moveTo(x0, ny - 4); c.lineTo(bl[0], bl[1]); c.moveTo(x1, ny - 4); c.lineTo(br[0], br[1]); c.stroke();
-      if (!coat && !L.knit) { c.fillStyle = L.top[1]; c.beginPath(); c.arc(nx + 3, -40, 2.6, 0, 6.283); c.fill(); }   // bottone della giacca
-    } else if (L.open === "vest") {   // gilet sopra la camicia
-      const vp = () => { c.beginPath(); c.moveTo(-60, -84); c.lineTo(nx - 10, -92); c.lineTo(nx + 4, -48); c.lineTo(nx + 30, -84); c.lineTo(80, -84); c.lineTo(80, 30); c.lineTo(-60, 30); c.closePath(); };
-      cel(c, vp, L.top, 5, -4); outline(c, vp, 2.5);
-      c.fillStyle = L.buttons; for (const y of [-38, -24, -10]) { c.beginPath(); c.arc(nx + 6, y, 2.4, 0, 6.283); c.fill(); }
-      c.strokeStyle = "rgba(0,0,0,.25)"; c.lineWidth = 2; c.beginPath(); c.moveTo(nx - 22, -30); c.lineTo(nx - 8, -30); c.stroke();   // taschino
-    } else if (L.open === "round") {   // scollo rotondo sul pelo
-      const op = () => { c.beginPath(); c.ellipse(nx + 2, ny - 2, 15, 9, -.1, 0, 6.283); };
-      cel(c, op, FURC, 2, -2); outline(c, op, 2.5);
-    }
-    // pieghe e cuciture: busto muscoloso o vita sottile
-    c.strokeStyle = "rgba(0,0,0,.18)"; c.lineWidth = 2;
-    if (!f) { c.beginPath(); c.moveTo(-26, -66); c.quadraticCurveTo(-14, -60, -8, -72); c.stroke(); c.beginPath(); c.moveTo(-6, -34); c.quadraticCurveTo(4, -28, 10, -36); c.stroke(); }
-    else { c.beginPath(); c.moveTo(-14, -40); c.quadraticCurveTo(0, -34, 14, -40); c.stroke(); c.beginPath(); c.moveTo(-10, -66); c.quadraticCurveTo(0, -60, 8, -70); c.stroke(); }
-    if (L.knit) { c.strokeStyle = "rgba(0,0,0,.12)"; for (let x = -34; x < 40; x += 7) { c.beginPath(); c.moveTo(x, -6); c.lineTo(x, 8); c.stroke(); } }
-    if (L.buttons && L.open === "coat") { c.fillStyle = L.buttons; for (const y of [-70, -50, -30, -10]) { c.beginPath(); c.arc(nx + 16, y, 2.6, 0, 6.283); c.fill(); } }
-    if (L.sash) { c.fillStyle = L.sash; c.fillRect(-40, -16, 90, 9); c.fillStyle = "rgba(0,0,0,.2)"; c.fillRect(-40, -9, 90, 2); }
-    if (L.belt && L.open !== "coat") { c.fillStyle = L.belt; c.fillRect(-40, -4, 90, 8); c.fillStyle = "#e0b25a"; c.fillRect(nx + 2, -4, 8, 8); }
-    if (L.belt && L.open === "coat") { c.fillStyle = L.belt; c.fillRect(nx - 8, -24, 24, 7); }
-    c.restore();
-    outline(c, tp, 4);
-  }
-  // coda della mucca: oscilla e si muove con il corpo
-  function tail(c, hipY, P, t, ch) {
-    const sw = Math.sin(t / 230) * 8 - (P.lean || 0) * 18, p = () => { c.beginPath(); c.moveTo(-18, hipY - 14); c.bezierCurveTo(-36, hipY - 10, -40 + sw * .4, hipY + 8, -42 + sw, hipY + 30); };
-    if (TINT) { c.strokeStyle = TINT; c.lineWidth = 6; p(); c.stroke(); return; }
-    c.lineCap = "round"; c.strokeStyle = INK; c.lineWidth = 11; p(); c.stroke(); c.strokeStyle = FUR_S; c.lineWidth = 6.5; p(); c.stroke(); c.save(); c.translate(-1, -1); c.strokeStyle = FUR; c.lineWidth = 4; p(); c.stroke(); c.restore();
-    const tx = -42 + sw, ty = hipY + 36, tu = () => { c.beginPath(); c.moveTo(tx - 6, ty - 8); c.quadraticCurveTo(tx - 10, ty + 6, tx - 2, ty + 12); c.quadraticCurveTo(tx + 1, ty + 6, tx + 4, ty + 11); c.quadraticCurveTo(tx + 8, ty, tx + 5, ty - 8); c.closePath(); };
-    outline(c, tu, 3.5); cel(c, tu, [ch.spots[0], INK], 1.5, -1.5);
-  }
-  // falde della giacca o del camice; side: -1 dietro, 1 davanti
-  function flap(c, hipY, P, t, col, side, long) {
-    const sw = Math.sin(t / 260 + side) * 3 - (P.lean || 0) * 22 - (P.crouch || 0) * 6, L = (long ? 58 : 50) - (P.crouch || 0) * 22;
-    const p = side < 0 ? () => { c.beginPath(); c.moveTo(-24, hipY - 6); c.lineTo(-2, hipY - 6); c.lineTo(-4 + sw, hipY + L); c.quadraticCurveTo(-22 + sw, hipY + L + 6, -38 + sw * 1.3, hipY + L - 6); c.closePath(); }
-      : () => { c.beginPath(); c.moveTo(8, hipY - 6); c.lineTo(26, hipY - 6); c.lineTo(34 + sw, hipY + L - 8); c.quadraticCurveTo(24 + sw, hipY + L, 12 + sw, hipY + L - 2); c.closePath(); };
-    outline(c, p, 4); cel(c, p, col, 3, -2);
-  }
-  function drawCow(c, ch, P, t, tint) {
-    TINT = tint || null; FURC[0] = ch.fur ? ch.fur[0] : FUR; FURC[1] = ch.fur ? ch.fur[1] : FUR_S;
-    const L = LOOK[ch.id] || LOOK.einstein, B = BUILD[L.g], cr = P.crouch || 0, hipY = -96 + cr * 44, lean = P.lean || 0, len = 48 - cr * 6;
-    c.save(); c.rotate(P.rot || 0); c.lineCap = "round"; c.lineJoin = "round";
-    tail(c, hipY, P, t, ch);
-    if (L.tails) flap(c, hipY, P, t, L.tails, -1, L.front);
-    leg(c, B.lb[0], hipY + B.lb[1], P.legB ?? -.34, P.kneeB ?? .45, B, L, ch, len);
-    leg(c, B.lf[0], hipY + B.lf[1], P.legF ?? .4, P.kneeF ?? .55, B, L, ch, len);
-    // bacino: pantaloni o gonna
-    c.save(); c.translate(0, hipY); c.rotate(lean * .5);
-    if (L.skirt) {
-      const aF = Math.min(.9, P.legF ?? .4), aB = Math.max(-.8, P.legB ?? -.34), d = 40;
-      const fx = B.lf[0] + Math.sin(aF) * d + Math.cos(aF) * 15, fy = Math.cos(aF) * d - Math.sin(aF) * 15, bx = B.lb[0] + Math.sin(aB) * d - Math.cos(aB) * 15, by = Math.cos(aB) * d + Math.sin(aB) * 15;
-      const sp = () => { c.beginPath(); c.moveTo(-B.hip, -8); c.lineTo(B.hip, -8); c.quadraticCurveTo(B.hip + 4, fy * .4, fx, fy); c.quadraticCurveTo((fx + bx) / 2, Math.max(fy, by) + 6, bx, by); c.quadraticCurveTo(-B.hip - 4, by * .4, -B.hip, -8); c.closePath(); };
-      outline(c, sp, 4.5); cel(c, sp, L.skirt, 4, -3);
-      if (!TINT) { c.strokeStyle = INK; c.lineWidth = 2; c.beginPath(); c.moveTo(fx - 4, fy - 2); c.lineTo(fx - 14, fy - 24); c.stroke(); }   // spacco per calciare
-    } else {
-      const pp = () => { c.beginPath(); c.roundRect(-B.hip, -12, B.hip * 2 + (B.f ? 0 : 2), 26, 11); };
-      outline(c, pp, 4.5); cel(c, pp, L.thigh, 3, -3);
-      if (L.front) { c.save(); c.rotate(-Math.max(0, Math.min(.9, (P.legF ?? .4) - .4)) * .6); flap(c, 0, P, t, L.tails, 1, true); c.restore(); }
-    }
-    c.restore();
-    // busto, collo e testa
-    c.save(); c.translate(0, hipY); c.rotate(lean);
-    // braccio lontano (quello avanzato, per il jab): parte dalla spalla sul lato dell'avversaria, dietro al busto
-    const hand = arm(c, B.sf[0], B.sf[1], P.armFa ?? .75, P.armFb ?? 2.15, B, L, ch);
-    const n = B.neck, np = () => seg(c, n[0], n[1], n[2], n[3], n[4], n[4] * 1.05, n[4] * .95);
-    outline(c, np, 4.5); cel(c, np, L.collar ? [L.collar, L.collar] : FURC, 2, -2);
-    torso(c, B, L, ch, t);
-    if (!TINT) accBody(c, ch, B, L);
-    c.save(); c.translate(B.head[0], B.head[1]); c.rotate(P.head || 0); c.scale(B.hs, B.hs);
-    head(c, ch, P, t, B);
-    c.restore();
-    if (!TINT) accHand(c, ch, hand, P, t);
-    // braccio vicino (quello arretrato, per il diretto): parte dalla spalla verso di noi e passa davanti al busto; nel diretto la spalla ruota in avanti
-    const ba = P.armBa ?? .35; arm(c, B.sb[0] + 22 * Math.max(0, Math.min(1, (ba - 1.1) * 2.5)), B.sb[1], ba, P.armBb ?? 2.3, B, L, ch);
-    c.restore();
-    c.restore();
-    TINT = null;
-  }
-  function head(c, ch, P, t, B) {
-    if (TINT) { c.fillStyle = TINT; c.beginPath(); c.ellipse(4, -6, 27, 29, 0, 0, 6.283); c.fill(); c.beginPath(); c.ellipse(20, 10, 18, 14, 0, 0, 6.283); c.fill(); return; }
-    c.strokeStyle = INK; c.lineWidth = 3;
-    // corna e orecchio
-    const horn = (pts) => () => { c.beginPath(); c.moveTo(pts[0], pts[1]); c.quadraticCurveTo(pts[2], pts[3], pts[4], pts[5]); c.quadraticCurveTo(pts[6], pts[7], pts[8], pts[9]); c.closePath(); };
-    for (const h of [horn([-14, -26, -22, -46, -7, -50, -11, -37, -5, -28]), horn([8, -28, 10, -50, 24, -46, 15, -37, 17, -26])]) { outline(c, h, 3); cel(c, h, ["#f3e6c6", "#c9b48a"], 1.5, -1.5); }
-    const ear = () => { c.beginPath(); c.ellipse(-27, -12, 15, 7.5, -.45, 0, 6.283); };
-    outline(c, ear, 3); cel(c, ear, FURC, 1.5, -1.5); c.fillStyle = PINK; c.beginPath(); c.ellipse(-27, -12, 8.5, 3.6, -.45, 0, 6.283); c.fill();
-    // testa e macchia
-    const hp = () => { c.beginPath(); c.ellipse(4, -6, 26, 28, 0, 0, 6.283); };
-    outline(c, hp, 4); cel(c, hp, FURC, 4, -4); spot(c, hp, -14, -20, 13, 11, ch.spots[0], .4);
-    // muso
-    const mp = () => { c.beginPath(); c.ellipse(21, 10, 17.5, 13.5, -.05, 0, 6.283); };
-    outline(c, mp, 3.5); cel(c, mp, [PINK, PINK_S], 2.5, -2.5);
-    c.fillStyle = "rgba(255,255,255,.55)"; c.beginPath(); c.ellipse(16, 3, 5, 2.4, -.3, 0, 6.283); c.fill();
-    c.fillStyle = INK; c.beginPath(); c.ellipse(17, 8, 2.4, 3.6, .15, 0, 6.283); c.fill(); c.beginPath(); c.ellipse(27, 8, 2.4, 3.6, -.1, 0, 6.283); c.fill();
-    c.strokeStyle = PINK_S; c.lineWidth = 2; c.beginPath(); c.moveTo(14, 17); c.quadraticCurveTo(21, 20, 29, 17); c.stroke();   // bocca
-    // occhio: chiuso se colpita o KO
-    c.strokeStyle = INK;
-    if (P.eye === "x") { c.lineWidth = 2.8; c.beginPath(); c.moveTo(8, -18); c.lineTo(16, -10); c.moveTo(16, -18); c.lineTo(8, -10); c.stroke(); }
-    else if (P.eye === "shut") { c.lineWidth = 2.8; c.beginPath(); c.moveTo(7, -13); c.quadraticCurveTo(12, -9, 17, -13); c.stroke(); }
-    else {
-      c.fillStyle = "#fff"; c.beginPath(); c.ellipse(12, -14, 5.5, 6.5, 0, 0, 6.283); c.fill(); c.lineWidth = 1.6; c.stroke();
-      c.fillStyle = INK; c.beginPath(); c.ellipse(14, -13.5, 3.4, 4.6, 0, 0, 6.283); c.fill(); c.fillStyle = "#fff"; c.beginPath(); c.arc(15, -15.5, 1.4, 0, 6.283); c.fill();
-      if (B.f) { c.lineWidth = 2; c.beginPath(); c.moveTo(16, -20); c.lineTo(20, -23); c.moveTo(13, -21); c.lineTo(15, -25); c.stroke(); }   // ciglia
-      // sopracciglio: deciso per i lottatori, sottile per le lottatrici; aggrottato in combattimento
-      c.lineWidth = B.f ? 2.2 : 3.6; c.beginPath(); c.moveTo(4, P.eye === "fierce" ? -25 : -23); c.lineTo(20, P.eye === "fierce" ? -20 : -23); c.stroke();
-    }
-    accHead(c, ch, t);
-  }
-  // accessori dei personaggi
-  function accHead(c, ch, t) {
-    c.lineWidth = 2.5; c.strokeStyle = INK;
-    switch (ch.acc) {
-      case "einstein": {   // capelli bianchi spettinati e baffoni
-        c.fillStyle = "#f4f1ea";
-        for (const [x, y, r] of [[-22, -30, 9], [-10, -38, 10], [4, -40, 9], [16, -34, 8], [-30, -18, 8], [-26, -4, 7]]) { c.beginPath(); c.arc(x, y + Math.sin(t / 300 + x) * 1.2, r, 0, 6.283); c.fill(); c.stroke(); }
-        c.fillStyle = "#d9d4ca"; c.beginPath(); c.ellipse(21, 22, 13, 5, 0, 0, 6.283); c.fill(); c.stroke(); break;
-      }
-      case "curie": {   // capelli raccolti con lo chignon, ciocca sulla fronte
-        hair(c, ["#5a4434", "#35281e"], () => { c.beginPath(); c.moveTo(18, -27); c.quadraticCurveTo(8, -40, -8, -37); c.quadraticCurveTo(-28, -32, -30, -12); c.quadraticCurveTo(-30, 2, -24, 6); c.quadraticCurveTo(-18, -8, -12, -14); c.quadraticCurveTo(0, -26, 18, -27); c.closePath(); },
-          () => { c.beginPath(); c.arc(-25, -31, 11, 0, 6.283); });
-        c.strokeStyle = "#35281e"; c.lineWidth = 1.6; c.beginPath(); c.moveTo(-10, -34); c.quadraticCurveTo(-20, -24, -22, -6); c.moveTo(0, -35); c.quadraticCurveTo(-12, -26, -16, -14); c.stroke(); break;
-      }
-      case "newton": {   // parrucca riccia
-        c.fillStyle = "#efe6d4";
-        for (let i = 0; i < 7; i++) { c.beginPath(); c.arc(-30 + (i % 2) * 6, -30 + i * 8, 8, 0, 6.283); c.fill(); c.stroke(); }
-        c.beginPath(); c.ellipse(-4, -32, 22, 10, -.1, 3.2, 6.4); c.fill(); c.stroke(); break;
-      }
-      case "oppenheimer": {   // cappello porkpie
-        c.fillStyle = "#8a7a5c"; c.beginPath(); c.ellipse(0, -30, 34, 6, -.05, 0, 6.283); c.fill(); c.stroke();
-        c.beginPath(); c.moveTo(-18, -30); c.lineTo(-15, -48); c.lineTo(17, -48); c.lineTo(20, -30); c.closePath(); c.fill(); c.stroke();
-        c.fillStyle = "#3a2f2a"; c.fillRect(-17, -36, 36, 5);
-        c.strokeStyle = "#6b4426"; c.lineWidth = 3; c.beginPath(); c.moveTo(30, 18); c.lineTo(42, 22); c.stroke();   // pipa
-        c.fillStyle = "#6b4426"; c.fillRect(40, 14, 7, 9); break;
-      }
-      case "tesla": {   // capelli neri pettinati con la riga in mezzo e baffi sottili
-        hair(c, ["#2c2438", "#17121f"], () => { c.beginPath(); c.moveTo(20, -26); c.quadraticCurveTo(12, -42, -6, -39); c.quadraticCurveTo(-28, -34, -29, -14); c.quadraticCurveTo(-24, -20, -14, -22); c.quadraticCurveTo(0, -30, 8, -26); c.quadraticCurveTo(14, -30, 20, -26); c.closePath(); });
-        c.strokeStyle = "#4a3f5e"; c.lineWidth = 1.6; c.beginPath(); c.moveTo(6, -38); c.quadraticCurveTo(6, -32, 8, -27); c.stroke();
-        c.strokeStyle = "#1d1726"; c.lineWidth = 3.5; c.beginPath(); c.moveTo(12, 21); c.quadraticCurveTo(21, 17, 31, 22); c.stroke();
-        if (Math.sin(t / 90) > .4) { c.strokeStyle = "#9fd0ff"; c.lineWidth = 2; c.beginPath(); c.moveTo(-30, -40); c.lineTo(-36, -50); c.lineTo(-30, -52); c.lineTo(-38, -62); c.stroke(); }
-        break;
-      }
-      case "noether": {   // caschetto corto con la frangia
-        hair(c, ["#4a3428", "#2e2019"], () => { c.beginPath(); c.moveTo(20, -24); c.quadraticCurveTo(14, -40, -6, -38); c.quadraticCurveTo(-30, -34, -31, -10); c.quadraticCurveTo(-32, 10, -26, 18); c.lineTo(-12, 16); c.quadraticCurveTo(-16, 2, -12, -10); c.quadraticCurveTo(-4, -20, 6, -20); c.quadraticCurveTo(14, -20, 20, -24); c.closePath(); });
-        c.strokeStyle = "#2e2019"; c.lineWidth = 1.6; c.beginPath(); c.moveTo(-4, -36); c.quadraticCurveTo(-20, -26, -22, 6); c.moveTo(6, -36); c.quadraticCurveTo(0, -28, 2, -22); c.stroke();
-        glasses(c); break;
-      }
-      case "schrodinger": {   // capelli corti tirati indietro e occhiali tondi
-        hair(c, ["#4a3428", "#2e2019"], () => { c.beginPath(); c.moveTo(10, -32); c.quadraticCurveTo(-4, -40, -18, -34); c.quadraticCurveTo(-30, -26, -29, -10); c.quadraticCurveTo(-22, -18, -14, -22); c.quadraticCurveTo(-2, -28, 10, -32); c.closePath(); });
-        glasses(c); break; }
-      case "meitner": {   // capelli grigi ondulati con lo chignon basso
-        hair(c, ["#b3adb9", "#7f7889"], () => { c.beginPath(); c.moveTo(18, -27); c.quadraticCurveTo(10, -41, -6, -38); c.quadraticCurveTo(-29, -34, -30, -14); c.quadraticCurveTo(-31, -2, -26, 4); c.quadraticCurveTo(-18, -8, -12, -14); c.quadraticCurveTo(2, -28, 18, -27); c.closePath(); },
-          () => { c.beginPath(); c.ellipse(-27, 0, 10, 9, .3, 0, 6.283); });
-        c.strokeStyle = "#7f7889"; c.lineWidth = 1.6; c.beginPath(); for (const x of [-16, -6, 4]) { c.moveTo(x + 6, -36); c.quadraticCurveTo(x - 4, -30, x - 8, -18); } c.stroke(); break;
-      }
-    }
-  }
-  const hair = (c, col, ...parts) => { for (const p of parts) { outline(c, p, 3); cel(c, p, col, 2, -2); } };
-  const glasses = c => { c.strokeStyle = INK; c.lineWidth = 2.2; c.fillStyle = "rgba(200,230,255,.25)"; c.beginPath(); c.arc(12, -14, 8, 0, 6.283); c.fill(); c.stroke(); c.beginPath(); c.moveTo(4, -14); c.lineTo(-6, -16); c.stroke(); };
-  function accBody(c, ch, B, L) {
-    const x = B.nx, y = B.ny; c.strokeStyle = INK; c.lineWidth = 2.5;
-    const poly = (pts, col) => { c.fillStyle = col; c.beginPath(); c.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) c.lineTo(pts[i], pts[i + 1]); c.closePath(); c.fill(); c.stroke(); };
-    switch (ch.acc) {
-      case "einstein": poly([x - 10, y - 4, x, y + 6, x - 4, y + 12, x - 14, y + 2], SHIRT[0]); poly([x + 12, y - 4, x + 2, y + 6, x + 8, y + 12, x + 16, y + 2], SHIRT[0]); break;   // colletto aperto
-      case "oppenheimer": poly([x - 8, y - 4, x + 2, y + 4, x - 4, y + 10], SHIRT[0]); poly([x + 12, y - 4, x + 2, y + 4, x + 10, y + 10], SHIRT[0]);
-        poly([x - 1, y + 3, x + 5, y + 3, x + 7, y + 38, x + 2, y + 45, x - 3, y + 38], "#3f5fb0"); c.fillStyle = "#2d4686"; c.fillRect(x - 1, y + 14, 7, 3); break;   // cravatta
-      case "tesla": poly([x - 8, y - 6, x + 2, y + 2, x - 6, y + 6], SHIRT[0]); poly([x + 12, y - 6, x + 2, y + 2, x + 10, y + 6], SHIRT[0]);
-        poly([x + 2, y + 5, x - 8, y, x - 8, y + 11], SHIRT[0]); poly([x + 2, y + 5, x + 12, y, x + 12, y + 11], SHIRT[0]); break;   // colletto ad ali e papillon bianco
-      case "schrodinger": poly([x + 2, y + 4, x - 10, y - 2, x - 10, y + 11], "#c63a3a"); poly([x + 2, y + 4, x + 14, y - 2, x + 14, y + 11], "#c63a3a"); c.fillStyle = "#8e2424"; c.fillRect(x - 1, y + 1, 6, 6); break;
-      case "newton": poly([x - 6, y - 4, x + 10, y - 4, x + 12, y + 8, x + 6, y + 6, x + 8, y + 20, x + 1, y + 16, x - 2, y + 26, x - 6, y + 12], SHIRT[0]); break;   // jabot di pizzo
-      case "curie": c.fillStyle = "#e0b25a"; c.beginPath(); c.arc(x + 2, y + 8, 3.2, 0, 6.283); c.fill(); c.stroke(); break;   // spilla sul colletto alto
-      case "meitner": c.fillStyle = SHIRT[0]; for (let i = 0; i < 9; i++) { const a = .5 + i * .27; c.beginPath(); c.arc(x + 1 + Math.cos(a) * 13, y - 6 + Math.sin(a) * 12, 2.7, 0, 6.283); c.fill(); }   // perle
-        c.fillStyle = "#f4f0e7"; c.beginPath(); c.moveTo(x - 6, y + 2); c.lineTo(x + 2, y + 16); c.lineTo(x + 10, y + 2); c.closePath(); c.fill(); break;
-      case "noether": c.strokeStyle = "#e0b25a"; c.lineWidth = 1.8; c.beginPath(); c.arc(x + 2, y - 6, 12, .6, 2.6); c.stroke(); c.fillStyle = "#e0b25a"; c.beginPath(); c.arc(x + 2, y + 6, 2.6, 0, 6.283); c.fill(); break;   // collanina
-    }
-  }
-  function accHand(c, ch, [x, y], P, t) {
-    if (P.orb) {   // energia che si concentra nella mano prima della mossa speciale
-      const r = P.orb.r, gr = c.createRadialGradient(x, y, 1, x, y, r * 2.2); gr.addColorStop(0, "#fff"); gr.addColorStop(.3, P.orb.col); gr.addColorStop(1, "rgba(0,0,0,0)");
-      c.fillStyle = gr; c.beginPath(); c.arc(x, y, r * 2.2, 0, 6.283); c.fill();
-      c.strokeStyle = P.orb.col; c.lineWidth = 2; for (let i = 0; i < 5; i++) { const a = t / 90 + i * 1.257, d = r * 3.2 + Math.sin(t / 60 + i) * 6; c.beginPath(); c.moveTo(x + Math.cos(a) * d, y + Math.sin(a) * d); c.lineTo(x + Math.cos(a) * d * .6, y + Math.sin(a) * d * .6); c.stroke(); }
-      return;
-    }
-    if (ch.acc === "curie" && !P.fist) { c.fillStyle = "rgba(125,255,176,.85)"; c.strokeStyle = INK; c.lineWidth = 2; c.beginPath(); c.roundRect(x - 4, y - 18, 8, 16, 3); c.fill(); c.stroke(); }
-    if (ch.acc === "newton" && !P.fist) { c.fillStyle = "#e23b3b"; c.beginPath(); c.arc(x + 2, y - 8, 7, 0, 6.283); c.fill(); c.strokeStyle = "#3a6b2a"; c.lineWidth = 2; c.beginPath(); c.moveTo(x + 2, y - 15); c.lineTo(x + 5, y - 20); c.stroke(); }
-  }
-
   // ------------------------------------------------------------------ mosse comuni
   // st: avvio, ac: colpo attivo, rc: recupero (ms); h: alto, medio, basso; kb: spinta; stun: stordimento; up: lancia in aria; kd: atterra
   const MV = {
@@ -542,7 +243,7 @@ html.mxfight .gamebtn{display:none!important}
     UP: { an: "upper", st: 80, ac: 100, rc: 300, dmg: 64, reach: 92, h: "mid", kb: 160, stun: 520, up: 820, crouch: false } };
 
   // ------------------------------------------------------------------ stato del gioco
-  let G = null, raf = 0, last = 0, CK = 0;
+  let G = null, raf = 0, last = 0, CK = 0, hudAt = 0;
   const now = () => CK;                  // tempo di gioco
   const rt = () => performance.now();    // tempo vero: scritte, pause dei colpi, rallentatore
   // azioni a tempo nel tempo di gioco (si fermano con la pausa e con i colpi)
@@ -576,8 +277,9 @@ html.mxfight .gamebtn{display:none!important}
     }
     if (kab("scaldo")) G.A.meter = 25;
     G.timer = 60; G.proj = []; G.traps = []; G.clouds = []; G.parts = []; G.txt = []; G.fx = []; G.nuke = null; G.jobs = []; G.comboShow = null;
-    G.phase = "intro"; G.t0 = now(); G.roundDmg = 0; G.tookDmg = 0;
-    G.banner = { a: "Round " + G.round, b: "Combatti!", t: rt() };
+    G.warm = null; G.roundDmg = 0; G.tookDmg = 0; G.cine = null; G.fin = null; G.banner = null;
+    if (G.round === 1 && !RC.contains("noanim")) { G.phase = "cine"; G.cine = { k: "intro", l: G.roster ? [0, 2, 1, 3] : [0, 1], i: 0, t0: now(), br: G.roster ? 1 : 0 }; }   // prima dell'incontro si presentano tutte
+    else roundIntro();
     CAMX = WORLD / 2;
   }
 
@@ -585,13 +287,39 @@ html.mxfight .gamebtn{display:none!important}
   // la direzione dei comandi è relativa a dove guarda la mucca: F avanti, B indietro
   const KEYS = { ArrowLeft: "L", a: "L", A: "L", ArrowRight: "R", d: "R", D: "R", ArrowUp: "U", w: "U", W: "U", ArrowDown: "D", s: "D", S: "D",
     j: "P", J: "P", z: "P", Z: "P", k: "K", K: "K", x: "K", X: "K", l: "X", L: "X", c: "X", C: "X", i: "S", I: "S", v: "S", V: "S" };
+  const roundIntro = () => { G.phase = "intro"; G.t0 = now(); G.banner = { a: "Round " + G.round, b: "Combatti!", t: rt() }; };
+  // ------------------------------------------------------------------ scene filmate (milk-fight-cine.js)
+  // fine di una scena: la presentazione passa alla prossima e poi al round, la mossa finale chiude l'incontro
+  function cineNext() {
+    const c = G.cine; if (!c) return;
+    if (c.k === "intro") { if (++c.i < c.l.length) { c.t0 = now(); return; } G.cine = null; roundIntro(); }
+    else { const v = G.F[c.v]; G.cine = null; v.st = "ko"; v.t0 = now() - 900; v.x = ((v.x + G.F[c.l[0]].dir * 60) % WORLD + WORLD) % WORLD; v.vx = v.vy = v.y = 0; G.phase = "koing"; G.koT = now() - 1250; }
+    CAMX = mine().x; S = SB; bgAt.t = -1e9;
+  }
+  // un tocco o un tasto salta la scena; online no, la stanno guardando anche altre persone
+  const cineSkip = () => { if (G && !G.net && !G.paused && G.phase === "cine" && G.cine && now() - G.cine.t0 > (G.cine.k === "fin" ? 900 : 250)) { SFX("clic", .5); cineNext(); } };
+  // l'ultimo colpo dell'incontro non atterra: chi ha perso barcolla e chi vince ha qualche secondo per la mossa finale
+  function finishHer(d, a) {
+    d.st = "dizzy"; d.t0 = now(); d.hp = 0; d.vx = d.vy = 0; d.mv = d.want = null; d.kdNext = false; d.counterUntil = d.mirrorUntil = d.auraUntil = d.shieldUntil = d.slowUntil = 0; for (const k in d.held) d.held[k] = 0;
+    G.proj = []; G.traps = []; G.clouds = []; G.jobs = []; G.nuke = null; a.slowUntil = 0; if (a.st === "cast") a.st = "idle";
+    G.phase = "finish"; G.fin = { a: a.slot, v: d.slot, t: now(), go: a.cpu ? Math.random() < .4 + (a.lvl || .5) * .5 : null }; G.slowmo = rt() + 500; G.flashUntil = now() + 140;
+    G.banner = { a: "Finiscila!", b: "", t: rt(), col: "#ff3c2e", big: true }; SFX("nightmare-fine"); SFX("lab-cannone", .5);
+  }
+  function ultimate(f) {
+    if (!G || G.phase !== "finish" || f.slot !== G.fin.a || f.st === "hit" || f.st === "ko") return false;
+    const v = G.F[G.fin.v]; f.dir = gap(f, v) > 0 ? 1 : -1; f.st = "idle"; f.mv = f.want = null; f.y = v.y = 0; f.vx = f.vy = v.vx = v.vy = 0; f.flash = v.flash = -1e9;
+    G.fx = []; G.parts = []; G.txt = []; G.jobs = []; G.banner = null; G.shake = 0; G.hitstop = G.slowmo = G.freezeUntil = 0; G.flashUntil = 0;
+    if (f === G.A && !f.cpu) G.score += 500;
+    G.phase = "cine"; G.cine = { k: "fin", l: [f.slot], i: 0, v: v.slot, t0: now() }; SFX("record", .8); return true;
+  }
   function press(f, k) {
     if (!G || G.paused) return;
+    if (G.phase === "cine") return cineSkip();
     if (k in f.held) f.held[k] = 1;
     const tok = k === "L" ? (f.dir > 0 ? "B" : "F") : k === "R" ? (f.dir > 0 ? "F" : "B") : k;
     f.buf.push([tok, now()]); if (f.buf.length > 14) f.buf.shift();
-    if (G.phase !== "fight") return;
-    if (k === "S") return trySuper(f);
+    const fin = G.phase === "finish" && f.slot === G.fin.a; if (G.phase !== "fight" && !fin) return;
+    if (k === "S") return fin ? ultimate(f) : trySuper(f);
     // pugno, calcio, salto e schivata: se la mucca è occupata il tasto resta in memoria per un attimo e parte appena può
     if (k === "P" || k === "K" || k === "U" || k === "X") { f.want = { k, at: now() }; act(f); return; }
     // due volte avanti (o indietro): scatto
@@ -649,7 +377,7 @@ html.mxfight .gamebtn{display:none!important}
     const free = f.st !== "attack", m = f.mv;
     const cancel = !free && f.hitDone && !m.air && m.id !== "dash" && t - f.mvT > m.st;
     if ((free && onGround(f)) || cancel) {
-      if (b === "P" && f.meter >= 100 && motion(f, ["D", "D"], at, 500)) { trySuper(f); return true; }
+      if (b === "P" && (f.meter >= 100 || G.phase === "finish") && motion(f, ["D", "D"], at, 500)) { G.phase === "finish" ? ultimate(f) : trySuper(f); return true; }
       if (b === "P" && motion(f, ["F", "D", "F"], at, 600)) return startMove(f, "UP");
       if (b === "P" && (motion(f, ["D", "F"], at, 450) || motion(f, ["B", "F"], at, 450))) return special(f, "s1");
       if (b === "K" && (motion(f, ["B", "F"], at, 450) || motion(f, ["D", "F"], at, 450))) return special(f, "s2");
@@ -677,6 +405,7 @@ html.mxfight .gamebtn{display:none!important}
   }
   // ------------------------------------------------------------------ mosse speciali
   function special(f, slot) {
+    if (G.phase === "finish") return ultimate(f);
     const sp = f.ch[slot], t = now();
     if (!onGround(f) && sp.k !== "proj") return false;
     if ((f.cd[slot] || 0) > t) { if (!f.cpu) say(f, "ricarica…", "#b9addb"); return true; }
@@ -817,6 +546,7 @@ html.mxfight .gamebtn{display:none!important}
     if (d.hp <= 0) ko(d, a);
   }
   function ko(d, a) {
+    if (G.phase === "fight" && a && G.wins[a.tm] === 1 && a.st !== "ko" && !G.F.some(o => o !== d && o.tm === d.tm && o.st !== "ko")) return finishHer(d, a);
     d.st = "ko"; d.t0 = now(); d.vy = 620; d.vx = (gap(a, d) > 0 ? 1 : -1) * 420;
     // 2 contro 2: finché la compagna è in piedi il round continua
     if (G.F.some(o => o.tm === d.tm && o.st !== "ko")) { G.banner = { a: "K.O.", b: (d.pname || d.ch.name), t: rt(), col: "#ff9a5c", small: true, who: d }; SFX("nightmare-fine", .6); return; }
@@ -931,6 +661,7 @@ html.mxfight .gamebtn{display:none!important}
   function update(dt, t) {
     if (G.jobs.length) { const due = G.jobs.filter(j => j.at <= t); G.jobs = G.jobs.filter(j => j.at > t); for (const j of due) j.fn(); }
     if (G.phase === "fight") for (const f of G.F) if (f.cpu) think(f);
+    if (G.phase === "finish") { const e = t - G.fin.t, a = G.F[G.fin.a], v = G.F[G.fin.v]; if (a.cpu && e > 1500) { if (G.fin.go) ultimate(a); else ko(v, a); } else if (e > 6500) ko(v, a); if (G.phase === "cine") return; }
     for (const f of G.F) step(f, dt, t);
     if (G.phase === "fight" && G.A.st !== "ko" && kab("rigen")) G.A.hp = Math.min(1000, G.A.hp + dt * .005);
     // le mucche non si compenetrano (tranne mentre una rotola; quelle a terra K.O. si scavalcano)
@@ -974,7 +705,7 @@ html.mxfight .gamebtn{display:none!important}
     G.parts = G.parts.filter(p => t - p.t < p.life); if (G.parts.length > 220) G.parts.splice(0, G.parts.length - 220);
     // immagini residue (scia) per scatti, rotolate, montanti e Super
     for (const f of G.F) { const tr = f.st === "dodge" || f.st === "cast" && f.mv && f.mv.sup || f.st === "attack" && /dash|UP|P3|PPK|FK/.test(f.mv.id) || Math.abs(f.vx) > 700;
-      if (tr && t - (f.trT || 0) > 34) { f.trT = t; (f.trail = f.trail || []).push({ x: f.x, y: f.y, P: pose(f, t), dir: f.dir, t }); }
+      if (tr && t - (f.trT || 0) > 34) { f.trT = t; if (f._S) (f.trail = f.trail || []).push({ x: f.x, y: f.y, P: f._P, S: f._S, dir: f.dir, t }); }
       if (f.trail) f.trail = f.trail.filter(s => t - s.t < 170); }
     G.txt = G.txt.filter(x => t - x.t < 900);
     G.fx = G.fx.filter(e => t - e.t < e.dur);
@@ -1013,18 +744,20 @@ html.mxfight .gamebtn{display:none!important}
     if (e < st + ac) { const k = (e - st) / Math.max(1, ac); return lerpP(w, s, Math.min(1, k * 3.5)); }   // il colpo scatta subito
     return lerpP(s, base, easeIO(Math.min(1, (e - st - ac) / Math.max(1, rc))));
   }
+  const CYC = 2 * Math.PI * 170, cyc = t => Math.floor((t % CYC) / CYC * 13) * CYC / 13;   // da ferme e in cammino i fotogrammi si ripetono: si calcolano una volta sola
   function pose(f, t) {
     let P;
-    const breathe = Math.sin(t / 170);
+    const tc = cyc(t), breathe = Math.sin(tc / 170);
     switch (f.st) {
       case "idle": P = lerpP(STANCE, { crouch: .1 + breathe * .07, kneeF: .42 + breathe * .1, kneeB: .36 + breathe * .1, armFa: .75 + breathe * .06, armBa: .4 - breathe * .05, dy: 0, lean: .1 + breathe * .02 }, 1);
         if (f.land && t - f.land < 110) P = lerpP(P, CR, .6 * (1 - (t - f.land) / 110)); break;   // atterraggio: piega le ginocchia
-      case "walk": { const w = Math.sin(t / 85) * (f.vx * f.dir >= 0 ? 1 : -1), b = Math.abs(Math.cos(t / 85));
+      case "walk": { const w = Math.sin(tc / 85) * (f.vx * f.dir >= 0 ? 1 : -1), b = Math.abs(Math.cos(tc / 85));
         P = lerpP(STANCE, { legF: .3 + w * .5, legB: -.24 - w * .5, kneeF: .5 + Math.max(0, -w) * .9, kneeB: .4 + Math.max(0, w) * .9, dy: -b * 5, armFa: .8 + w * .12, armBa: .4 - w * .1, lean: .14 }, 1); break; }
       case "crouch": P = lerpP(STANCE, CR, 1); break;
       case "jump": { const k = Math.min(1, (t - (f.jt || t)) / 720);
         P = lerpP(STANCE, { legF: 1.1, kneeF: 2.3, legB: .5, kneeB: 2.1, armFa: 1.2, armFb: 1.9, armBa: .9, armBb: 2.1, lean: .1 }, Math.min(1, k * 4));
         if (f.flip) P.rot = easeIO(Math.min(1, k * 1.25)) * Math.PI * 2; break; }   // salto in avanti con capriola
+      case "dizzy": P = CINE.dizzy(t); break;
       case "block": P = lerpP(STANCE, { armFa: 1.15, armFb: 1.85, armBa: .95, armBb: 2.0, lean: -.14, head: .15, ...(f.held.D ? CR : {}) }, 1); P.eye = "shut"; break;
       case "hit": { const k = Math.min(1, (t - f.t0) / 90), rec = Math.max(0, Math.min(1, (t - f.t0 - 120) / Math.max(1, f.stunUntil - f.t0 - 120)));
         const hurtP = f.hitH === "low" ? { lean: .45, crouch: .35, head: .3, armFa: .5, armFb: 1.2, armBa: .3, armBb: 1.0 } : f.hitH === "high" ? { lean: -.42, head: -.55, armFa: .3, armFb: .5, armBa: .15, armBb: .4, legF: .45 } : { lean: .4, crouch: .25, head: .25, armFa: .55, armFb: 1.9, armBa: .4, armBb: 2.0 };
@@ -1055,256 +788,106 @@ html.mxfight .gamebtn{display:none!important}
     else if (f.st === "jump" && t - (f.jt || 0) < 130) { const k = 1 - (t - f.jt) / 130; P.sx = 1 - .1 * k; P.sy = 1 + .14 * k; }
     else if (f.st === "hit") { const k = Math.max(0, 1 - (t - f.t0) / 160); P.sx = 1 - .08 * k; P.sy = 1 + .04 * k; P.dx = -10 * k;
       if (rt() < (G.hitstop || 0)) P.dx += (Math.random() - .5) * 9; }   // trema durante il fermo immagine del colpo
-    else if (f.st === "idle") P.dy = (P.dy || 0) - Math.abs(Math.sin(t / 170)) * 3;   // molleggia sul posto
+    else if (f.st === "idle") P.dy = (P.dy || 0) - Math.abs(Math.sin(tc / 170)) * 3;   // molleggia sul posto
     P.eye = P.eye || "fierce";
     return P;
   }
   const toX = x => wr(x - CAMX) * S + W / 2, toY = y => GY - y * S;
   // ------------------------------------------------------------------ sprite
-  // La mucca si disegna piccola su una tela sua, poi ogni pixel diventa pieno o vuoto e prende il colore più vicino della sua
-  // tavolozza (come i 16 colori per sprite delle schede da sala giochi), col contorno scuro di un pixel. Le pose vanno a scatti,
-  // una dozzina al secondo da ferme e il doppio nei colpi, e finché la posa non cambia lo sprite si riusa.
+  // Ogni posa è un modello 3D trasformato in pixel (MX_F3D.cow) e tenuto da parte: la stessa posa non si ricalcola. I fotogrammi vanno a
+  // scatti, una dozzina al secondo da ferme e il doppio nei colpi, come negli sprite delle sale giochi.
   const HEX = v => (typeof v === "string" ? v : JSON.stringify(v)).match(/#[0-9a-f]{6}\b/gi) || [];
-  const LUTS = new Map();
-  function lutOf(ch) {
-    const k = [ch.id, ch.fur, ch.spots, ch.aura].join(); let T = LUTS.get(k); if (T) return T;
-    const src = accHead.toString(), a = src.indexOf(`case "${ch.acc}"`), own = a < 0 ? "" : src.slice(a, src.indexOf('case "', a + 8) < 0 ? undefined : src.indexOf('case "', a + 8));
-    const base = [...HEX(LOOK[ch.id] || {}), ...(ch.fur || [FUR, FUR_S]), PINK, PINK_S, HOOF, HOOF_S, ...ch.spots], hi = base.map(c => mix(c, "#ffffff", .45)), lo = base.map(c => mix(c, "#1a1424", .38));
-    T = PXL.lut([INK, "#ffffff", ...base, ...hi, ...lo, "#f3e6c6", "#c9b48a", ...HEX(own), ...HEX(accBody.toString()).slice(0, 12), ch.aura, ch.s1.col, ch.s2.col, ch.sup.col, "#e23b3b", "#3a6b2a", "#7dffb0"]);
-    LUTS.set(k, T); return T;
-  }
-  const POOL = {};
-  // rende una tela con la mucca e il punto dei piedi (ax, ay); s: pixel per unità, fx: verso e rotazione su sé stessa
-  function cowSprite(slot, ch, P, t, s, fx, o = {}) {
-    const p = POOL[slot] || (POOL[slot] = { c: PXL.mk(8, 8), k: "" }); if (!p.x) p.x = p.c.getContext("2d", { willReadFrequently: true });
-    if (o.key && p.k === o.key) return p; p.k = o.key || "";
-    const roll = Math.abs(P.rot || 0) > .2, w = Math.ceil((roll ? 290 : 165) * s), up = Math.ceil((roll ? 300 : 285) * s), dn = Math.ceil((roll ? 270 : 26) * s);
-    p.c.width = w * 2; p.c.height = up + dn; p.ax = w; p.ay = up;
-    p.x.setTransform(s * fx * (P.sx || 1), 0, 0, s * (P.sy || 1), w, up);
-    drawCow(p.x, ch, P, t);
-    p.x.setTransform(1, 0, 0, 1, 0, 0);
-    PXL.hard(p.x, w * 2, up + dn, { lut: lutOf(ch), ink: "#1a1424", flat: o.flat, dither: o.dither });
-    return p;
-  }
-  // tempo a scatti: la posa cambia a fotogrammi, come negli sprite
-  const tick = (f, t) => f.st === "attack" || f.st === "cast" ? f.mvT + Math.floor((t - f.mvT) / 34) * 34 : f.st === "idle" || f.st === "walk" || f.st === "crouch" ? Math.floor(t / 80) * 80 : f.t0 != null && f.st !== "jump" ? f.t0 + Math.floor((t - f.t0) / 42) * 42 : Math.floor(t / 42) * 42;
-  const spinX = P => { const c = Math.cos(P.spin || 0); return Math.abs(c) < .2 ? .2 * Math.sign(c || 1) : c; };
+  const zs = () => Math.round(S * PX * 100) / 100;   // misura degli sprite a passi: durante lo zoom si riusano quelli già fatti
+  const cow = (ch, P, tt, s) => F3.cow(ch, LOOK[ch.id] || LOOK.einstein, P, tt, s);
+  const blit = (c, p, x, y, dir) => { if (dir > 0) { c.drawImage(p.c, x - p.ax, y - p.ay); return; } c.setTransform(-1, 0, 0, 1, x, 0); c.drawImage(p.c, -p.ax, y - p.ay); c.setTransform(1, 0, 0, 1, 0, 0); };
+  // tempo a scatti: la posa cambia a fotogrammi, contati dall'inizio della mossa così tornano uguali ogni volta
+  const from = (a, t, q) => a + Math.floor((t - a) / q) * q;
+  const tick = (f, t) => f.st === "attack" || f.st === "cast" ? from(f.mvT, t, 34) : f.st === "jump" ? from(f.jt || 0, t, 42) : f.st === "idle" || f.st === "walk" || f.st === "crouch" || f.t0 == null ? t : from(f.t0, t, 42);
+  const sway = (f, tt) => f.st === "attack" || f.st === "cast" ? tt - f.mvT : f.st === "idle" || f.st === "walk" ? cyc(tt) : f.st === "crouch" || f.st === "block" || f.st === "dizzy" ? 0 : f.st === "jump" ? tt - (f.jt || 0) : f.st === "ko" || f.st === "down" ? 0 : f.t0 != null ? tt - f.t0 : 0;
   const look = f => G.net && f === mine() ? dress(f.ch) : f.ch;   // online il mantello lo vedi tu, l'altra persona vede la mucca originale
-  // sotto la mucca, sulla tela degli effetti: ombra, scie, aure e l'arco bianco del colpo
-  function drawUnder(f, t) {
-    const P = f._P = pose(f, tick(f, t)), ch = look(f);
-    if (f.trail) f.trail.forEach((q, i) => { const k = 1 - (t - q.t) / 170; if (k <= 0) return;
-      g.save(); g.globalAlpha = .42 * k; g.translate(toX(q.x), toY(q.y) + (q.P.dy || 0) * S); g.scale(S * q.dir * spinX(q.P), S); drawCow(g, ch, q.P, t, i % 2 ? ch.aura : "#5a6bff"); g.restore(); });
-    g.save(); g.translate(toX(f.x) + (P.dx || 0) * f.dir * S, toY(f.y) + (P.dy || 0) * S);
-    g.save(); g.translate(0, -(P.dy || 0) * S); g.scale(1, .2); g.fillStyle = "rgba(8,4,18,.55)"; g.beginPath(); g.arc(0, f.y * S / .2, (62 - Math.min(34, f.y / 8)) * S, 0, 6.283); g.fill(); g.restore();
-    g.scale(S * f.dir * spinX(P), S);
-    if (f.auraUntil > t || f.mirrorUntil > t || f.counterUntil > t || f.shieldUntil > t) {
-      g.save(); g.globalAlpha = .34 + Math.sin(t / 70) * .1; g.fillStyle = f.ch.aura; g.beginPath(); g.ellipse(0, -115, 80 + Math.sin(t / 50) * 4, 132, 0, 0, 6.283); g.fill(); g.restore(); }
-    if (f.cpu === false && f.meter >= 100) { g.save(); g.globalAlpha = .26 + Math.sin(t / 90) * .1; g.fillStyle = "#ffd36b"; g.beginPath(); g.ellipse(0, -110, 70, 124, 0, 0, 6.283); g.fill(); g.restore(); }
-    if (f.slowUntil > t) { g.save(); g.strokeStyle = "#b18cff"; g.lineWidth = 5; g.setLineDash([8, 10]); g.beginPath(); g.arc(0, -120, 90, t / 400, t / 400 + 5); g.stroke(); g.restore(); }
-    if (P.active) {
-      const hipY = -96 + (P.crouch || 0) * 44; g.save(); g.globalAlpha = .8; g.strokeStyle = "#fff"; g.lineCap = "butt";
-      if (/kick|front|high|spin|sweep|airk/.test(P.an)) { const a1 = Math.PI / 2 - (P.legF || 0), a0 = a1 + (P.an === "front" ? .25 : .9);
-        g.lineWidth = 18; g.beginPath(); g.arc(12, hipY, 96, a1, a0); g.stroke(); g.lineWidth = 7; g.strokeStyle = "#ffd36b"; g.beginPath(); g.arc(12, hipY, 102, a1, a1 + .5); g.stroke(); }
-      else if (P.an === "upper") { g.lineWidth = 16; g.beginPath(); g.arc(10, -150, 70, -1.9, -.3); g.stroke(); }
-      else { const y = -172 + (P.crouch || 0) * 44; g.lineWidth = 10; g.beginPath(); g.moveTo(20, y); g.lineTo(78, y); g.stroke(); g.lineWidth = 4; g.beginPath(); g.moveTo(30, y - 14); g.lineTo(70, y - 14); g.moveTo(30, y + 14); g.lineTo(70, y + 14); g.stroke(); }
-      g.restore();
-    }
+  const atX = (f, P) => Math.round((toX(f.x) + (P.dx || 0) * f.dir * S) * PX), atY = (y, P) => Math.round((toY(y) + (P.dy || 0) * S) * PX);
+  // mentre appare "Round 1" si preparano, poche alla volta, le pose che servono sempre (attesa, passo, colpi base): così il combattimento non ha scatti
+  function warm() {
+    if (!G.warm) { G.warm = []; const add = (st, id, n, q) => { for (let i = 0; i < n; i++) for (const f of G.F) G.warm.push([f, st, id, i * q + (id ? 0 : 1)]); };
+      add("idle", "", 13, CYC / 13); add("walk", "", 13, CYC / 13); for (const id of ["P1", "K1", "P2", "P3"]) { const m = MV[id]; add("attack", id, Math.ceil((m.st + m.ac + m.rc) / 34), 34); } }
+    const end = performance.now() + 4;
+    while (G.warm.length && performance.now() < end) { const [f, st, id, e] = G.warm.shift(), k = { ch: f.ch, st, mv: id ? { ...MV[id], id } : null, mvT: 0, dir: 1, vx: 1, y: 0, held: {} }; F3.shade(cow(look(f), pose(k, e), Math.round(sway(k, e)), zs())); }
+  }
+  // prima di tutto l'ombra della posa e, sui pavimenti lucidi, il riflesso; poi le immagini residue. Direttamente sulla tela del mondo, a pixel interi
+  function drawShade(f, t, sx, sy, gloss) {
+    const tt = tick(f, t), P = f._P = pose(f, tt), ch = look(f), s = zs(), p = f._S = cow(ch, P, f._tt = Math.round(sway(f, tt)), s), x = atX(f, P) + sx, y0 = Math.round(toY(0) * PX) + sy;
+    if (!ECO && gloss) { const m = F3.mirror(p), y = y0 + Math.round((f.y - (P.dy || 0)) * S * PX); wg.setTransform(f.dir, 0, 0, 1, x, 0); wg.drawImage(m.c, -p.ax, y); }
+    const h = F3.shade(p); wg.setTransform(f.dir, 0, 0, 1, x, 0); wg.drawImage(h.c, -h.ax - Math.round(f.y * S * PX * .3), y0 - h.h + 2); wg.setTransform(1, 0, 0, 1, 0, 0);
+    if (f.trail) f.trail.forEach((q, i) => { const k = 1 - (t - q.t) / 170; if (k <= 0 || ECO && i & 1) return; blit(wg, F3.tint(q.S, i % 2 ? ch.aura : "#5a6bff", 1), Math.round(toX(q.x) * PX) + sx, atY(q.y, q.P) + sy, q.dir); });
     if (f.st === "cast" && f.mv && t - f.mvT >= (f.mv.st || 160) && f.ringAt !== f.mvT) { f.ringAt = f.mvT; G.fx.push({ k: "ring", x: f.x, t, dur: f.mv.sup ? 700 : 420, col: f.mv.col || f.ch.aura, big: !!f.mv.sup }); dust(f.x, 6); if (f.mv.sup) G.zk = .12; }
+  }
+  // sotto la mucca, sulla tela degli effetti: aure e l'arco bianco del colpo; rende true se ha disegnato qualcosa
+  const glows = (f, t) => f.auraUntil > t || f.mirrorUntil > t || f.counterUntil > t || f.shieldUntil > t || f.cpu === false && f.meter >= 100 || f.slowUntil > t || f._P.active;
+  function drawUnder(f, t) {
+    const P = f._P;
+    g.save(); g.translate(toX(f.x) + (P.dx || 0) * f.dir * S, toY(f.y) + (P.dy || 0) * S); g.scale(S * f.dir, S);
+    const halo = (col, a, rx, ry) => { g.globalAlpha = a; g.fillStyle = col; g.beginPath(); g.ellipse(0, -115, rx, ry, 0, 0, 6.283); g.fill(); g.globalAlpha = a * .8; g.beginPath(); g.ellipse(0, -115, rx * .78, ry * .84, 0, 0, 6.283); g.fill(); g.globalAlpha = 1; };
+    if (f.auraUntil > t || f.mirrorUntil > t || f.counterUntil > t || f.shieldUntil > t) halo(f.ch.aura, .26 + Math.sin(t / 70) * .08, 84 + Math.sin(t / 50) * 4, 136);
+    if (f.cpu === false && f.meter >= 100) halo("#ffd36b", .2 + Math.sin(t / 90) * .08, 72, 126);
+    if (f.slowUntil > t) { g.strokeStyle = "#b18cff"; g.lineWidth = 5; g.setLineDash([8, 10]); for (const y of [-40, -120, -200]) { g.beginPath(); g.ellipse(0, y, 74, 18, 0, t / 400 + y, t / 400 + y + 5); g.stroke(); } g.setLineDash([]); }
+    if (P.active) {   // mezzaluna del colpo, larga in mezzo e a punta alle estremità
+      const hipY = -96 + (P.crouch || 0) * 44, moon = (x, y, r, a0, a1, w, col) => { g.fillStyle = col; g.beginPath(); g.arc(x, y, r, a0, a1, a1 < a0); const n = 10; for (let i = n; i >= 0; i--) { const k = i / n, a = a0 + (a1 - a0) * k, q = r - w * Math.sin(k * Math.PI) - 1; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.closePath(); g.fill(); }, col = f.mv && f.mv.kd || f.mv && f.mv.up ? "#ffd36b" : look(f).aura;
+      if (/kick|front|high|spin|sweep|airk/.test(P.an)) { const a1 = Math.PI / 2 - (P.legF || 0) - .1, a0 = a1 + (P.an === "front" ? .6 : 1.3); moon(10, hipY, 124, a0, a1, 26, col); moon(10, hipY, 120, a0 - .15, a1, 13, "#fff"); }
+      else if (P.an === "upper") { moon(4, -140, 100, .7, -1.3, 26, col); moon(4, -140, 95, .5, -1.25, 13, "#fff"); }
+      else { const y = -172 + (P.crouch || 0) * 44; g.fillStyle = col; for (const [q, h, w] of [[0, 9, 86], [-17, 4, 58], [17, 4, 58]]) { g.beginPath(); g.moveTo(104 - w, y + q); g.lineTo(104, y + q - h); g.lineTo(104, y + q + h); g.fill(); } g.fillStyle = "#fff"; g.beginPath(); g.moveTo(36, y); g.lineTo(104, y - 4); g.lineTo(104, y + 4); g.fill(); }
+    }
     g.restore();
   }
-  // la mucca, sulla tela del mondo a pixel interi
+  // la mucca, sulla tela del mondo a pixel interi; quando prende un colpo lampeggia
   function drawFighter(f, t, sx, sy) {
-    const P = f._P, ch = look(f), s = S * PX, hitF = t - f.flash < 110 ? (Math.floor((t - f.flash) / 38) % 2 ? 0 : "#fff6e0") : 0, tt = tick(f, t);
-    const key = [ch.id, ch.fur, ch.aura, f.st, f.mv && f.mv.id, tt, f.t0, f.mvT, f.dir, f.held && f.held.D, s.toFixed(3), hitF, P.eye].join();
-    const p = cowSprite("f" + f.slot, ch, P, tt, s, f.dir * spinX(P), { key, flat: hitF, dither: P.alpha < 1 ? 1 : 0 });
-    wg.drawImage(p.c, Math.round((toX(f.x) + (P.dx || 0) * f.dir * S) * PX) - p.ax + sx, Math.round((toY(f.y) + (P.dy || 0) * S) * PX) - p.ay + sy);
+    const P = f._P, fl = t - f.flash < 110 && !(Math.floor((t - f.flash) / 38) % 2), p = fl ? F3.tint(f._S, "#fff6e0") : P.alpha < 1 ? F3.tint(f._S, "", 1) : f._S;
+    blit(wg, p, atX(f, P) + sx, atY(f.y, P) + sy, f.dir);
+    if (f.st === "dizzy") for (let i = 0; i < 5; i++) { const a = t / 240 + i * 1.2566, n = Math.sin(a) > 0 ? 3 : 2; wg.fillStyle = i % 2 ? "#ffe14a" : "#ffffff"; wg.fillRect(Math.round((toX(f.x) + (Math.cos(a) * 44 + f.dir * 22) * S) * PX), Math.round((toY(f.y + 236) - Math.sin(a) * 11 * S) * PX), n, n); }
   }
-  function glyph(p, x, y, r) {
-    g.save(); g.translate(x, y);
-    const rr = r * S;
-    if (p.glyph === "apple") { g.rotate(now() / 150); g.fillStyle = "#e23b3b"; g.beginPath(); g.arc(0, 0, rr, 0, 6.283); g.fill(); g.strokeStyle = "#3a6b2a"; g.lineWidth = 3 * S; g.beginPath(); g.moveTo(0, -rr); g.lineTo(rr * .3, -rr * 1.5); g.stroke(); g.fillStyle = "#5a9b3a"; g.beginPath(); g.ellipse(rr * .5, -rr * 1.2, rr * .45, rr * .22, -.5, 0, 6.283); g.fill(); }
-    else if (p.glyph === "box") { g.rotate(Date.now() / 140); g.fillStyle = "#d9b27a"; g.strokeStyle = INK; g.lineWidth = 2.5 * S; g.fillRect(-rr, -rr, rr * 2, rr * 2); g.strokeRect(-rr, -rr, rr * 2, rr * 2);
-      g.fillStyle = INK; g.font = `${rr}px Georgia,serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("?", 0, 1); }
-    else {
-      const pl = 1 + Math.sin(now() / 45) * .12; g.scale(pl, pl);
-      g.strokeStyle = p.col; g.lineWidth = Math.max(1, 2 * S); g.globalAlpha = .7; g.beginPath(); g.ellipse(0, 0, rr * 1.5, rr * .5, now() / 120, 0, 6.283); g.stroke(); g.globalAlpha = 1;
-      const grd = g.createRadialGradient(0, 0, 0, 0, 0, rr * 1.8); grd.addColorStop(0, "#fff"); grd.addColorStop(.35, p.col); grd.addColorStop(1, "rgba(0,0,0,0)");
-      g.fillStyle = grd; g.beginPath(); g.arc(0, 0, rr * 1.8, 0, 6.283); g.fill();
-      if (p.glyph && p.glyph !== "·") { g.fillStyle = "#1d1726"; g.font = `italic ${Math.round(rr * (p.glyph.length > 2 ? .62 : 1))}px "Latin Modern",Georgia,serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(p.glyph, 0, 1); }
-    }
-    g.restore();
+  // ------------------------------------------------------------------ oggetti in 3D: proiettili, bobina, bomba e fungo atomico
+  const PROP = new Map(), prop = (k, fn) => { let p = PROP.get(k); if (!p) { if (PROP.size > 260) PROP.clear(); PROP.set(k, p = fn()); } return p; };
+  const solid = (k, r, u, fn, o) => prop(k + "|" + r.toFixed(1), () => F3.prop(r * u, r * u, r * u / 2, r * u / 2, r, fn, { th: .5, ...o }));   // r: raggio in pixel; u: lato della tela in raggi
+  function orb(p, tt) {
+    const r = Math.max(3, p.r * S * PX), n = Math.floor(tt / 45) % 12, a = n / 12 * 2 * Math.PI, gl = p.glyph;
+    if (gl === "apple") return solid("ap" + n, r, 5, (M, q) => { const Q = q.RX(q.RZ(M, a), .5); q.ell(Q, 0, .1, 0, 1.12, 1, 1.12, q.mat("#f03c3c", "#8e1230", 1), (u, v) => v < -.9 ? q.mat("#8a5a34") : 0); q.limb(Q, [[0, -.8, 0], [.2, -1.6, 0]], [.16, .16], q.mat("#6a4426")); q.ell(q.RZ(Q, -.5), .9, -1.1, 0, .62, .26, .4, q.mat("#6cc04a", "#2a6a30")); });
+    if (gl === "box") return solid("bx" + n, r, 5, (M, q) => { const w = q.mat("#e4ae6c", "#83503c"), d = q.mat("#b87c48", "#5e3834"), i = q.mat("#3a2030"), pf = (u, v) => { const e = Math.min(u, 1 - u, v, 1 - v); if (e < .11) return d; const x = u - .5, y = v - .5; return Math.abs(x) < .07 && y > .2 && y < .32 || Math.abs(x) < .06 && y > -.02 && y < .14 || Math.abs(Math.hypot(x, y + .14) - .15) < .055 && (y < -.12 || x > 0) ? i : 0; }; q.box(q.RY(q.RX(q.RZ(M, a), .5), .6 + a), -.95, -.95, -.95, 1.9, 1.9, 1.9, { a: w, pf, pr: pf, pu: pf }); });
+    if (gl === "Ra") return solid("ra" + n, r, 5.4, (M, q) => { const Q = q.RX(q.RZ(M, a), .4), G = q.mat("#8dffbc", "#38d488", 0, 1); q.ell(Q, 0, .35, 0, 1, 1, 1, q.mat("#e4f8ff", "#86aebe", 1), (u, v) => v > -.15 ? G : 0); q.limb(Q, [[0, -.5, 0], [0, -1.35, 0]], [.36, .36], q.mat("#e4f8ff", "#86aebe", 1)); q.limb(Q, [[0, -1.5, 0], [0, -1.75, 0]], [.4, .36], q.mat("#a8703e", "#5c3828")); });
+    if (gl === "U" || gl === "·") return solid("nu" + n + p.col + gl, r, 4.6, (M, q) => { const Q = q.RX(q.RY(M, a), .5 + a), A = q.mat("#ff6a4c", "#96263c", 1), B = q.mat("#6aa4ff", "#2a469c", 1), N = gl === "U" ? 16 : 7; for (let i = 0; i < N; i++) { const y = 1 - 2 * (i + .5) / N, z = i * 2.4, w = Math.sqrt(1 - y * y), k = gl === "U" ? .78 : .56; q.ell(Q, Math.cos(z) * w * k, y * k, Math.sin(z) * w * k, .46, .46, .46, i & 1 ? A : B); } });
+    // sfera di energia con l'orbita che le gira attorno
+    return solid("or" + n + p.col, r, 5.6, (M, q) => { const c = q.mat(p.col, null, 0, 1), w = q.mat("#ffffff", "#ffffff", 0, 1), Q = q.RX(q.RZ(M, .4), 1.1); q.ell(M, 0, 0, 0, 1.12, 1.12, 1.12, c, (u, v) => u * u + v * v < (gl === "n" ? .3 : .62) ? w : 0); const P = []; for (let i = 0; i <= 14; i++) { const b = a + i * .34; P.push([Math.cos(b) * 1.9, 0, Math.sin(b) * 1.9]); } P.pop(); q.limb(Q, P.map(([x, , z]) => [x, z, 0]), P.map((_, i) => .05 + i * .012), c); q.ell(Q, P[13][0], P[13][2], 0, .3, .3, .3, w); }, { noink: 1 });
   }
+  const stamp = (p, x, y) => wg.drawImage(p.c, Math.round(x * PX - p.ax), Math.round(y * PX - p.ay));
+  function drawProj(p) {
+    const x = toX(p.x), y = toY(p.y); if (x < -90 || x > W + 90) return; stamp(orb(p, now() + (p.born || 0) * .37), x, y);
+    if (/^(E=mc²|∮)$/.test(p.glyph || "")) PXL.text(wg, p.glyph === "∮" ? "∫" : p.glyph, x * PX, y * PX - 4, { s: 1, a: "c", c: "#2a1840", o: "#fff6c8" });
+  }
+  const coil = (s, col, n) => prop("co" + s + col + n, () => F3.prop(90 * s, 110 * s, 45 * s, 90 * s, s, (M0, q) => { const M = q.RX(M0, -.16), cu = q.mat("#f09a58", "#8a4430", 1), z = q.mat("#e8f6ff", "#9fd0ff", 0, 1); q.loft(M, [[-6, 0, 1, 1], [-6, 0, 20, 20], [4, 0, 22, 22]], 14, q.mat("#6a6492", "#2c2650")); q.limb(M, [[0, -6, 0], [0, -48, 0]], [8, 8], cu, t => t * 9 % 1 < .35 ? q.mat("#a85438", "#5c2c30") : 0); q.loft(M, [[-64, 0, 6, 6], [-62, 0, 15, 15], [-56, 0, 19, 19], [-50, 0, 15, 15], [-48, 0, 6, 6]], 14, q.mat("#e4ecff", "#6c78a8", 1)); let a = [0, -66, 0]; for (let i = 0; i < 3; i++) { const b = [Math.sin(n * 5 + i * 2.6) * 16, -72 - i * 7, 6]; q.limb(M, [a, b], [1.5, 1.2], z); a = b; } }));
+  const bomb = s => prop("bo" + s, () => F3.prop(110 * s, 170 * s, 55 * s, 110 * s, s, (M, q) => { const Q = q.RY(M, .6), m = q.mat("#5c6480", "#262a44", 1), y = q.mat("#ffc93a", "#a86c1c"); q.ell(Q, 0, 0, 0, 34, 46, 34, m, (u, v) => Math.abs(v - .1) < .07 ? y : 0); for (let i = 0; i < 4; i++) q.box(q.RY(Q, i * Math.PI / 2), 6, -84, -2, 26, 44, 4, { a: q.mat("#7a84a4", "#343a5c") }); }));
+  // fungo: palle di fumo impilate, più calde sotto; k da 0 a 1 mentre cresce
+  const shroom = (s, k) => prop("fu" + s + k, () => F3.prop(560 * s, 480 * s, 280 * s, 460 * s, s, (M, q) => {
+    const H = 280 * k, C = [q.mat("#fff2c0", "#ffb84e", 0, 1), q.mat("#ffbc62", "#d8562c"), q.mat("#f0844a", "#8a2c34"), q.mat("#b86058", "#4a2044")], b = (x, y, z, r, m) => q.ell(M, x, y, z, r, r * .82, r, C[m], (u, v, w) => { const n = Math.sin(u * 8 + x) + Math.sin(v * 9 + y) + Math.sin(w * 7); return n > 1.7 && m < 3 ? C[m + 1] : n < -1.8 && m ? C[m - 1] : 0; });
+    for (let i = 0; i < 9; i++) b(Math.sin(i * 2.3) * 9, -H * i / 9, Math.cos(i * 2.3) * 9, 24 + (i < 2 ? 12 : 0), i < 3 ? 1 : 2); for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283, r = (60 + 120 * k); b(Math.cos(a) * r, -4, Math.sin(a) * r * .4, 20 + 8 * Math.sin(i * 5), 3); }
+    const R = 44 + 70 * k; for (let i = 0; i < 14; i++) { const a = i / 14 * 6.283; b(Math.cos(a) * R, -H - 14 * k, Math.sin(a) * R * .7, R * .52, i % 3 ? 2 : 1); } for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283; b(Math.cos(a) * R * .6, -H - 44 * k, Math.sin(a) * R * .5, R * .5, 2 + (i & 1)); } b(0, -H - 60 * k, 0, R * .55, 3); b(0, -H - 6, R * .5, R * .42, 0);
+  }, { th: 14 }));
   // ------------------------------------------------------------------ arene
-  // Ogni avversaria combatte nel suo luogo. Piani a parallasse (k: quanto seguono la telecamera; 1 = come le mucche)
-  // e un pavimento a scacchi in prospettiva, come nei picchiaduro in 2D con profondità.
-  const LX = (x, k) => W / 2 + (x - CAMX) * S * k;
-  const LO = (x, k) => { const P = (WORLD + 250) / k, d = x + WORLD / 4 - CAMX; return W / 2 + (d - P * Math.round(d / P)) * S * k; };   // cose uniche (una torre, una casa): tornano a ogni giro
-  const HY = () => GY - 40 * S;   // dove il pavimento incontra lo sfondo
-  const Y = h => HY() - h * S;
-  const hash = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
-  // ripete fn(x, i) lungo tutto lo schermo per un piano con parallasse k
-  const rep = (step, k, fn) => { const hw = W / (2 * S * k); for (let x = Math.floor((CAMX - hw) / step) * step - step; x < CAMX + hw + step; x += step) fn(x, Math.round(x / step)); };
-  const box3 = (x, y, w, h, col, side, top, dep = 10) => {   // parallelepipedo visto un po' dall'alto: fronte, lato e tetto
-    const d = dep * S;
-    g.fillStyle = top; g.beginPath(); g.moveTo(x, y); g.lineTo(x + d, y - d * .6); g.lineTo(x + w + d, y - d * .6); g.lineTo(x + w, y); g.fill();
-    g.fillStyle = side; g.beginPath(); g.moveTo(x + w, y); g.lineTo(x + w + d, y - d * .6); g.lineTo(x + w + d, y + h - d * .6); g.lineTo(x + w, y + h); g.fill();
-    g.fillStyle = col; g.fillRect(x, y, w, h);
-  };
-  const sphere = (x, y, r, light, mid, dark) => { const gr = g.createRadialGradient(x - r * .35, y - r * .4, r * .1, x, y, r); gr.addColorStop(0, light); gr.addColorStop(.6, mid); gr.addColorStop(1, dark); g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 6.283); g.fill(); };
-  const sky = cols => { const gr = g.createLinearGradient(0, 0, 0, HY()); cols.forEach((c, i) => gr.addColorStop(i / (cols.length - 1), c)); g.fillStyle = gr; g.fillRect(0, 0, W, HY() + 2); };
-  function floor(a, b, line) {
-    const hy = HY(), kOf = y => 1 + (y - GY) / (90 * S) * .45, rows = 10, bot = H + 4;
-    // tutte le piastrelle di un colore in un solo tracciato: due riempimenti invece di uno per piastrella (batteria)
-    for (const par of [1, 0]) {
-      g.fillStyle = par ? a : b; g.beginPath();
-      let y0 = hy;
-      for (let i = 1; i <= rows; i++) {
-        const y1 = hy + (bot - hy) * Math.pow(i / rows, 1.35), k0 = kOf(y0), k1 = kOf(y1);
-        for (let X = Math.floor((CAMX - W / S) / 100) * 100 - 200, j = Math.round(X / 100); X < CAMX + W / S + 200; X += 100, j++) {
-          if (((i + j) % 2 + 2) % 2 !== par) continue;
-          g.moveTo(LX(X, k0), y0); g.lineTo(LX(X + 100, k0), y0); g.lineTo(LX(X + 100, k1), y1); g.lineTo(LX(X, k1), y1); g.closePath();
-        }
-        y0 = y1;
-      }
-      g.fill();
-    }
-    const fog = g.createLinearGradient(0, hy, 0, hy + 60 * S); fog.addColorStop(0, "rgba(10,6,20,.45)"); fog.addColorStop(1, "rgba(10,6,20,0)"); g.fillStyle = fog; g.fillRect(0, hy, W, 60 * S);
-    if (line) { g.fillStyle = line; g.fillRect(0, hy - 1, W, 2); }
-  }
-  const STAGES = {
-    einstein: { name: "Berna, 1905 · l'ufficio brevetti", draw(t) {
-      sky(["#2a1a52", "#8a3f6e", "#f0a060"]);
-      sphere(LO(300, .05), Y(150), 34 * S, "#fff6d0", "#ffc070", "#f08a50");
-      rep(260, .12, (x, i) => { const px = LX(x, .12), h = 150 + hash(i) * 90;   // le Alpi
-        g.fillStyle = "#5a4a82"; g.beginPath(); g.moveTo(px - 170 * S, Y(30)); g.lineTo(px, Y(h)); g.lineTo(px + 170 * S, Y(30)); g.fill();
-        g.fillStyle = "#463a6a"; g.beginPath(); g.moveTo(px, Y(h)); g.lineTo(px + 170 * S, Y(30)); g.lineTo(px + 40 * S, Y(30)); g.fill();
-        g.fillStyle = "#f4eefc"; g.beginPath(); g.moveTo(px - 40 * S, Y(h - 40)); g.lineTo(px, Y(h)); g.lineTo(px + 40 * S, Y(h - 40)); g.lineTo(px + 10 * S, Y(h - 30)); g.fill(); });
-      rep(170, .45, (x, i) => { const px = LX(x, .45), h = 110 + hash(i + 7) * 50, w = 140 * S;   // case con i portici
-        box3(px, Y(h), w, h * S, "#5a3f5e", "#3e2a44", "#7a4a5a", 14);
-        g.fillStyle = "#3a2a40"; for (let a = 0; a < 3; a++) { g.beginPath(); g.ellipse(px + (24 + a * 46) * S, Y(18), 16 * S, 22 * S, 0, 3.14, 6.28); g.fill(); g.fillRect(px + (8 + a * 46) * S, Y(18), 32 * S, 18 * S); }
-        g.fillStyle = "#ffd36b"; for (let a = 0; a < 4; a++) for (let r = 0; r < 2; r++) if (hash(i * 9 + a + r * 4) > .35) g.fillRect(px + (14 + a * 32) * S, Y(h - 20 - r * 34), 12 * S, 16 * S); });
-      const tx = LO(520, .45);   // la Zytglogge con l'orologio
-      box3(tx - 40 * S, Y(250), 80 * S, 250 * S, "#7a5048", "#5a3a36", "#8a5a50", 16);
-      g.fillStyle = "#3a5a8a"; g.beginPath(); g.moveTo(tx - 48 * S, Y(250)); g.lineTo(tx, Y(320)); g.lineTo(tx + 56 * S, Y(250)); g.fill();
-      sphere(tx, Y(195), 26 * S, "#fffbe8", "#f0d890", "#b08a40");
-      g.strokeStyle = "#2a2236"; g.lineWidth = Math.max(1, 3 * S); g.beginPath(); g.moveTo(tx, Y(195)); g.lineTo(tx + Math.sin(t / 900) * 18 * S, Y(195) - Math.cos(t / 900) * 18 * S);
-      g.moveTo(tx, Y(195)); g.lineTo(tx + Math.sin(t / 10800) * 12 * S, Y(195) - Math.cos(t / 10800) * 12 * S); g.stroke();
-      floor("#7a6e80", "#685c70", "#c79a6a"); } },
-    curie: { name: "Parigi · il laboratorio dei Curie", draw(t) {
-      sky(["#1a2620", "#24382c", "#2c4234"]);
-      rep(300, .25, (x, i) => { const px = LX(x, .25);   // finestre sulla Parigi di notte
-        g.fillStyle = "#0e1830"; g.fillRect(px, Y(240), 90 * S, 130 * S); g.fillStyle = "#3a5a8a"; g.fillRect(px + 6 * S, Y(234), 78 * S, 118 * S);
-        g.fillStyle = "#fff6d0"; g.fillRect(px + 20 * S, Y(200), 3 * S, 3 * S); g.fillRect(px + 60 * S, Y(160), 3 * S, 3 * S);
-        g.fillStyle = "#5a3e2a"; g.fillRect(px + 43 * S, Y(234), 4 * S, 118 * S); g.fillRect(px + 6 * S, Y(176), 78 * S, 4 * S); });
-      rep(210, .4, (x, i) => { const px = LX(x, .4);   // scaffali con le fiale che brillano
-        for (const sh of [150, 90]) { box3(px, Y(sh), 190 * S, 8 * S, "#6b4a30", "#4a3220", "#8a6040", 8);
-          for (let a = 0; a < 4; a++) { const vx = px + (20 + a * 44) * S, on = .55 + .45 * Math.sin(t / 300 + i + a + sh);
-            const gl = g.createRadialGradient(vx, Y(sh + 16), 1, vx, Y(sh + 16), 26 * S); gl.addColorStop(0, `rgba(125,255,176,${.5 * on})`); gl.addColorStop(1, "rgba(125,255,176,0)"); g.fillStyle = gl; g.fillRect(vx - 26 * S, Y(sh + 42), 52 * S, 52 * S);
-            g.fillStyle = hash(i + a) > .4 ? "#7dffb0" : "#c8e8ff"; g.fillRect(vx - 6 * S, Y(sh + 28), 12 * S, 28 * S); g.fillStyle = "rgba(255,255,255,.7)"; g.fillRect(vx - 4 * S, Y(sh + 26), 3 * S, 18 * S); } } });
-      rep(480, .75, (x, i) => { const px = LX(x, .75);   // banco con la storta e l'elettrometro
-        box3(px, Y(64), 220 * S, 10 * S, "#7a5434", "#5a3c24", "#9a6c44", 18); g.fillStyle = "#4a3220"; g.fillRect(px + 10 * S, Y(54), 10 * S, 54 * S); g.fillRect(px + 200 * S, Y(54), 10 * S, 54 * S);
-        sphere(px + 60 * S, Y(84), 18 * S, "#e8fff0", "#7dffb0", "#2a8a5a"); g.fillStyle = "#c8e8ff"; g.fillRect(px + 56 * S, Y(118), 8 * S, 20 * S);
-        box3(px + 130 * S, Y(110), 50 * S, 46 * S, "#a07a40", "#7a5a2a", "#c09a5a", 10); sphere(px + 155 * S, Y(124), 8 * S, "#fff", "#d0d0e0", "#707090"); });
-      floor("#7a5434", "#68462a", "#3a2818"); } },
-    newton: { name: "Woolsthorpe · sotto il melo", draw(t) {
-      sky(["#3a7ad0", "#7ab8ec", "#d8eef8"]);
-      for (let i = 0; i < 5; i++) { const cx = ((i * 260 + t * .01) % (W + 300)) - 150, cy = Y(220 + (i % 3) * 30);   // nuvole
-        g.fillStyle = "#fff"; for (const [dx, dy, r] of [[0, 0, 22], [24, -8, 26], [50, 0, 20]]) { g.beginPath(); g.arc(cx + dx * S, cy + dy * S, r * S, 0, 6.283); g.fill(); }
-        g.fillStyle = "#dce8f4"; g.fillRect(cx - 18 * S, cy + 6 * S, 86 * S, 10 * S); }
-      rep(380, .18, (x, i) => { g.fillStyle = i % 2 ? "#6aa850" : "#5a9a44"; g.beginPath(); g.ellipse(LX(x, .18), Y(10), 260 * S, (70 + hash(i) * 40) * S, 0, 3.14, 6.28); g.fill(); });
-      const hx = LO(160, .5);   // la casa di Woolsthorpe
-      box3(hx, Y(130), 200 * S, 130 * S, "#c8b494", "#a8946e", "#d8c4a0", 20);
-      g.fillStyle = "#6a6a78"; g.beginPath(); g.moveTo(hx - 10 * S, Y(130)); g.lineTo(hx + 100 * S, Y(180)); g.lineTo(hx + 210 * S, Y(130)); g.fill();
-      g.fillStyle = "#3a4a6a"; for (let a = 0; a < 4; a++) g.fillRect(hx + (20 + a * 46) * S, Y(100), 20 * S, 28 * S);
-      rep(70, .6, x => { const px = LX(x, .6); g.fillStyle = "#8a6a44"; g.fillRect(px, Y(34), 6 * S, 34 * S); g.fillRect(px - 32 * S, Y(26), 70 * S, 4 * S); });
-      const ax = LO(660, .6);   // il melo
-      g.fillStyle = "#6a4426"; g.fillRect(ax - 14 * S, Y(150), 28 * S, 150 * S); g.fillStyle = "#4a2e18"; g.fillRect(ax + 6 * S, Y(150), 8 * S, 150 * S);
-      for (const [dx, dy, r] of [[-60, 170, 60], [50, 175, 64], [0, 220, 74], [-20, 160, 50]]) { const cx = ax + dx * S, cy = Y(dy); const gr = g.createRadialGradient(cx - r * S * .3, cy - r * S * .4, 2, cx, cy, r * S); gr.addColorStop(0, "#8ad060"); gr.addColorStop(.6, "#4a9a3a"); gr.addColorStop(1, "#2a6a2a"); g.fillStyle = gr; g.beginPath(); g.arc(cx, cy, r * S, 0, 6.283); g.fill(); }
-      for (let a = 0; a < 9; a++) sphere(ax + (hash(a) - .5) * 180 * S, Y(150 + hash(a + 3) * 110), 7 * S, "#ffb0a0", "#e23b3b", "#8a1a1a");
-      const fall = (t % 5200) / 5200; if (fall < .35) sphere(ax + 40 * S, Y(170) + fall / .35 * (HY() - Y(170)), 7 * S, "#ffb0a0", "#e23b3b", "#8a1a1a");   // ogni tanto cade una mela
-      floor("#5c9b3e", "#4c8a32", "#3a6a28"); } },
-    oppenheimer: { name: "Los Alamos · il deserto di Trinity", draw(t) {
-      sky(["#2a2050", "#a85a70", "#f4b070"]);
-      rep(520, .1, (x, i) => { const px = LX(x, .1), h = 80 + hash(i) * 60; g.fillStyle = "#8a4a40"; g.beginPath(); g.moveTo(px - 200 * S, Y(0)); g.lineTo(px - 120 * S, Y(h)); g.lineTo(px + 110 * S, Y(h)); g.lineTo(px + 190 * S, Y(0)); g.fill();
-        g.fillStyle = "#a85a48"; g.fillRect(px - 120 * S, Y(h), 230 * S, 10 * S); });
-      rep(240, .55, (x, i) => { if (hash(i + 2) < .5) return; const px = LX(x, .55); g.fillStyle = "#3a6a3a"; g.fillRect(px, Y(50), 10 * S, 50 * S); g.fillRect(px - 14 * S, Y(36), 14 * S, 6 * S); g.fillRect(px - 14 * S, Y(50), 6 * S, 14 * S); g.fillRect(px + 10 * S, Y(30), 12 * S, 6 * S); g.fillRect(px + 16 * S, Y(42), 6 * S, 12 * S); });
-      const bx = LO(240, .5); box3(bx, Y(40), 150 * S, 40 * S, "#8a8478", "#6a6458", "#a8a294", 22); g.fillStyle = "#1a1a20"; g.fillRect(bx + 30 * S, Y(28), 90 * S, 8 * S);
-      const tx = LO(760, .5);   // la torre di Trinity con il Gadget
-      g.strokeStyle = "#4a3a3a"; g.lineWidth = Math.max(1, 3 * S); g.beginPath();
-      g.moveTo(tx - 50 * S, Y(0)); g.lineTo(tx - 16 * S, Y(250)); g.moveTo(tx + 50 * S, Y(0)); g.lineTo(tx + 16 * S, Y(250));
-      for (let a = 0; a < 8; a++) { const y0 = a * 31, y1 = y0 + 31, w0 = 50 - y0 * .136, w1 = 50 - y1 * .136; g.moveTo(tx - w0 * S, Y(y0)); g.lineTo(tx + w1 * S, Y(y1)); g.moveTo(tx + w0 * S, Y(y0)); g.lineTo(tx - w1 * S, Y(y1)); }
-      g.stroke(); box3(tx - 26 * S, Y(268), 52 * S, 18 * S, "#6a5a50", "#4a3e38", "#8a7a6a", 8);
-      sphere(tx, Y(284), 16 * S, "#d0d0e0", "#7a7a90", "#2a2a3a");
-      floor("#d8a070", "#c89060", "#a87048"); } },
-    tesla: { name: "Wardenclyffe · la torre di Tesla", draw(t) {
-      sky(["#05060f", "#121838", "#2a2f5a"]);
-      if (t % 4300 < 90) { g.fillStyle = "rgba(200,220,255,.35)"; g.fillRect(0, 0, W, HY()); }   // lampi lontani
-      rep(160, .05, (x, i) => { g.fillStyle = "#1a1e3a"; g.beginPath(); g.ellipse(LX(x, .05), Y(240 + hash(i) * 40), 120 * S, 30 * S, 0, 0, 6.283); g.fill(); });
-      rep(90, .25, (x, i) => { const px = LX(x, .25), h = 60 + hash(i) * 50; g.fillStyle = "#0c1024"; g.beginPath(); g.moveTo(px - 30 * S, Y(0)); g.lineTo(px, Y(h)); g.lineTo(px + 30 * S, Y(0)); g.fill(); });
-      const bx = LO(220, .5); box3(bx, Y(90), 170 * S, 90 * S, "#6a3a30", "#4a2820", "#8a4a3a", 18);
-      g.fillStyle = "#ffd36b"; for (let a = 0; a < 3; a++) { g.beginPath(); g.ellipse(bx + (34 + a * 50) * S, Y(56), 12 * S, 16 * S, 0, 3.14, 6.28); g.fill(); g.fillRect(bx + (22 + a * 50) * S, Y(56), 24 * S, 20 * S); }
-      const tx = LO(600, .5);   // la torre e la cupola
-      g.strokeStyle = "#5a5a70"; g.lineWidth = Math.max(1, 3 * S); g.beginPath(); g.moveTo(tx - 46 * S, Y(0)); g.lineTo(tx - 14 * S, Y(260)); g.moveTo(tx + 46 * S, Y(0)); g.lineTo(tx + 14 * S, Y(260));
-      for (let a = 0; a < 9; a++) { const y0 = a * 29, y1 = y0 + 29, w0 = 46 - y0 * .123, w1 = 46 - y1 * .123; g.moveTo(tx - w0 * S, Y(y0)); g.lineTo(tx + w1 * S, Y(y1)); g.moveTo(tx + w0 * S, Y(y0)); g.lineTo(tx - w1 * S, Y(y1)); }
-      g.stroke();
-      const gr = g.createRadialGradient(tx - 20 * S, Y(290), 2, tx, Y(270), 60 * S); gr.addColorStop(0, "#c8d0e8"); gr.addColorStop(.6, "#6a7090"); gr.addColorStop(1, "#2a2e48"); g.fillStyle = gr; g.beginPath(); g.ellipse(tx, Y(262), 60 * S, 34 * S, 0, 3.14, 6.28); g.fill();
-      if (Math.random() < .5) { g.strokeStyle = "#9fd0ff"; g.lineWidth = Math.max(1, 2 * S); g.beginPath(); let x = tx + (Math.random() - .5) * 80 * S, y = Y(270); g.moveTo(x, y); for (let a = 0; a < 6; a++) { x += (Math.random() - .5) * 40 * S; y -= 14 * S; g.lineTo(x, y); } g.stroke(); }
-      floor("#2a2f48", "#22263a", "#6a7aa8"); } },
-    noether: { name: "Gottinga · l'aula di matematica", draw(t) {
-      sky(["#d8c8a8", "#e8dcc0", "#cdb894"]);
-      const F = ["∂L/∂q̇", "δS = 0", "jᵘ", "∂ᵤ jᵘ = 0", "E = const", "p = const", "L = T − V", "dQ/dt = 0"];
-      rep(360, .35, (x, i) => { const px = LX(x, .35);   // lavagne con le formule
-        box3(px, Y(230), 260 * S, 140 * S, "#2c4a3a", "#1e3428", "#6b4a30", 6); g.strokeStyle = "#6b4a30"; g.lineWidth = Math.max(1, 5 * S); g.strokeRect(px, Y(230), 260 * S, 140 * S);
-        g.fillStyle = "rgba(240,240,230,.85)"; g.font = `italic ${Math.max(6, Math.round(18 * S))}px Georgia,serif`; g.textBaseline = "top";
-        for (let r = 0; r < 3; r++) g.fillText(F[((i * 3 + r) % F.length + F.length) % F.length], px + (16 + r * 20) * S, Y(214 - r * 40));
-        g.fillStyle = "#b8a080"; g.fillRect(px + 280 * S, Y(250), 30 * S, 250 * S); g.fillStyle = "#a08868"; g.fillRect(px + 302 * S, Y(250), 8 * S, 250 * S); });
-      const lx = LO(500, .8); box3(lx - 50 * S, Y(80), 100 * S, 80 * S, "#7a5434", "#5a3c24", "#9a6c44", 20);
-      g.fillStyle = "#f4efe6"; g.fillRect(lx - 30 * S, Y(92), 50 * S, 8 * S);
-      floor("#9a6a3a", "#86592f", "#5a3a1e"); } },
-    schrodinger: { name: "Vienna · la scatola del gatto", draw(t) {
-      sky(["#0e0820", "#1e1238", "#2e1a4e"]);
-      g.strokeStyle = "#b18cff"; g.lineWidth = Math.max(1, 3 * S); g.beginPath();   // la funzione d'onda al neon
-      for (let sx = 0; sx <= W; sx += 4) { const wx = (sx - W / 2) / (S * .3) + CAMX * .3, y = Y(200) + Math.sin(wx / 40 + t / 500) * 30 * S * Math.cos(wx / 300); sx ? g.lineTo(sx, y) : g.moveTo(sx, y); }
-      g.stroke(); g.strokeStyle = "rgba(177,140,255,.3)"; g.lineWidth = Math.max(2, 9 * S); g.stroke();
-      rep(240, .35, (x, i) => { const px = LX(x, .35); g.fillStyle = "#24163e"; g.fillRect(px, Y(260), 14 * S, 260 * S); g.fillStyle = "#ffd36b"; sphere(px + 7 * S, Y(150), 6 * S, "#fff6d0", "#ffd36b", "#a07a20"); });
-      const bx = LO(520, .6);   // la scatola gigante: gli occhi del gatto si accendono e si spengono (vivo o morto?)
-      box3(bx - 110 * S, Y(170), 220 * S, 170 * S, "#a07a48", "#7a5a32", "#c09a64", 40);
-      g.strokeStyle = "#5a3e22"; g.lineWidth = Math.max(1, 3 * S); g.strokeRect(bx - 110 * S, Y(170), 220 * S, 170 * S); g.beginPath(); g.moveTo(bx - 110 * S, Y(170)); g.lineTo(bx + 110 * S, Y(0)); g.moveTo(bx + 110 * S, Y(170)); g.lineTo(bx - 110 * S, Y(0)); g.stroke();
-      g.fillStyle = "#1a0e10"; g.fillRect(bx - 40 * S, Y(110), 80 * S, 36 * S);
-      if (Math.sin(t / 900) > -.2) { g.fillStyle = "#c8ff6b"; g.fillRect(bx - 24 * S, Y(98), 12 * S, 8 * S); g.fillRect(bx + 12 * S, Y(98), 12 * S, 8 * S); g.fillStyle = "#1a0e10"; g.fillRect(bx - 19 * S, Y(98), 3 * S, 8 * S); g.fillRect(bx + 17 * S, Y(98), 3 * S, 8 * S); }
-      const cx = LO(300, .6); box3(cx, Y(60), 60 * S, 60 * S, "#4a4a5a", "#32323e", "#6a6a7a", 10); sphere(cx + 30 * S, Y(36), 14 * S, "#fffbe8", "#e8e0c8", "#8a8470");
-      g.strokeStyle = "#c0392b"; g.beginPath(); g.moveTo(cx + 30 * S, Y(36)); g.lineTo(cx + 30 * S + Math.sin(t / 120) * 10 * S, Y(46)); g.stroke();
-      floor("#e8e0f0", "#2a2236", "#b18cff"); } },
-    meitner: { name: "L'acceleratore di particelle", draw(t) {
-      sky(["#141a28", "#222c40", "#2a3448"]);
-      rep(260, .4, (x, i) => { const px = LX(x, .4);   // archi del tunnel con le luci
-        g.strokeStyle = "#4a5468"; g.lineWidth = Math.max(2, 16 * S); g.beginPath(); g.ellipse(px, Y(0), 150 * S, 280 * S, 0, 3.14, 6.28); g.stroke();
-        sphere(px, Y(260), 8 * S, "#fffbe0", "#ffd36b", "#a07a20"); });
-      const tg = g.createLinearGradient(0, Y(110), 0, Y(40));   // il tubo dei magneti, lungo tutto il tunnel
-      tg.addColorStop(0, "#8ab0ff"); tg.addColorStop(.35, "#3a6ad0"); tg.addColorStop(1, "#14306a"); g.fillStyle = tg; g.fillRect(0, Y(110), W, 70 * S);
-      rep(200, .75, (x, i) => { const px = LX(x, .75); g.fillStyle = "#ffd36b"; g.fillRect(px, Y(112), 10 * S, 74 * S); g.fillStyle = "#c8c8d8"; g.fillRect(px + 80 * S, Y(40), 14 * S, 40 * S); });
-      const run = ((t / 4) % (W + 200)) - 100; g.fillStyle = "#fff"; g.fillRect(run, Y(78), 6 * S, 4 * S); g.fillStyle = "rgba(159,208,255,.5)"; g.fillRect(run - 40 * S, Y(78), 40 * S, 4 * S);   // un fascio che corre
-      floor("#5a6070", "#4c5262", "#ffd36b"); } }
-  };
+  // Ogni avversaria combatte nel suo luogo: scenari 3D già pronti su piani a parallasse e pavimento in prospettiva (milk-fight-arena.js)
+  const STAGES = { einstein: "Berna, 1905 · l'ufficio brevetti", curie: "Parigi · il laboratorio dei Curie", newton: "Woolsthorpe · sotto il melo", oppenheimer: "Los Alamos · il deserto di Trinity", tesla: "Wardenclyffe · la torre di Tesla", noether: "Gottinga · l'aula di matematica", schrodinger: "Vienna · la scatola del gatto", meitner: "L'acceleratore di particelle" };
   let arC = null, arK = "";
-  // tavolozza di ogni arena: i suoi colori più le sfumature del cielo; i passaggi fra due colori si fanno con la retinatura
-  const SLUT = new Map();
-  function stageLut(id, src) {
-    let T = SLUT.get(id); if (T) return T;
-    const L = HEX(src), out = [...L, "#ffffff", "#0b0716"];
-    for (const m of src.matchAll(/sky\(\[([^\]]+)\]/g)) { const c = HEX(m[1]); for (let i = 0; i + 1 < c.length; i++) for (const k of [.2, .4, .6, .8]) out.push(mix(c[i], c[i + 1], k)); }
-    for (const c of HEX((src.match(/floor\([^)]*\)/) || [""])[0])) out.push(mix(c, "#0a0614", .25), mix(c, "#0a0614", .42));
-    T = PXL.lut(out); SLUT.set(id, T); return T;
-  }
-  function background(t) {
+  const HY = () => GY - 40 * S;   // dove il pavimento incontra lo sfondo
+  const stageId = () => (G && G.ladder[G.stage] || CH[0]).id;
+  const view = (s = S) => ({ w: cv.width, h: cv.height, hy0: (GY - 40 * SB) * PX, hy: (GY - 40 * s) * PX, gy: GY * PX, s: s * PX, s0: SB * PX, cam: CAMX });
+  function background(t) { AR.draw(bg, stageId(), arenaO(view()), t); }
+  function arenaO(o) {
     const av = kv("arena"); if (av) {   // arena della collezione: cielo dipinto una volta sola e pavimento nei suoi colori
-      const k = [cv.width, cv.height, av.k, av.c].join(); if (k !== arK) { arK = k; arC = arC || PXL.mk(8, 8); arC.width = cv.width; arC.height = cv.height; KX.sky(arC.getContext("2d"), cv.width, cv.height, av, 9); }
-      g.drawImage(arC, 0, 0, cv.width / PX, cv.height / PX); floor(...av.f); return null;
-    }
-    const id = (G && G.ladder[G.stage] || CH[0]).id, st = STAGES[id] || STAGES.einstein;
-    st.draw(t); return stageLut(id, st.draw.toString());
+      const k = [cv.width, cv.height, av.k, av.c].join(); if (k !== arK) { arK = k; arC = arC || PXL.mk(8, 8); arC.width = cv.width; arC.height = cv.height; const c = arC.getContext("2d", { willReadFrequently: true }); KX.sky(c, cv.width, cv.height, av, 9); PXL.post(c, cv.width, cv.height); }
+      o.back = arC; o.f = av.f; }
+    return o;
   }
+  const CINE = window.MX_CINE({
+    F3, PXL, ANIM, dress: look, look: id => LOOK[id] || LOOK.einstein, sfx: SFX,
+    get W() { return W; }, get H() { return H; }, get PX() { return PX; }, get SB() { return SB; }, get lite() { return ECO || TOUCH; }, get tall() { return H > W * 1.1; },
+    rim: () => kv("arena") ? "" : AR.rim(stageId()), film: (x, v, o, t) => { const q = view(SB); AR.film(x, stageId(), v, { ...arenaO(q), ...o }, t); }
+  });
   // ------------------------------------------------------------------ scritte e barre in stile sala giochi
   const px = v => Math.max(1, Math.round(v * D)) / D;   // grandezza di un pixel delle scritte: sempre un numero intero di punti
   const fit = (str, w, want) => { const m = PXL.width(str); let v = px(want); while (m * v > w && v > 1 / D) v = Math.max(1 / D, v - 1 / D); return v; };
@@ -1314,7 +897,7 @@ html.mxfight .gamebtn{display:none!important}
     const box4 = (x, y, w, h) => { g.fillStyle = "#0a0612"; g.fillRect(x - u * 2, y - u * 2, w + u * 4, h + u * 4); g.fillStyle = "#f4efe6"; g.fillRect(x - u, y - u, w + u * 2, h + u * 2); g.fillStyle = "#4a0f1e"; g.fillRect(x, y, w, h); };
     const bar = (f, x, flip, top, hb, dots) => {
       g.globalAlpha = f.st === "ko" && G.roster ? .5 : 1; box4(x, top, w, hb);
-      const k = f.hp / 1000, gk = f.ghost ?? k; f.ghost = gk > k ? gk - .004 : k;
+      const k = f.hp / 1000, gk = f.ghost ?? k; f.ghost = gk > k ? gk - .008 : k;
       const seg = (v, a, b) => { const n = Math.round(w * v / u) * u, bx = flip ? x + w - n : x; g.fillStyle = a; g.fillRect(bx, top, n, hb); g.fillStyle = b; g.fillRect(bx, top + Math.round(hb / u * .62) * u, n, hb - Math.round(hb / u * .62) * u); };
       seg(gk, "#ff5a4a", "#c8322e"); seg(k, k < .25 && Math.floor(t / 160) % 2 ? "#ffb02e" : "#ffe14a", k < .25 ? "#e06a1a" : "#f0a81e"); g.fillStyle = "rgba(255,255,255,.75)"; const hn = Math.round(w * k / u) * u; g.fillRect(flip ? x + w - hn : x, top, hn, u);
       // energia per la Super: quattro tacche
@@ -1334,15 +917,11 @@ html.mxfight .gamebtn{display:none!important}
     const sub = G.roster ? "2 VS 2" : G.net ? "ONLINE" : `${G.stage + 1}/${G.ladder.length}`, s2 = px(small ? 1 : 1.6), sy = top - u * 3 + ts * 9 + 3;
     T5(sub, W / 2, sy, { s: s2, a: "c", c: "#b9e0ff" }); if (!G.net) T5(String(G.score), W / 2, sy + s2 * 10, { s: s2, a: "c", c: "#ffffff" });
     if (H > W * 1.1) {   // in verticale c'è spazio sopra l'arena: il suo nome
-      const [a, b] = STAGES[G.ladder[G.stage].id].name.toUpperCase().split(" · "), y = top + (G.roster ? 104 : 78);
+      const [a, b] = STAGES[G.ladder[G.stage].id].toUpperCase().split(" · "), y = top + (G.roster ? 104 : 78);
       T5(a, W / 2, y, { s: fit(a, W - 40, 2), a: "c", c: "#ffffff", c2: "#cdb6ff" }); if (b) T5(b, W / 2, y + 22, { s: fit(b, W - 40, 1.34), a: "c", c: "#ffb98a" });
     }
   }
   function drawFx(t) {
-    for (const tr of G.traps) { const x = toX(tr.x), y = toY(0); g.fillStyle = "#3a3550"; g.fillRect(x - 8 * S, y - 46 * S, 16 * S, 46 * S); g.strokeStyle = tr.col; g.lineWidth = 2;
-      for (let i = 0; i < 5; i++) { g.beginPath(); g.ellipse(x, y - (10 + i * 8) * S, 14 * S, 4 * S, 0, 0, 6.283); g.stroke(); }
-      g.fillStyle = tr.col; g.beginPath(); g.arc(x, y - 52 * S, 8 * S, 0, 6.283); g.fill();
-      if (Math.random() < .3) { g.beginPath(); g.moveTo(x, y - 52 * S); g.lineTo(x + (Math.random() - .5) * 50 * S, y - (60 + Math.random() * 30) * S); g.stroke(); } }
     for (const c of G.clouds) { const k = 1 - (t - c.t) / (c.until - c.t); g.save(); g.globalAlpha = .35 * k + .1;
       for (let i = 0; i < 6; i++) { g.fillStyle = c.col; g.beginPath(); g.arc(toX(c.x + Math.sin(t / 400 + i) * 70), toY(40 + (i % 3) * 30), (40 + i * 6) * S, 0, 6.283); g.fill(); } g.restore(); }
     for (const e of G.fx) {
@@ -1376,32 +955,22 @@ html.mxfight .gamebtn{display:none!important}
       }
       else if (e.k === "wave") { const r = k * 900 * S; g.globalAlpha = 1 - k; g.strokeStyle = e.col; g.lineWidth = 8; for (const rr of [r, r * .8, r * .6]) { g.beginPath(); g.ellipse(toX(e.x), toY(110), rr, rr * .5, 0, 0, 6.283); g.stroke(); } }
       else if (e.k === "ghost" || e.k === "clone") {
-        const x = e.k === "ghost" ? e.x : e.x0 + (e.x1 - e.x0) * k;
-        g.globalAlpha = .5 * (1 - (e.k === "ghost" ? k : 0)); g.translate(toX(x), toY(0)); g.scale(S * (e.k === "clone" ? e.d : e.who.dir), S);
-        drawCow(g, e.who.ch, lerpP(STANCE, ANIM.cast[1], 1), t, e.col);
+        const x = e.k === "ghost" ? e.x : e.x0 + (e.x1 - e.x0) * k, d = e.k === "clone" ? e.d : e.who.dir, p0 = cow(e.who.ch, lerpP(STANCE, ANIM.cast[1], 1), 0, zs()), p = e.k === "clone" ? p0 : F3.tint(p0, e.col);
+        g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = e.k === "ghost" ? .5 * (1 - k) : .75; blit(g, p, Math.round(toX(x) * PX), Math.round(toY(0) * PX), d);
       }
       else if (e.k === "trail") { const f = e.who; g.globalAlpha = .35 * (1 - k); g.fillStyle = e.col; g.fillRect(toX(f.x) - f.dir * 140 * S, toY(180), f.dir * 120 * S, 150 * S); }
       g.restore();
     }
-    for (const p of G.proj) glyph(p, toX(p.x), toY(p.y), p.r);
-    for (const p of G.parts) { const k = 1 - (t - p.t) / p.life; g.globalAlpha = k; g.fillStyle = p.col; g.fillRect(toX(p.x) - 2, toY(p.y) - 2, 4, 4); }
-    g.globalAlpha = 1;
-    // bomba atomica: la bomba cade, poi il fungo
-    if (G.nuke) {
-      const n = G.nuke, e = t - n.t, x = toX(n.x);
-      if (e < 650) { const y = (e / 650) * GY; g.fillStyle = "#3a3550"; g.beginPath(); g.ellipse(x, y - 30, 14 * S + 6, 30 * S + 10, 0, 0, 6.283); g.fill(); g.fillStyle = "#ffd36b"; g.fillRect(x - 10, y - 70 * S - 20, 20, 12); }
-      else if (e < 3200) {
-        const k = Math.min(1, (e - 650) / 900), fade = 1 - Math.max(0, (e - 2400) / 800);
-        g.save(); g.globalAlpha = fade;
-        const stemH = 260 * S * k, capR = (60 + 110 * k) * S;
-        const gr = g.createLinearGradient(0, GY - stemH - capR, 0, GY); gr.addColorStop(0, "#fff0be"); gr.addColorStop(.4, "#ff9a5c"); gr.addColorStop(1, "#7a1424");
-        g.fillStyle = gr; g.beginPath(); g.moveTo(x - 30 * S, GY); g.quadraticCurveTo(x - 20 * S, GY - stemH * .6, x - 26 * S, GY - stemH); g.lineTo(x + 26 * S, GY - stemH); g.quadraticCurveTo(x + 20 * S, GY - stemH * .6, x + 30 * S, GY); g.fill();
-        g.beginPath(); g.ellipse(x, GY - stemH - capR * .3, capR * 1.3, capR * .75, 0, 0, 6.283); g.fill();
-        g.fillStyle = "rgba(255,240,190,.55)"; g.beginPath(); g.ellipse(x, GY - stemH * .45, capR * .9, capR * .22, 0, 0, 6.283); g.fill();
-        g.fillStyle = "rgba(255,154,92,.5)"; g.beginPath(); g.ellipse(x, GY, capR * 2, 18 * S, 0, 0, 6.283); g.fill();
-        g.restore();
-      } else G.nuke = null;
-    }
+    if (G.nuke) { const n = G.nuke, e = t - n.t;   // il fungo cresce a scatti e poi si dirada
+      if (e >= 3200) G.nuke = null; else if (e >= 650) { const p = shroom(zs(), Math.ceil(Math.min(1, (e - 650) / 900) * 8) / 8); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1 - Math.max(0, (e - 2400) / 800); g.drawImage(p.c, Math.round(toX(n.x) * PX - p.ax), Math.round(GY * PX - p.ay)); g.globalAlpha = 1; } }
+  }
+  // sopra tutto il resto: bobine, proiettili, scintille e la bomba che cade
+  function drawSolids(t) {
+    wg.setTransform(1, 0, 0, 1, 0, 0);
+    for (const tr of G.traps) stamp(coil(zs(), tr.col, Math.floor(t / 90) % 4), toX(tr.x), toY(0));
+    for (const p of G.proj) drawProj(p);
+    for (const p of G.parts) { const k = 1 - (t - p.t) / p.life, n = k > .6 ? 3 : k > .25 ? 2 : 1; wg.fillStyle = p.col; wg.fillRect(Math.round(toX(p.x) * PX), Math.round(toY(p.y) * PX), n, n); }
+    if (G.nuke && t - G.nuke.t < 650) stamp(bomb(zs()), toX(G.nuke.x), (t - G.nuke.t) / 650 * GY - 40 * S);
   }
   function floatTxt(t) {   // scritte volanti, sulla tela nitida
     for (const x of G.txt) { const k = (t - x.t) / 900; hg.globalAlpha = k > .7 ? 1 - (k - .7) / .3 : 1; T5(String(x.s).toUpperCase(), toX(x.x), toY(x.y + k * 40) - 6, { s: px(x.big ? 2.7 : W < 700 ? 1.4 : 2), a: "c", c: x.col }); }
@@ -1456,8 +1025,8 @@ html.mxfight .gamebtn{display:none!important}
       const bt = Math.round(H * .34), bh = Math.round(H * .32), z = px(W < 700 ? 2 : 3);
       g.fillStyle = "#160a30"; g.fillRect(0, bt, W, bh); g.beginPath(); g.rect(0, bt, W, bh); g.clip();
       for (let i = 0; i < 14; i++) { g.fillStyle = i % 3 ? "#2e1a5e" : b.col; const hh = z * (1 + i % 2), v = 1.1 + (i * 7 % 5) * .3; g.fillRect(W + 240 - ((e * v + i * 173) % (W + 480)), bt + Math.floor((i * 37 % 97) / 97 * bh / z) * z, 120 + (i * 53 % 160), hh); }
-      if (b.who) { const p = cowSprite("ban", b.who.ch, lerpP(STANCE, ANIM.super[0], 1), Math.floor(e / 80) * 80, bh / 150 / z, 1, { key: "ban" + b.who.ch.id + b.a + Math.floor(e / 80) + z }), dw = p.c.width * z, dh = p.c.height * z;
-        g.imageSmoothingEnabled = false; g.drawImage(p.c, Math.round(W * .2 - p.ax * z - (1 - easeOut(k)) * W * .5), bt + bh * 1.86 - p.ay * z, dw, dh); }
+      if (b.who) { const p = cow(look(b.who), lerpP({ ...STANCE, eye: "fierce" }, ANIM.super[0], 1), 0, Math.round(bh / 150 / z * 100) / 100, {});
+        g.imageSmoothingEnabled = false; g.drawImage(p.c, Math.round(W * .2 - p.ax * z - (1 - easeOut(k)) * W * .5), bt + bh * 1.86 - p.ay * z, p.w * z, p.h * z); }
       g.fillStyle = b.col; g.fillRect(0, bt, W, z); g.fillRect(0, bt + bh - z, W, z);
       const x0 = W * .4, L = PXL.wrap(A, W * .57, px(W < 700 ? 2 : 4)), ts = fit(L.reduce((m, l) => PXL.width(l) > PXL.width(m) ? l : m, ""), W * .57, W < 700 ? 2.7 : 6);
       L.forEach((l, i) => T5(l, x0 + (1 - k) * 90, bt + bh / 2 - L.length * ts * 5 + i * ts * 10, { s: ts, c: "#ffffff", c2: b.col }));
@@ -1481,9 +1050,10 @@ html.mxfight .gamebtn{display:none!important}
     if (last && t - last < (idle ? 120 : ECO ? 40 : TOUCH ? 31 : 15)) return;
     if (box.clientWidth !== W || box.clientHeight !== H) size();
     box.classList.toggle("ftmenu", !!over.firstElementChild);   // con una finestra aperta i tasti non la coprono
+    box.classList.toggle("ftcine", !!(G && G.A && G.phase === "cine"));
     box.classList.toggle("ftnet", !!(G && G.net));   // online niente pausa
     const rdt = Math.min(50, t - (last || t)); last = t;
-    g = wg; g.setTransform(PX, 0, 0, PX, 0, 0); hg.setTransform(D, 0, 0, D, 0, 0); hg.clearRect(0, 0, W, H);
+    g = wg; g.setTransform(PX, 0, 0, PX, 0, 0); hg.setTransform(D, 0, 0, D, 0, 0); const hud = !G || !G.A || t - hudAt > 30 || t < hudAt; if (hud) { hudAt = t; hg.clearRect(0, 0, W, H); }   // barre e scritte: 30 volte al secondo bastano
     if (G && G.net === "guest") NET.apply();   // chi è ospite ridisegna lo stato che manda l'host
     if (!G || !G.A) { g.fillStyle = "#0b0716"; g.fillRect(0, 0, W, H); return; }
     let dt = rdt;
@@ -1495,11 +1065,17 @@ html.mxfight .gamebtn{display:none!important}
     if (G.phase === "intro" && CK - G.t0 > 1500) G.phase = "fight";
     if (G.phase === "fight" && dt) { G.timer -= dt / 1000; if (G.timer <= 0) timeUp(); }
     if (G.phase === "koing" && CK - G.koT > 1900 * .3 + 900) roundOver();
-    if (dt) update(dt, CK);
+    if (G.net !== "guest" && G.phase === "cine" && G.cine && CK - G.cine.t0 >= CINE.dur(G.cine, G.F)) cineNext();
+    if (dt && G.phase !== "cine") update(dt, CK);
     if (G.net === "host" && G.phase !== "over") NET.send(t);
     }
     if (!G || !G.A) return;
     const T = CK;
+    if (G.phase === "cine" && G.cine) {   // scena filmata: la disegna tutta la regia
+      CINE.draw(wg, G.cine, G.F, T, G.net !== "guest"); bgAt.t = -1e9;
+      if (hud && !over.firstElementChild) CINE.plate(hg, G.cine, G.F, T, T5, { W, H, fit, px, skip: G.net ? "" : TOUCH ? "tocca per saltare" : "premi un tasto per saltare" });
+      return;
+    }
     // telecamera: a metà fra le due mucche, dentro l'arena; se si allontanano troppo per lo schermo stretto si allarga l'inquadratura
     G.zk = (G.zk || 0) * Math.pow(.003, rdt / 1000);
     // sull'anello la telecamera segue la mia mucca e si sposta verso le altre; quando sono quasi agli antipodi torna su di me,
@@ -1519,23 +1095,29 @@ html.mxfight .gamebtn{display:none!important}
     const shx = G.shake > .5 ? Math.round((Math.random() - .5) * G.shake * PX) : 0, shy = G.shake > .5 ? Math.round((Math.random() - .5) * G.shake * PX) : 0;
     if (redo) {
       if (bc.width !== cv.width || bc.height !== cv.height) { bc.width = cv.width; bc.height = cv.height; }
-      g = bg; g.setTransform(PX, 0, 0, PX, 0, 0); const T0 = background(T); if (T0) PXL.pal(bg, cv.width, cv.height, T0, 17); else PXL.post(bg, cv.width, cv.height);
+      background(T);
       bgAt = { x: CAMX, s: S, t, g: G.ladder[G.stage] };
     }
     g = wg; g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(bc, shx, shy);
-    // ombre, scie ed effetti sulla loro tela: la trasparenza diventa retinatura, come sugli schermi delle sale giochi
-    g = eg; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, ec.width, ec.height); g.setTransform(PX, 0, 0, PX, 0, 0);
-    for (const f of G.F) drawUnder(f, T);
-    drawFx(T); PXL.hard(eg, ec.width, ec.height, { da: 1, deep: 1 });
-    g = wg; g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(ec, shx, shy);
+    F3.rim(kv("arena") ? "" : AR.rim(stageId())); const gloss = !kv("arena") && AR.gloss(stageId());
+    for (const f of G.F) drawShade(f, T, shx, shy, gloss);
+    // aure, polvere ed esplosioni sulla loro tela: la trasparenza diventa retinatura. Se non ce ne sono si salta tutto il passaggio
+    const lit = G.F.filter(f => glows(f, T)); if (lit.length || G.fx.length || G.clouds.length || G.nuke) {
+      g = eg; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, ec.width, ec.height); g.setTransform(PX, 0, 0, PX, 0, 0);
+      for (const f of lit) drawUnder(f, T);
+      drawFx(T); PXL.hard(eg, ec.width, ec.height, { da: 1, deep: 1 });
+      g = wg; g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(ec, shx, shy);
+    }
     // chi attacca sta davanti
     const act = f => f.st === "ko" ? 0 : f.st === "attack" || f.st === "cast" ? 2 : 1;
     const order = [...G.F].sort((a, b) => act(a) - act(b) || (a === mine()) - (b === mine()));
     for (const f of order) drawFighter(f, T, shx, shy);
-    g.setTransform(PX, 0, 0, PX, 0, 0); CAMX = camT;
+    drawSolids(T); g = wg; g.setTransform(PX, 0, 0, PX, 0, 0); CAMX = camT;
     if (T < G.flashUntil) { g.fillStyle = `rgba(255,250,235,${Math.min(1, (G.flashUntil - T) / 300)})`; g.fillRect(0, 0, W, H); }
-    bars(T); nameTags(); floatTxt(T); comboHud(t); banner(t);
-    supBtn.classList.toggle("ready", mine().meter >= 100);
+    if (hud) { bars(T); nameTags(); floatTxt(T); comboHud(t); banner(t); }
+    const fin = G.phase === "finish" && G.fin && G.fin.a === mine().slot; supBtn.classList.toggle("ready", fin || mine().meter >= 100);
+    if (hud && fin && T - G.fin.t > 900) { const u = px(W < 700 ? 2 : 3), y = SAFE + (W < 700 ? 150 : 170), k = 1 - (T - G.fin.t) / 6500, bw = Math.min(W * .6, 340); if (Math.floor(T / 260) % 4) T5(TOUCH ? "tocca SUPER: mossa finale" : "premi il tasto I per la mossa finale", W / 2, y, { s: u, a: "c", c: "#ffffff", c2: "#ffd36b" }); hg.fillStyle = "#0a0612"; hg.fillRect(W / 2 - bw / 2 - 2, y + u * 13 - 2, bw + 4, u * 3 + 4); hg.fillStyle = "#ff5a3c"; hg.fillRect(W / 2 - bw / 2, y + u * 13, bw * Math.max(0, k), u * 3); }
+    if (G.phase === "intro") warm();
   }
   // online: sopra ogni mucca il nome (oro e «tu» per la propria, «bot» per i bot) nel colore del suo lato e un triangolino;
   // chi è fuori dall'inquadratura ha una freccia sul bordo dalla parte in cui si arriva prima
@@ -1566,14 +1148,16 @@ html.mxfight .gamebtn{display:none!important}
   }
 
   // ------------------------------------------------------------------ schermate
-  function portrait(c, ch, big) {   // anche i ritratti sono sprite: 92 pixel di lato
-    const n = big ? 104 : 92; c.width = c.height = n; c.style.imageRendering = "pixelated";
-    const x = c.getContext("2d"), a = PXL.rgb(/^#[0-9a-f]{6}/i.test(ch.aura) ? ch.aura : "#b18cff");
+  function portrait(c, ch, big, turn = 0, tt = 0) {   // mezzo busto in 3D, 92 pixel di lato
+    const n = big ? 104 : 92; if (c.width !== n || c.height !== n) c.width = c.height = n; c.style.imageRendering = "pixelated";
+    const x = c.getContext("2d", { willReadFrequently: true }), a = PXL.rgb(/^#[0-9a-f]{6}/i.test(ch.aura) ? ch.aura : "#b18cff");
     x.clearRect(0, 0, n, n);
     const gr = x.createRadialGradient(n / 2, n * .42, 2, n / 2, n / 2, n * .62); gr.addColorStop(0, `rgba(${a},.4)`); gr.addColorStop(1, `rgba(${a},0)`); x.fillStyle = gr; x.fillRect(0, 0, n, n);
-    PXL.hard(x, n, n, { da: 1, deep: 1 });
-    const p = cowSprite("por", ch, { ...STANCE, eye: "fierce" }, 0, n / 262, 1); x.drawImage(p.c, Math.round(n * .48) - p.ax, Math.round(n * .97) - p.ay);
+    PXL.hard(x, n, n, { da: 1, deep: 1 }); F3.rim(ch.aura && /^#[0-9a-f]{6}/i.test(ch.aura) ? ch.aura.slice(0, 7) : "");
+    const b = Math.sin(tt / 170), p = F3.face(ch, LOOK[ch.id] || LOOK.einstein, { ...STANCE, eye: "fierce", armFa: .5 + b * .05, armFb: 2.1, armBa: .2 - b * .05, crouch: .12 + b * .03 }, tt, n, 1, turn); x.drawImage(p.c, p.x, p.y);
   }
+  // nella scelta la mucca toccata fa un giro su sé stessa
+  let turnR = 0; const spinFace = (c, ch) => { cancelAnimationFrame(turnR); if (ECO || document.documentElement.classList.contains("noanim")) return; const t0 = performance.now(); let l = 0; const go = t => { const k = Math.min(1, (t - t0) / 620); if (!c.isConnected) return; if (t - l > 38 || k === 1) { l = t; portrait(c, ch, false, k < 1 ? easeIO(k) * 2 * Math.PI : 0); } if (k < 1) turnR = requestAnimationFrame(go); }; turnR = requestAnimationFrame(go); };
   function movesHtml(ch) {
     // i tasti come appaiono sullo schermo: frecce, Pugno (arancio) e Calcio (viola)
     const NM = { P: "Pugno", K: "Calcio", S: "Super", X: "Schiva", F: "Avanti", B: "Indietro", D: "Abbassati", U: "Salta" }, CL = { P: "bp", K: "bk", S: "bs", X: "bx" };
@@ -1583,6 +1167,7 @@ html.mxfight .gamebtn{display:none!important}
     return `<div class="mv"><h4>${esc(ch.name)} · ispirata a ${esc(ch.who)}</h4>
       ${row(TOUCH ? "B F P" : "D F P · B F P", esc(ch.s1.name), 1)}${row("B F K", esc(ch.s2.name), 1)}
       ${row(TOUCH ? "S" : "S · D D P", esc(ch.sup.name) + ' <span style="color:var(--f-mut)">(quando la barra gialla è piena)</span>', 1)}
+      ${row(TOUCH ? "S" : "S · D D P", esc(CINE.name(ch.id)) + ' <span style="color:var(--f-mut)">(mossa finale: quando compare «Finiscila!», alla fine dell’incontro)</span>', 1)}
       <h4>Combo per tutte le mucche</h4>
       ${row("P P P", "uno, due e montante che lancia in aria")}
       ${row("P P K", "calcio rotante che butta a terra")}
@@ -1611,13 +1196,13 @@ html.mxfight .gamebtn{display:none!important}
     let cur = byId(sel) ? sel : CH[0].id; if (KX && !box.querySelector(".ftcb")) box.querySelector("#ftPause").after(KX.button("fight", { small: 1, cls: "ftcb", done: () => { if (over.querySelector(".ftsel")) fitSel(); } }));   // sta al posto di Pausa: nel pannello toglierebbe spazio alle mucche
     const desc = () => { const c = byId(cur); over.querySelector("#ftDesc").innerHTML = `<b style="color:var(--f-ink)">${esc(c.name)}</b> · ${esc(DESC[c.id])}`; try { localStorage.setItem("milkex.fight.ch", cur); } catch { } };
     over.querySelectorAll(".ch").forEach(b => {
-      b.onclick = e => { e.stopPropagation(); cur = b.dataset.id; over.querySelectorAll(".ch").forEach(x => x.classList.toggle("sel", x === b)); desc(); SFX("clic"); };
+      b.onclick = e => { e.stopPropagation(); cur = b.dataset.id; over.querySelectorAll(".ch").forEach(x => x.classList.toggle("sel", x === b)); desc(); SFX("clic"); spinFace(b.querySelector("canvas"), dress(byId(cur))); };
       b.ondblclick = () => start(cur); });
     desc(); fitSel();
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (over.querySelector(".ftsel")) fitSel(); });
     setTimeout(() => { if (over.querySelector(".ftsel")) fitSel(); }, 350);   // dopo la rotazione o l'ingresso a tutto schermo le misure cambiano
     over.querySelector("#ftGo").onclick = () => start(cur);
-    over.querySelector("#ftEco").onclick = e => { ECO = !ECO; try { localStorage.setItem("milkex.games.eco", ECO ? "1" : "0"); } catch { } e.currentTarget.classList.toggle("on", ECO); e.currentTarget.setAttribute("aria-pressed", ECO); size(); };
+    over.querySelector("#ftEco").onclick = () => window.MX_ECO.set(!ECO);
     over.querySelector("#ftNet").onclick = () => { SFX("clic"); NET.find(cur); };
     over.querySelector("#ftNet2").onclick = () => { SFX("clic"); NET.find2(cur); };
     over.querySelector("#ftMv").onclick = () => movesScreen(byId(cur), selectScreen);
@@ -1772,7 +1357,7 @@ html.mxfight .gamebtn{display:none!important}
         myName: role === "host" ? me : m.opp.name, oppName: role === "host" ? m.opp.name : me, oppTouch: role === "host" ? !!m.opp.touch : TOUCH, oppLabel: m.opp.name };
       SFX("giusto");
       over.innerHTML = `<div><div class="kick">online · incontro trovato</div><h2>${esc(me)} <em>contro</em><br>${esc(m.opp.name)}</h2>
-        <div class="sub">${esc(meCh.name)} contro ${esc(opp.name)}<br>arena: ${esc(STAGES[G.ladder[0].id].name)}</div>
+        <div class="sub">${esc(meCh.name)} contro ${esc(opp.name)}<br>arena: ${esc(STAGES[G.ladder[0].id])}</div>
         <div class="chs" style="grid-template-columns:1fr 1fr;max-width:300px;margin:10px auto"><div class="ch"><canvas></canvas></div><div class="ch"><canvas style="transform:scaleX(-1)"></canvas></div></div>
         <p id="ftCd">si comincia fra 3…</p></div>`;
       const cs = over.querySelectorAll("canvas"); requestAnimationFrame(() => { portrait(cs[0], meCh); portrait(cs[1], opp); });
@@ -1838,7 +1423,7 @@ html.mxfight .gamebtn{display:none!important}
       SFX("giusto");
       const team = sd => m.roster.slice(sd * 2, sd * 2 + 2).map(r => `<div class="ch"><canvas data-ch="${esc(r.ch)}"></canvas><b>${r.cpu ? "bot" : esc(r.name)}</b></div>`).join("");
       over.innerHTML = `<div><div class="kick">online · 2 contro 2</div><h2>Lato <em>viola</em> contro lato <em>arancio</em></h2>
-        <div class="sub">arena: ${esc(STAGES[arena.id].name)}</div>
+        <div class="sub">arena: ${esc(STAGES[arena.id])}</div>
         <div class="chs" style="grid-template-columns:repeat(4,1fr);max-width:440px;margin:10px auto">${team(0)}${team(1)}</div>
         <p id="ftCd">si comincia fra 3…</p></div>`;
       over.querySelectorAll("canvas").forEach((c, i) => requestAnimationFrame(() => { portrait(c, byId(c.dataset.ch) || CH[0]); if (i >= 2) c.style.transform = "scaleX(-1)"; }));
@@ -1858,7 +1443,7 @@ html.mxfight .gamebtn{display:none!important}
       const fz = f => { const o = {}; for (const k in f) if (!SKIP[k]) o[k] = k === "ch" ? f.ch.id : f[k]; return o; };
       const b = G.banner ? { ...G.banner, t: rt() - G.banner.t } : null, c = G.comboShow ? { ...G.comboShow, t: rt() - G.comboShow.t } : null;
       const st = { t: "st", T: CK, F: G.F.map(fz), phase: G.phase, timer: G.timer, round: G.round, wins: G.wins, banner: b, comboShow: c,
-        proj: G.proj, traps: G.traps, clouds: G.clouds, fx: G.fx, txt: G.txt, parts: G.parts.slice(-70), nuke: G.nuke, shake: G.shake, flashUntil: G.flashUntil, zk: G.zk, sfx: G.sfxq };
+        proj: G.proj, traps: G.traps, clouds: G.clouds, fx: G.fx, txt: G.txt, parts: G.parts.slice(-70), nuke: G.nuke, cine: G.cine, fin: G.fin, shake: G.shake, flashUntil: G.flashUntil, zk: G.zk, sfx: G.sfxq };
       G.sfxq = [];
       try { ws.send(JSON.stringify(st, function (k, v) {
         if (v && typeof v === "object" && v.ch && typeof v.ch === "object" && G.F.includes(v)) return "@" + v.slot;
@@ -1876,7 +1461,7 @@ html.mxfight .gamebtn{display:none!important}
       const walk = o => { if (!o || typeof o !== "object") return; for (const k in o) { const v = o[k]; if (typeof v === "string" && v[0] === "@") o[k] = ref(v); else if (v && typeof v === "object" && k !== "P") walk(v); } };
       for (const k of ["proj", "traps", "clouds", "fx", "banner"]) walk(m[k]);
       G.F = F; G.A = F[0]; G.B = G.roster ? F[2] : F[1]; CK = m.T;
-      for (const k of ["phase", "timer", "round", "wins", "proj", "traps", "clouds", "fx", "txt", "parts", "nuke", "shake", "flashUntil", "zk"]) G[k] = m[k];
+      for (const k of ["phase", "timer", "round", "wins", "proj", "traps", "clouds", "fx", "txt", "parts", "nuke", "cine", "fin", "shake", "flashUntil", "zk"]) G[k] = m[k];
       G.banner = m.banner ? { ...m.banner, t: rt() - m.banner.t } : null;
       G.comboShow = m.comboShow ? { ...m.comboShow, t: rt() - m.comboShow.t } : null;
       for (const [n, v] of m.sfx || []) window.MX_SFX && window.MX_SFX(n, v);
@@ -1930,9 +1515,9 @@ html.mxfight .gamebtn{display:none!important}
   function stageScreen() {
     const opp = G.ladder[G.stage];
     over.innerHTML = `<div><div class="kick">incontro ${G.stage + 1} di ${G.ladder.length}</div><h2>${esc(G.me.name)} <em>contro</em><br>${esc(opp.name)}</h2>
-      <div class="sub">${esc(opp.who)} · ${esc(opp.tag)}<br>arena: ${esc(STAGES[opp.id].name)}</div><div class="chs" style="grid-template-columns:1fr 1fr;max-width:340px;margin:10px auto"><div class="ch"><canvas></canvas></div><div class="ch"><canvas style="transform:scaleX(-1)"></canvas></div></div>
+      <div class="sub">${esc(opp.who)} · ${esc(opp.tag)}<br>arena: ${esc(STAGES[opp.id])}</div><div class="chs" style="grid-template-columns:1fr 1fr;max-width:340px;margin:10px auto"><div class="ch"><canvas></canvas></div><div class="ch"><canvas style="transform:scaleX(-1)"></canvas></div></div>
       <p>${esc(DESC[opp.id])}</p><p class="ftnote" aria-label="difficoltà ${Math.min(7, G.stage + 1)} su 7">Difficoltà <span style="color:#ffd36b">${"★".repeat(Math.min(7, G.stage + 1))}</span><span style="opacity:.35">${"★".repeat(Math.max(0, 6 - G.stage))}</span></p><button class="go" type="button">Inizia</button></div>`;
-    const cs = over.querySelectorAll("canvas"); requestAnimationFrame(() => { portrait(cs[0], G.me); portrait(cs[1], opp); });
+    const cs = over.querySelectorAll("canvas"); requestAnimationFrame(() => { portrait(cs[0], G.me); portrait(cs[1], opp); }); setTimeout(() => { if (!kv("arena")) AR.prep(opp.id, view(SB)); }, 90);   // l'arena si costruisce mentre si legge
     over.querySelector("button.go").onclick = () => { over.innerHTML = ""; SFX("clic"); MUSIC(true); newMatch(); };
   }
   function matchWon() {
@@ -1984,6 +1569,7 @@ html.mxfight .gamebtn{display:none!important}
     if (on) {
       over.innerHTML = `<div><div class="kick">pausa</div><h2>Muurtal <em>Kombat</em></h2><p>${esc(G.me.name)} contro ${esc(G.B.ch.name)} · round ${G.round}</p>
         <button class="go" id="ftRes" type="button">Riprendi</button> <button class="ghost" id="ftMv2" type="button">Mosse</button> <button class="ghost" id="ftQuit" type="button">Cambia mucca</button></div>`;
+      over.firstElementChild.append(window.MX_ECO.row());
       over.querySelector("#ftRes").onclick = () => pause(false);
       over.querySelector("#ftMv2").onclick = () => movesScreen(G.me, () => pause(true));
       over.querySelector("#ftQuit").onclick = () => { G.paused = false; G.phase = "over"; selectScreen(); };
@@ -1993,6 +1579,7 @@ html.mxfight .gamebtn{display:none!important}
   // ------------------------------------------------------------------ tastiera e tasti sullo schermo
   addEventListener("keydown", e => {
     if (box.hidden) return;
+    if (G && G.phase === "cine" && !G.paused && !e.repeat && /^(Escape|Enter| )$/.test(e.key)) { e.preventDefault(); return cineSkip(); }
     if (e.key === "Escape") { if (G && G.phase === "fight" && !G.paused) return pause(true); return close(); }
     const k = KEYS[e.key]; if (!k || !G || !G.A) return;
     e.preventDefault(); if (e.repeat) return;
@@ -2045,6 +1632,7 @@ html.mxfight .gamebtn{display:none!important}
   box.addEventListener("touchend", e => { if (!e.touches.length) freeAll(); }, { passive: true });
   box.addEventListener("touchcancel", e => { if (!e.touches.length) freeAll(); }, { passive: true });
   addEventListener("blur", freeAll);
+  cv.addEventListener("pointerdown", cineSkip);
   box.querySelector("#ftMoves").onclick = e => { e.stopPropagation(); if (G && G.net && G.A && G.phase !== "over") return; if (G && G.A && G.phase === "fight") { G.paused = true; movesScreen(G.me, null); } else movesScreen(byId(G && G.me ? G.me.id : CH[0].id), selectScreen); };
   box.querySelector("#ftPause").onclick = e => { e.stopPropagation(); if (G && G.A && G.phase === "fight") pause(!G.paused); };
   const myPress = k => { if (G && G.net === "guest") NET.key(k, 1); else if (G && G.A) press(mine(), k); };
@@ -2068,6 +1656,6 @@ html.mxfight .gamebtn{display:none!important}
     if (window.MX_SFX_PRELOAD) window.MX_SFX_PRELOAD("nightmare-colpito", "nightmare-danno", "nightmare-sparo", "clic");
   });
   // per l'icona del gioco in MILKeX Mobile e Games
-  if (KX) KX.art.fight = (c, it, s) => { if (it.s !== "manto" && it.s !== "colpi") return; const o = CH.find(x => x.id === (localStorage.getItem("milkex.fight.ch") || "")) || CH[5], v = it.v; const gr = c.createRadialGradient(s / 2, s * .45, 4, s / 2, s / 2, s * .7); gr.addColorStop(0, (v.c || "#b18cff") + (v.c ? "dd" : "66")); gr.addColorStop(1, "#1a1030"); c.fillStyle = gr; c.fillRect(0, 0, s, s); c.translate(s / 2, s * .97); c.scale(s / 262, s / 262); drawCow(c, v.fur ? { ...o, ...v } : o, { ...STANCE, eye: "fierce" }, 0); return true; };
+  if (KX) KX.art.fight = (c, it, s) => { if (it.s !== "manto" && it.s !== "colpi") return; const o = CH.find(x => x.id === (localStorage.getItem("milkex.fight.ch") || "")) || CH[5], v = it.v; const gr = c.createRadialGradient(s / 2, s * .45, 4, s / 2, s / 2, s * .7); gr.addColorStop(0, (v.c || "#b18cff") + (v.c ? "dd" : "66")); gr.addColorStop(1, "#1a1030"); c.fillStyle = gr; c.fillRect(0, 0, s, s); const q = PXL.mk(8, 8); portrait(q, v.fur ? { ...o, ...v } : v.c ? { ...o, aura: v.c } : o); c.imageSmoothingEnabled = false; c.drawImage(q, 0, 0, s, s); return true; };
   window.MX_FIGHT_PORTRAIT = (c, id) => portrait(c, byId(id) || CH[0], true);
 })();
