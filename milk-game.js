@@ -59,7 +59,7 @@ html.mxplaying #offline{display:none!important}
 /* domanda vero/falso della seconda possibilità */
 .mxquiz{text-align:center;max-width:440px;margin:0 auto}
 .mxquiz .k{font:500 11px "Geist Mono",ui-monospace,monospace;letter-spacing:.16em;text-transform:uppercase;color:#ff6f7a}
-.mxquiz h3{font-family:"UnifrakturMaguntia","Old English Text MT",serif;font-weight:400;font-size:38px;margin:4px 0 6px;color:#f3e7d8}
+.mxquiz h3{font-family:"MX Fraktur","Old English Text MT",serif;font-weight:400;font-size:38px;margin:4px 0 6px;color:#f3e7d8}
 .mxquiz .q{font:italic 19px/1.45 "Latin Modern","CMU Serif",Georgia,serif;color:#efeaf8!important;margin:6px 0 16px!important}
 .mxquiz .b{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:stretch}
 .mxquiz .b button{flex:1 1 140px;max-width:220px;min-height:48px;display:inline-flex;align-items:center;justify-content:center;text-align:center;line-height:1.15!important;padding:10px 18px!important;font-size:18px!important}
@@ -88,7 +88,7 @@ html.mxplaying #offline{display:none!important}
 #mxchoose button{display:block;width:100%;text-align:left;margin:8px 0;padding:12px 16px;border-radius:14px;border:1px solid rgba(42,34,54,.14);background:#fff;cursor:pointer;font:inherit;color:inherit}
 #mxchoose button:hover{border-color:#db6a2c}
 #mxchoose button b{display:block;font-weight:400;font-size:21px}#mxchoose button b em{color:#db6a2c}
-#mxchoose button b.gth{font-family:"UnifrakturMaguntia","Old English Text MT",serif;color:#9e1328}
+#mxchoose button b.gth{font-family:"MX Fraktur","Old English Text MT",serif;color:#9e1328}
 #mxchoose button span{font-style:italic;font-size:14px;color:#6a6276}
 #mxchoose button.no{text-align:center;border:0;background:none;color:#6a6276;font-size:15px}
 :root[data-theme="dark"] #mxchoose .mxc{background:#1a1529;border-color:rgba(196,168,255,.22);color:#efeaf8}
@@ -121,13 +121,13 @@ html.mxplaying.mxmini{overflow:auto!important}
 .mxhud .lives{display:flex;gap:6px;padding:6px 12px;border-radius:999px;background:rgba(26,21,41,.85);border:1px solid rgba(239,234,248,.14)}
 .mxhud .lives svg{width:30px;height:25px;transition:opacity .3s,filter .3s}
 .mxhud .lives svg.off{opacity:.22;filter:grayscale(1)}
-.mxhud{font-family:"UnifrakturMaguntia","Old English Text MT",serif!important;font-size:18px!important;color:#e9dcc0!important}
+.mxhud{font-family:"MX Fraktur","Old English Text MT",serif!important;font-size:18px!important;color:#e9dcc0!important}
 .mxover p,.mxover small,.mxover ol,.mxover button,.mxintro .legend{font-family:"Latin Modern","CMU Serif",Georgia,serif!important}
 .mxover p{font-size:16px!important;font-style:italic;color:#d9cfe8!important}
 .mxover button{font-size:18px!important;font-weight:400!important;letter-spacing:.02em}
 .mxover ol{font-size:15px!important}
 .mxintro .legend{display:grid;grid-template-columns:1fr 1fr;gap:6px 18px;text-align:left;margin:6px auto 14px;max-width:480px;font-size:14px}
-.mxintro .legend .lt{grid-column:1/-1;font-family:"UnifrakturMaguntia","Old English Text MT",serif;color:#e9dcc0;font-size:17px;text-align:center;margin-bottom:2px}
+.mxintro .legend .lt{grid-column:1/-1;font-family:"MX Fraktur","Old English Text MT",serif;color:#e9dcc0;font-size:17px;text-align:center;margin-bottom:2px}
 .mxintro .legend .li{display:grid;grid-template-columns:24px auto;column-gap:8px;align-items:center}
 .mxintro .legend .li b{font-weight:400}.mxintro .legend .li span{grid-column:2;color:#b5aacb;font-style:italic;font-size:13px;line-height:1.2}
 .mxhud b{font-family:"Latin Modern",serif;font-weight:400;font-size:22px;color:#f2914f}
@@ -154,7 +154,7 @@ html.mxplaying.mxmini{overflow:auto!important}
 .mxintro .clock{font-family:"Geist Mono",monospace;font-size:13px;color:#ff6f7a;letter-spacing:.1em;margin-bottom:6px;animation:mxBlink 1s steps(2) infinite}
 .mxintro .clock span{color:#9a90b2}
 @keyframes mxBlink{50%{opacity:.45}}
-.mxintro h2.goth{font-family:"UnifrakturMaguntia","Old English Text MT","Blackletter","Fraktur",serif!important;font-size:64px!important;line-height:1;margin:2px 0 0!important;
+.mxintro h2.goth{font-family:"MX Fraktur","Old English Text MT","Blackletter","Fraktur",serif!important;font-size:64px!important;line-height:1;margin:2px 0 0!important;
   color:#f3e7d8;text-shadow:0 0 18px rgba(255,60,80,.55),0 0 2px #ff3c50,0 4px 0 #3a0a14;letter-spacing:.01em}
 .mxintro .drip{display:block;height:22px;width:62%;margin:-2px auto 0;filter:drop-shadow(0 0 6px rgba(200,36,60,.5))}
 .mxintro .clock b{font-weight:500;color:#ff6f7a}
@@ -354,11 +354,16 @@ html.mxplaying.mxmini{overflow:auto!important}
   HELPS.forEach(h => { h.p = new Path2D(h.d); });
   const helpSvg = (h, s = 26) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}"><path d="${h.d}" fill="none" stroke="${h.col}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   let G = null;
+  // casse e collezione (milk-chest.js): navicella, cielo, colpi e abilità scelti; i muuoni cadono ogni tanto dagli alieni
+  const KX = () => window.MX_CHEST, kab = id => !!KX() && KX().ab("night", id), kv = s => KX() ? KX().val("night", s) : null;
+  const MUUON = { id: "muu", col: "#ffd35c" };
+  let skyC = null, skyK = "";
+  function paintSky(v) { const k = [W, H, D, v.k, v.c].join(); if (k !== skyK) { skyK = k; skyC = skyC || document.createElement("canvas"); skyC.width = W * D; skyC.height = H * D; const c = skyC.getContext("2d"); c.setTransform(D, 0, 0, D, 0, 0); KX().sky(c, W, H, v); c.fillStyle = "rgba(11,8,20,.42)"; c.fillRect(0, 0, W, H); } ctx.drawImage(skyC, 0, 0, W, H); }
   const rec = () => { try { return +localStorage.getItem("milkex.invaders") || 0; } catch { return 0; } };
   function newGame() {
-    G = { ship: { x: W / 2, w: 46 }, shots: [], bombs: [], aliens: [], score: 0, lives: 3, wave: 0, dir: 1, speed: .03, last: 0, cool: 0,
+    G = { ship: { x: W / 2, w: 46 }, shots: [], bombs: [], aliens: [], score: 0, lives: kab("doppio") ? 4 : 3, maxL: kab("doppio") ? 4 : 3, muu: 0, wave: 0, dir: 1, speed: .03, last: 0, cool: 0,
       keys: {}, ptr: null, over: false, boom: [], drops: [], fx: {}, stars: Array.from({ length: LOW ? 70 : 160 }, () => [Math.random() * W, Math.random() * H, Math.random() * 1.3 + .2]) };
-    nextWave();
+    nextWave(); if (kab("ripasso")) G.fx.form = performance.now() + 5000;
     over.innerHTML = ""; hud();
   }
   function nextWave() {
@@ -379,7 +384,7 @@ html.mxplaying.mxmini{overflow:auto!important}
   }
   function hud() {
     box.querySelector("#gS").textContent = G.score; box.querySelector("#gR").textContent = Math.max(rec(), G.score);
-    box.querySelector("#gL").innerHTML = [0, 1, 2].map(i => MUHEART.replace("<svg ", `<svg class="${i < G.lives ? "" : "off"}" `)).join("");
+    box.querySelector("#gL").innerHTML = Array.from({ length: G.maxL }, (_, i) => i).map(i => MUHEART.replace("<svg ", `<svg class="${i < G.lives ? "" : "off"}" `)).join("");
   }
   function shoot() {
     if (G.cool > 0 || G.over) return;
@@ -417,22 +422,22 @@ html.mxplaying.mxmini{overflow:auto!important}
     }
     ctx.drawImage(lab, a.x - lab.width / 4, a.y + 24, lab.width / 2, lab.height / 2);
   }
-  function drawShip(t, c = ctx, sx = G.ship.x, sy = BY - 60, score = G.score) {   // la mucca astronauta (Mumù) dentro la sua navicella, con qualche dettaglio da nerd
+  function drawShip(t, c = ctx, sx = G.ship.x, sy = BY - 60, score = G.score, V = kv("nave")) {   // la mucca astronauta (Mumù) dentro la sua navicella, con qualche dettaglio da nerd
     const x = sx, y = sy;
     c.save(); c.translate(x, y);
-    const g = c.createRadialGradient(0, 0, 4, 0, 0, 36); g.addColorStop(0, "rgba(242,145,79,.22)"); g.addColorStop(1, "rgba(242,145,79,0)");
+    const g = c.createRadialGradient(0, 0, 4, 0, 0, 36); g.addColorStop(0, `rgba(${V ? V.g : "242,145,79"},.22)`); g.addColorStop(1, `rgba(${V ? V.g : "242,145,79"},0)`);
     c.fillStyle = g; c.beginPath(); c.arc(0, 0, 36, 0, 6.283); c.fill();
     // fiamma del propulsore sotto lo scafo, che sfarfalla
     const fl = 7 + Math.sin(t * .05) * 2 + Math.sin(t * .13) * 1.2;
-    const fg = c.createLinearGradient(0, 16, 0, 18 + fl); fg.addColorStop(0, "rgba(255,236,160,.95)"); fg.addColorStop(.5, "rgba(242,145,79,.7)"); fg.addColorStop(1, "rgba(122,79,208,0)");
+    const fg = c.createLinearGradient(0, 16, 0, 18 + fl); fg.addColorStop(0, "rgba(255,236,160,.95)"); fg.addColorStop(.5, `rgba(${V ? V.f : "242,145,79"},.7)`); fg.addColorStop(1, "rgba(122,79,208,0)");
     c.fillStyle = fg; c.beginPath(); c.moveTo(-6, 16); c.quadraticCurveTo(0, 18 + fl * 1.6, 6, 16); c.closePath(); c.fill();
     // antenna con la lucina che lampeggia
     c.strokeStyle = "#8f86a8"; c.lineWidth = 1.2; c.beginPath(); c.moveTo(19, 6); c.lineTo(23, -10); c.stroke();
     const on = (t % 1200) < 600; c.fillStyle = on ? "#7fe07a" : "#2f5a33"; c.beginPath(); c.arc(23, -10.5, 2, 0, 6.283); c.fill();
     if (on) { c.fillStyle = "rgba(127,224,122,.25)"; c.beginPath(); c.arc(23, -10.5, 4.5, 0, 6.283); c.fill(); }
     // scafo: disco con la cupola bassa e le linee dei pannelli
-    const hg = c.createLinearGradient(0, 2, 0, 18); hg.addColorStop(0, "#3a2f58"); hg.addColorStop(1, "#1c1530");
-    c.fillStyle = hg; c.strokeStyle = "#c4a8ff"; c.lineWidth = 1.6;
+    const hg = c.createLinearGradient(0, 2, 0, 18); hg.addColorStop(0, V ? V.h[0] : "#3a2f58"); hg.addColorStop(1, V ? V.h[1] : "#1c1530");
+    c.fillStyle = hg; c.strokeStyle = V ? V.s : "#c4a8ff"; c.lineWidth = 1.6;
     c.beginPath(); c.ellipse(0, 10, 29, 9, 0, 0, 6.283); c.fill(); c.stroke();
     c.strokeStyle = "rgba(196,168,255,.35)"; c.lineWidth = .8;
     c.beginPath(); c.ellipse(0, 10, 21, 5.5, 0, 0, 6.283); c.stroke();
@@ -447,8 +452,8 @@ html.mxplaying.mxmini{overflow:auto!important}
     c.fillStyle = "rgba(196,168,255,.85)"; c.font = "italic 7px 'Latin Modern',serif"; c.textAlign = "center"; c.fillText("ħ", -21, 12.5);
     // la mucca: corpo latte a macchie, testa con il casco
     c.fillStyle = "#fbf7ef"; c.beginPath(); c.ellipse(0, -2, 15, 9, 0, 0, 6.283); c.fill();
-    c.fillStyle = "#7a4fd0"; c.beginPath(); c.ellipse(-5, -4, 5, 3.5, .3, 0, 6.283); c.fill();
-    c.fillStyle = "#db6a2c"; c.beginPath(); c.ellipse(6, 0, 4, 3, -.3, 0, 6.283); c.fill();
+    c.fillStyle = V ? V.a : "#7a4fd0"; c.beginPath(); c.ellipse(-5, -4, 5, 3.5, .3, 0, 6.283); c.fill();
+    c.fillStyle = V ? V.b : "#db6a2c"; c.beginPath(); c.ellipse(6, 0, 4, 3, -.3, 0, 6.283); c.fill();
     // collare del casco: sul bordo inferiore della bolla, attorno al collo
     c.fillStyle = "#cfd3e6"; c.strokeStyle = "#3a3346"; c.lineWidth = 1;
     c.beginPath(); c.ellipse(0, -8, 7.4, 2.3, 0, 0, 6.283); c.fill(); c.stroke();
@@ -483,7 +488,7 @@ html.mxplaying.mxmini{overflow:auto!important}
     // rotazione dello schermo: il telefono cambia le misure dopo l'evento resize, quindi si controllano a ogni fotogramma
     if (box.clientWidth !== W || box.clientHeight !== H) { const ow = W; size(); if (ow && G.ship) G.ship.x = Math.max(30, Math.min(W - 30, G.ship.x * W / ow)); }
     const dt = Math.min(40, t - (G.last || t)); G.last = t;
-    ctx.setTransform(D, 0, 0, D, 0, 0); ctx.fillStyle = "#0b0814"; ctx.fillRect(0, 0, W, H);
+    ctx.setTransform(D, 0, 0, D, 0, 0); { const v = kv("cielo"); if (v) paintSky(v); else { ctx.fillStyle = "#0b0814"; ctx.fillRect(0, 0, W, H); } }
     for (const s of G.stars) { s[1] += s[2] * dt * .02; if (s[1] > H) s[1] = 0; ctx.fillStyle = `rgba(255,255,255,${.25 + s[2] * .4})`; ctx.fillRect(s[0], s[1], s[2], s[2]); }
     if (!G.over) {
       // movimento della mucca: tastiera o puntatore
@@ -510,7 +515,8 @@ html.mxplaying.mxmini{overflow:auto!important}
         const s = G.shots[i]; s.y -= .7 * dt; s.x += (s.vx || 0) * dt;
         const hit = G.aliens.findIndex(a => Math.abs(a.x - s.x) < 24 && Math.abs(a.y - s.y) < 22);
         if (hit >= 0) { const a = G.aliens[hit]; G.score += a.pts;
-          if (G.drops.length < 1 && Math.random() < Math.max(.02, .11 * Math.pow(.78, G.wave - 1))) G.drops.push({ x: a.x, y: a.y, h: HELPS[Math.floor(Math.random() * HELPS.length)] }); G.boom.push({ x: a.x, y: a.y, t, c: a.col, n: a.name }); G.aliens.splice(hit, 1); G.shots.splice(i, 1); window.MX_SFX("nightmare-colpito"); hud(); continue; }
+          if (Math.random() < .09) G.drops.push({ x: a.x + 18, y: a.y, h: MUUON });
+          if (!G.drops.some(d => d.h !== MUUON) && Math.random() < Math.max(.02, .11 * Math.pow(.78, G.wave - 1)) * (kab("fortuna") ? 2 : 1)) G.drops.push({ x: a.x, y: a.y, h: HELPS[Math.floor(Math.random() * HELPS.length)] }); G.boom.push({ x: a.x, y: a.y, t, c: a.col, n: a.name }); G.aliens.splice(hit, 1); G.shots.splice(i, 1); window.MX_SFX("nightmare-colpito"); hud(); continue; }
         if (s.y < -10) G.shots.splice(i, 1);
       }
       for (let i = G.bombs.length - 1; i >= 0; i--) {
@@ -526,9 +532,10 @@ html.mxplaying.mxmini{overflow:auto!important}
         const d = G.drops[i]; d.y += .12 * dt;
         if (Math.abs(d.x - G.ship.x) < 30 && d.y > BY - 90 && d.y < BY - 30) {
           const id = d.h.id; G.drops.splice(i, 1);
+          if (id === "muu") { G.muu += 2; G.boom.push({ x: G.ship.x, y: BY - 90, t, c: d.h.col, n: "+2 μ" }); window.MX_SFX("nightmare-raccolto", .7); continue; }
           if (id === "gomma") { for (const b of G.bombs) G.boom.push({ x: b.x, y: b.y, t, c: "#ff9fb0" }); G.bombs = []; }
-          else if (id === "caffe") G.lives = Math.min(3, G.lives + 1);
-          else G.fx[id] = t + Math.max(3500, 8000 - (G.wave - 1) * 700);
+          else if (id === "caffe") G.lives = Math.min(G.maxL, G.lives + 1);
+          else G.fx[id] = t + Math.max(3500, 8000 - (G.wave - 1) * 700) * (kab("plastica") ? 1.4 : 1);
           G.boom.push({ x: G.ship.x, y: BY - 90, t, c: d.h.col, n: d.h.name }); window.MX_SFX("nightmare-raccolto");
           hud(); continue;
         }
@@ -539,7 +546,9 @@ html.mxplaying.mxmini{overflow:auto!important}
     }
     // disegno
     for (const a of G.aliens) drawAlien(a, t);
-    ctx.fillStyle = "#fff4e6"; for (const s of G.shots) { ctx.fillRect(s.x - 1.5, s.y - 10, 3, 12); }
+    { const v = kv("colpi"); if (v && v.g) { ctx.font = "italic 21px 'Latin Modern',serif"; ctx.textAlign = "center"; }
+      ctx.fillStyle = v && v.c !== "arco" ? v.c : "#fff4e6";
+      G.shots.forEach((s, i) => { if (v && v.c === "arco") ctx.fillStyle = KX().ARCO[(i + (s.y / 40 | 0) + 600) % 6]; if (v && v.g) ctx.fillText(v.g, s.x, s.y + 2); else ctx.fillRect(s.x - 1.5, s.y - 10, 3, 12); }); }
     ctx.strokeStyle = "#f2914f"; ctx.lineWidth = 2;
     for (const b of G.bombs) {
       if (b.big) {                                  // una gaussiana che cade
@@ -548,6 +557,7 @@ html.mxplaying.mxmini{overflow:auto!important}
       } else { ctx.beginPath(); for (let k = 0; k < 4; k++) ctx.lineTo(b.x + (k % 2 ? 3 : -3), b.y - 12 + k * 4); ctx.stroke(); }
     }
     for (const d of G.drops) {
+      if (d.h === MUUON) { KX() && KX().coin(ctx, d.x, d.y, 12, t + d.x * 9); continue; }
       ctx.save(); ctx.translate(d.x, d.y); ctx.fillStyle = "rgba(26,21,41,.9)"; ctx.strokeStyle = d.h.col; ctx.lineWidth = 1.4;
       ctx.shadowColor = d.h.col; ctx.shadowBlur = 12; ctx.beginPath(); ctx.roundRect(-17, -17, 34, 34, 9); ctx.fill(); ctx.stroke(); ctx.shadowBlur = 0;
       ctx.translate(-12, -12); ctx.lineWidth = 1.8; ctx.lineCap = ctx.lineJoin = "round"; ctx.stroke(d.h.p); ctx.restore();
@@ -567,7 +577,7 @@ html.mxplaying.mxmini{overflow:auto!important}
       const u = (t - e.t) / 600; if (u >= 1) return false;
       ctx.fillStyle = e.c; ctx.globalAlpha = 1 - u;
       const nk = LOW ? 8 : 14; for (let k = 0; k < nk; k++) { const a = k / nk * 6.283, r = u * 34; ctx.fillRect(e.x + Math.cos(a) * r - 2, e.y + Math.sin(a) * r - 2, 4, 4); }
-      if (e.n) { ctx.font = "italic 13px 'Latin Modern',serif"; ctx.textAlign = "center"; ctx.fillText(HELPS.some(h => h.name === e.n) ? e.n + "!" : "capito!", e.x, e.y - 18 - u * 20); }
+      if (e.n) { ctx.font = "italic 13px 'Latin Modern',serif"; ctx.textAlign = "center"; ctx.fillText(HELPS.some(h => h.name === e.n) ? e.n + "!" : e.n[0] === "+" ? e.n : "capito!", e.x, e.y - 18 - u * 20); }
       ctx.globalAlpha = 1; return true;
     });
   }
@@ -702,23 +712,28 @@ html.mxplaying.mxmini{overflow:auto!important}
     return j;
   };
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  // MILKeX Games: orario firmato dal server all'apertura, rimandato con il punteggio (il server scarta quelli impossibili)
+  let ticket = "";
+  const getTicket = () => { if (window.MX_GAMES && !ticket) fetch(SCORES + "?ticket=1").then(r => r.json()).then(j => { ticket = ticket || j.ticket || ""; }).catch(() => { }); };
+  setTimeout(getTicket, 0); addEventListener("online", getTicket);
   async function scoreCall(game, score, name) {
+    if (!score) getTicket();
     if (window.MX_GH_TOKEN || window.MX_GAMES) {   // dal browser direttamente al Worker
       const hd = { "Content-Type": "application/json" };
       if (window.MX_GH_TOKEN && window.MX_GH_TOKEN()) hd.Authorization = "Bearer " + window.MX_GH_TOKEN();   // su MILKeX Games solo chi ha fatto l'accesso
-      const r = score ? await fetch(SCORES, { method: "POST", headers: hd, body: JSON.stringify({ game, score, name, pid: window.MX_GAMES ? mxPid() : undefined }) }) : await fetch(SCORES + "?game=" + game);
+      const r = score ? await fetch(SCORES, { method: "POST", headers: hd, body: JSON.stringify({ game, score, name, pid: window.MX_GAMES ? mxPid() : undefined, ticket: ticket || undefined }) }) : await fetch(SCORES + "?game=" + game);
       const j = await r.json(); if (r.status === 401 && j.expired && window.MX_GH_EXPIRED) window.MX_GH_EXPIRED();
       if (!r.ok) throw new Error(j.error || "");
       return { me: (j.me && j.me.name) || name || "", top: j.top.map(x => ({ login: x.name, score: x.score, milkex: x.milkex })) };
     }
     // MILKeX sul computer: passa dal server, che firma con l'account GitHub dell'utente
-    const r = await fetch("/api/score?game=" + (game === "mimi" || game === "sid" || game === "fight" ? game : ""), score ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ score }) } : {});
+    const r = await fetch("/api/score?game=" + (game === "mimi" || game === "sid" || game === "fight" || game === "chess" || game === "muule" || game === "surv" || game === "surv2" || game === "kart" ? game : ""), score ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ score }) } : {});
     const j = await r.json(); if (!r.ok) throw new Error(j.error || "");
     return j;
   }
   // ---------- progressi in comune: chi ha accesso a MILKeX ritrova le stesse partite sul computer, sul telefono e su MILKeX Games.
   // Chi gioca su MILKeX Games senza account non cambia niente: i progressi restano sul dispositivo.
-  const SAVES = SCORES.replace(/scores$/, "saves"), SYNC_KEYS = ["milkex.sidereus", "milkex.flappy", "milkex.invaders"];
+  const SAVES = SCORES.replace(/scores$/, "saves"), SYNC_KEYS = ["milkex.sidereus", "milkex.flappy", "milkex.invaders", "milkex.chess", "milkex.muule", "milkex.surv", "milkex.surv2", "milkex.surv.w", "milkex.kart", "milkex.kart.best", "milkex.chest"];
   const ghTok = () => (window.MX_GH_TOKEN && window.MX_GH_TOKEN()) || "";
   const syncable = () => !!ghTok() || (!window.MX_GH_TOKEN && !window.MX_GAMES);   // sul computer passa dal server di MILKeX
   async function syncCall(body) {
@@ -744,7 +759,8 @@ html.mxplaying.mxmini{overflow:auto!important}
     if (ra === rb) {
       M.disc = uni(A.disc, B.disc);
       M.own = {}; for (const k of new Set([...Object.keys(A.own || {}), ...Object.keys(B.own || {})])) M.own[k] = mx((A.own || {})[k], (B.own || {})[k]);
-      M.era = mx(A.era, B.era); M.total = mx(A.total, B.total); M.ideas = mx(A.ideas, B.ideas); M.boost = mx(A.boost, B.boost);
+      M.era = 0; for (const g of ["scrittura", "tolomeo", "stampa", "lavoisier", "elettrone", "web"]) { if (!M.disc[g]) break; M.era++; }   // l'era dipende solo dalle scoperte: un salvataggio sbagliato si corregge
+      M.total = mx(A.total, B.total); M.ideas = mx(A.ideas, B.ideas); M.boost = mx(A.boost, B.boost);
       M.wait = uni(A.wait, B.wait); for (const k in M.disc) delete M.wait[k];
       if (A.start && B.start) M.start = Math.min(A.start, B.start);
     }
@@ -756,6 +772,22 @@ html.mxplaying.mxmini{overflow:auto!important}
   // a = locale, b = remoto: quale tenere (il più avanti vince; per Sidereus si fondono; «Ricomincia da zero» vince sulla partita vecchia)
   function better(k, a, b) {
     if (b == null) return a; if (a == null) return b;
+    if (k === "milkex.chest") return window.MX_CHEST ? window.MX_CHEST.merge(a, b) : a;   // monete e premi: si sommano, non se ne perde nessuno
+    if (k === "milkex.muule") {   // Muulecole: per ogni livello restano le stelle e i punti migliori, gli aiuti sono quelli dell'ultima partita
+      const J = s => { try { const v = JSON.parse(s); return v && v.v === 1 ? v : null; } catch { return null; } }, A = J(a), B = J(b); if (!B) return a; if (!A) return b;
+      const M = { ...((B.at || 0) > (A.at || 0) ? B : A), l: {} };
+      for (const i of Object.keys({ ...A.l, ...B.l }).sort((x, y) => x - y)) { const x = A.l[i] || [0, 0], y = B.l[i] || [0, 0]; M.l[i] = [Math.max(x[0], y[0]), Math.max(x[1], y[1])]; }
+      return JSON.stringify(M);
+    }
+    if (k === "milkex.chess") {   // Muu-Chess: vale l'Elo di chi ha giocato più partite, il record è il più alto
+      const J = s => { try { return JSON.parse(s) || {}; } catch { return {}; } }, A = J(a), B = J(b), M = (B.n || 0) > (A.n || 0) || (B.n || 0) === (A.n || 0) && (B.at || 0) > (A.at || 0) ? B : A;
+      return JSON.stringify({ ...M, best: Math.max(A.best || 0, B.best || 0) });
+    }
+    if (k === "milkex.kart.best") {   // Mumù Kart: per ogni pista resta il tempo più basso
+      const J = s => { try { const v = JSON.parse(s); return v && typeof v === "object" ? v : {}; } catch { return {}; } }, A = J(a), B = J(b), M = {};
+      for (const i of Object.keys({ ...A, ...B }).sort()) M[i] = Math.min(+A[i] || 1e9, +B[i] || 1e9);
+      return JSON.stringify(M);
+    }
     if (k !== "milkex.sidereus") return String(Math.max(+a || 0, +b || 0));
     const A = sidOf(a), B = sidOf(b); if (!B) return a; if (!A) return b;
     if ((A.wipe || 0) !== (B.wipe || 0)) return (A.wipe || 0) > (B.wipe || 0) ? a : b;
@@ -773,7 +805,7 @@ html.mxplaying.mxmini{overflow:auto!important}
   };
   async function run() {
     try {
-      const rem = (await syncCall()).saves || {}, out = {}; let push = false;
+      await chest(); const rem = (await syncCall()).saves || {}, out = {}; let push = false;
       const sidOpen = window.MX_SIDEREUS_ISOPEN && window.MX_SIDEREUS_ISOPEN();
       if (sidOpen && window.MX_SIDEREUS_SAVE) window.MX_SIDEREUS_SAVE();   // a gioco aperto la partita in memoria può essere più avanti di quella salvata
       for (const k of SYNC_KEYS) {
@@ -866,6 +898,7 @@ html.mxplaying.mxmini{overflow:auto!important}
       <div class="sub">${isRec ? "l'esame forse si passa" : "ci rivediamo al prossimo appello (con l'orale obbligatorio)"}</div>
       <p><b style="font-family:'Latin Modern',serif;font-size:30px;color:#f2914f;font-weight:400">${G.score}</b> punti · ondata ${G.wave}<br>record personale ${Math.max(best, G.score)}</p>
       <ol id="gTop"><li>classifica in arrivo…</li></ol><button id="gAgain">Gioca ancora</button><small>${mini ? "Premi la casetta in alto a sinistra per chiudere il gioco" : "Premi la casetta in alto a sinistra per tornare alla home"}</small></div>`;
+    if (KX()) over.querySelector("#gAgain").before(KX().row("night", KX().earn("night", G.score / 40 + (G.wave - 1) * 4 + G.muu)));
     over.querySelector("#gAgain").onclick = () => { newGame(); };
     window.MX_SCORE_UI(over.querySelector("#gTop"), "nightmare", Math.max(best, G.score));   // sempre il record: anche quelli fatti prima della classifica unica
   }
@@ -882,6 +915,7 @@ html.mxplaying.mxmini{overflow:auto!important}
       ← → per muoverti, Spazio per sparare.<br>Con mouse o dito la mucca ti segue e spara da sola.</p><button id="gGo">Inizia</button></div>`;
     over.querySelector(".mxintro p").insertAdjacentHTML("afterend", `<div class="legend"><div class="lt">Aiuti per l'esame (cadono dagli alieni colpiti)</div>${HELPS.map(h => `<div class="li">${helpSvg(h, 22)}<b style="color:${h.col}">${h.name}</b><span>${h.desc}</span></div>`).join("")}</div>`);
     over.querySelector("#gGo").onclick = () => { clearInterval(clockT); newGame(); };
+    if (KX()) over.querySelector("#gGo").after(KX().row("night", 0));
     const tick = () => { const c = over.querySelector("#gClock"); if (!c) return clearInterval(clockT); const d = new Date(); c.textContent = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
     clearInterval(clockT); clockT = setInterval(tick, 1000); tick();
   }
@@ -891,14 +925,19 @@ html.mxplaying.mxmini{overflow:auto!important}
   const openNight = () => { if (box.hidden) { mini = !window.MX_PLAYGROUND; btn.click(); } };
   // Quantum Mimì: si carica la prima volta che serve, insieme al disegno di Mimì se la pagina non ce l'ha
   const load = src => new Promise((ok, ko) => { const s = document.createElement("script"); s.src = BASE + src; s.onload = ok; s.onerror = ko; document.body.append(s); });
+  // monete, casse e collezione di tutti i giochi: servono anche a Nightmare e al laboratorio, quindi si caricano subito
+  let chestP = null; const chest = () => window.MX_CHEST ? Promise.resolve() : chestP || (chestP = load("milk-chest.js").catch(() => { chestP = null; }));
+  chest().then(() => { if (!KX()) return; KX().art.night = (c, it, s) => { if (it.s !== "nave") return; c.fillStyle = "#0b0814"; c.fillRect(0, 0, s, s); c.translate(s / 2, s * .56); c.scale(1.25, 1.25); drawShip(1200, c, 0, 0, 170, it.v); return true; }; if (!box.hidden && over.querySelector("#gGo") && !over.querySelector(".mxcr")) over.querySelector("#gGo").after(KX().row("night", 0)); });
   // full: dalla home (schermo intero); senza: nell'attesa, finestra ridotta sopra la pagina
   window.MX_FLAPPY = async full => {
+    await chest();
     if (!window.MX_COW) { window.MX_COW_LIB = 1; await load("milk-cow.js").catch(() => { }); }
     if (!window.MX_FLAPPY_OPEN) await load("milk-flappy.js");
     await synced();
     window.MX_FLAPPY_OPEN(!full && !window.MX_PLAYGROUND);
   };
   window.MX_SIDEREUS = async () => {
+    await chest();
     if (!window.MX_COW) { window.MX_COW_LIB = 1; await load("milk-cow.js").catch(() => { }); }   // la mucca è la stessa degli altri giochi
     await synced();
     if (!window.MX_SIDEREUS_OPEN) await load("milk-sidereus.js");
@@ -906,9 +945,41 @@ html.mxplaying.mxmini{overflow:auto!important}
   };
 
   window.MX_FIGHT = async () => {
+    await chest();
     await synced();
+    if (!window.MX_PX) await load("milk-pixel.js");
     if (!window.MX_FIGHT_OPEN) await load("milk-fight.js");
     window.MX_FIGHT_OPEN();
+  };
+  window.MX_CHESS = async () => {
+    await chest();
+    await synced();
+    if (!window.MX_CHESS_OPEN) await load("milk-chess.js");
+    window.MX_CHESS_OPEN();
+  };
+  window.MX_MUULE = async () => {
+    await chest();
+    if (!window.MX_COW) { window.MX_COW_LIB = 1; await load("milk-cow.js").catch(() => { }); }
+    await synced();
+    if (!window.MX_MUULE_OPEN) await load("milk-muule.js");
+    window.MX_MUULE_OPEN();
+  };
+
+  window.MX_SURV = async () => {
+    await chest();
+    await synced();
+    if (!window.MX_PX) await load("milk-pixel.js");
+    if (!window.MX_SURV_OPEN) await load("milk-surv.js");
+    window.MX_SURV_OPEN();
+  };
+
+  window.MX_KART = async () => {
+    await chest();
+    await synced();
+    if (!window.MX_PX) await load("milk-pixel.js");
+    if (!window.MX_KART_ART) await load("milk-kart-art.js");
+    if (!window.MX_KART_OPEN) await load("milk-kart.js");
+    window.MX_KART_OPEN();
   };
 
   // MILKeX Games sul computer: la stessa schermata del telefono, con le stesse icone animate (prese da mobile/app.js)
@@ -917,8 +988,8 @@ html.mxplaying.mxmini{overflow:auto!important}
     if (ART) return ART;
     const [js, cssT] = await Promise.all(["mobile/app.js", "mobile/app.css"].map(f => fetch((window.ROOT || "/") + f).then(r => r.text())));
     const a = js.indexOf("function cowArt("), b = js.indexOf("function labScreen(");
-    ART = new Function(js.slice(a, b) + "\nreturn { labArt, nightArt, flapArt, sidArt, fightArt, svgEl };")();
-    const keep = cssT.split("\n").filter(l => /^(\.gpic|\.glab|\.gflap|\.gsid|\.gfight|\.gnight|html\.noanim \.gpic|@media \(prefers-reduced-motion:reduce\)\{\.gpic|@keyframes g)/.test(l) && /\}\s*$/.test(l) && !/::after/.test(l));
+    ART = new Function(js.slice(a, b) + "\nreturn { labArt, nightArt, flapArt, sidArt, fightArt, chessArt, muuleArt, survArt, kartArt, svgEl };")();
+    const keep = cssT.split("\n").filter(l => /^(\.gpic|\.glab|\.gflap|\.gsid|\.gfight|\.gchess|\.gmuule|\.gsurv|\.gkart|\.gnight|html\.noanim \.gpic|@media \(prefers-reduced-motion:reduce\)\{\.gpic|@keyframes g)/.test(l) && /\}\s*$/.test(l) && !/::after/.test(l));
     const st = document.createElement("style"); st.textContent = keep.join("\n").replace(/\.gnight \.gpic\{background:[^}]*\}/, "") + "\n.mxgm .gpic{width:132px;height:132px;border-radius:22px;flex:none}.mxgm .gpic svg{border-radius:22px}"; document.head.append(st);
     return ART;
   }
@@ -957,7 +1028,11 @@ html.mxplaying.mxmini{overflow:auto!important}
       ["gnight", "minigioco", "Nightmare before the exam", "La notte prima dell'esame i concetti che fanno paura attaccano Mumù nella sua navicella. Difendila ed entra in classifica.", A.nightArt(), "ship", () => { if (box.hidden) { mini = false; btn.click(); } }],
       ["gflap", "minigioco", "Quantum Mimì", "Mimì vola tra le barriere di potenziale: prendi la ψ e le attraversa per effetto tunnel. Attenta agli alieni.", A.flapArt(), "mimi", () => window.MX_FLAPPY(true)],
       ["gsid", "incrementale", "Sidereus Muuuuncius", "La storia della scienza dalla preistoria a oggi: intuizioni, studiosi e scoperte, con le domande da indovinare.", A.sidArt(), "sid", () => window.MX_SIDEREUS()],
-      ["gfight", "picchiaduro", "Muurtal Kombat", "Otto mucche scienziate sul ring: pugni, calci, combo e mosse speciali, dalla bomba atomica di Muppenheimer alle mele di Muuton.", A.fightArt(), "", () => window.MX_FIGHT()]];
+      ["gfight", "picchiaduro", "Muurtal Kombat", "Otto mucche scienziate sul ring: pugni, calci, combo e mosse speciali, dalla bomba atomica di Muppenheimer alle mele di Muuton.", A.fightArt(), "", () => window.MX_FIGHT()],
+      ["gchess", "scacchi", "Muu-Chess", "Scacchi con le leggi della fisica: effetto tunnel, entanglement, pezzi in sovrapposizione. Contro otto bot, online o in due.", A.chessArt(), "", () => window.MX_CHESS()],
+      ["gmuule", "rompicapo", "Muulecole", "Rompicapo a combinazioni con atomi, beute e pianeti: 144 livelli in 12 mondi, fra prismi, uranio, entanglement e gravità che gira.", A.muuleArt(), "", () => window.MX_MUULE()],
+      ["gsurv", "sparatutto", "Muurvivor", "Di notte i concetti di matematica escono dalle lavagne: resisti alle ondate con armi prese dai laboratori. Da soli o in due online.", A.survArt(), "", () => window.MX_SURV()],
+      ["gkart", "corsa", "Mumù Kart", "Dieci mucche, dieci veicoli da laboratorio e piste dalle due fenditure al buco nero. Coppe, prove a tempo e gare online fino a 10.", A.kartArt(), "", () => window.MX_KART()]];
     for (const [cls, sub, title, text, svg, cows, go] of games) {
       const b = document.createElement("button"); b.type = "button"; b.className = "gcard " + cls;
       b.append(A.svgEl(svg, cows)); b.insertAdjacentHTML("beforeend", `<div class="gtx"><small>${sub}</small><b>${title}</b><p>${text}</p></div>`);
@@ -975,16 +1050,20 @@ html.mxplaying.mxmini{overflow:auto!important}
       <button data-g="n"><b class="gth">Nightmare</b><span>before the exam: difendi Mumù, la mucca astronauta, dai concetti che fanno paura</span></button>
       <button data-g="s"><b>Sidereus Muuuuncius</b><span>gioco incrementale: la storia della scienza con Mimì e Mumù, dalla preistoria a oggi</span></button>
       <button data-g="k"><b>Muurtal Kombat</b><span>picchiaduro: mucche scienziate, combo e mosse speciali</span></button>
+      <button data-g="c"><b>Muu-Chess</b><span>scacchi con effetto tunnel, entanglement e altre otto abilità</span></button>
+      <button data-g="u"><b>Muulecole</b><span>144 rompicapo con atomi, prismi, uranio ed entanglement</span></button>
+      <button data-g="v"><b>Muurvivor</b><span>sparatutto a ondate contro i concetti di matematica, anche in due</span></button>
+      <button data-g="r"><b>Mumù Kart</b><span>corse in kart fra le due fenditure e il buco nero, anche online fino a 10</span></button>
       <button data-g="x" class="no">Annulla</button></div>`;
     d.onclick = e => { const b = e.target.closest("button"); if (!b && e.target !== d) return; d.remove(); if (!b) return;
-      if (b.dataset.g === "f") window.MX_FLAPPY(); else if (b.dataset.g === "n") openNight(); else if (b.dataset.g === "s") window.MX_SIDEREUS(); else if (b.dataset.g === "k") window.MX_FIGHT(); };
+      if (b.dataset.g === "f") window.MX_FLAPPY(); else if (b.dataset.g === "n") openNight(); else if (b.dataset.g === "s") window.MX_SIDEREUS(); else if (b.dataset.g === "k") window.MX_FIGHT(); else if (b.dataset.g === "c") window.MX_CHESS(); else if (b.dataset.g === "u") window.MX_MUULE(); else if (b.dataset.g === "v") window.MX_SURV(); else if (b.dataset.g === "r") window.MX_KART(); };
     document.body.append(d);
   }
   window.MX_GAME_OPEN = opts => {
     if (opts && opts.wait) return chooser();
     openNight();
   };
-  window.MX_GAME_CLOSE = () => { if (window.MX_FLAPPY_CLOSE) window.MX_FLAPPY_CLOSE(); if (window.MX_SIDEREUS_CLOSE) window.MX_SIDEREUS_CLOSE(); if (window.MX_FIGHT_CLOSE) window.MX_FIGHT_CLOSE(); if (!box.hidden) btn.click(); };
+  window.MX_GAME_CLOSE = () => { if (window.MX_CHEST) window.MX_CHEST.close(); if (window.MX_FLAPPY_CLOSE) window.MX_FLAPPY_CLOSE(); if (window.MX_SIDEREUS_CLOSE) window.MX_SIDEREUS_CLOSE(); if (window.MX_FIGHT_CLOSE) window.MX_FIGHT_CLOSE(); if (window.MX_CHESS_CLOSE) window.MX_CHESS_CLOSE(); if (window.MX_MUULE_CLOSE) window.MX_MUULE_CLOSE(); if (window.MX_SURV_CLOSE) window.MX_SURV_CLOSE(); if (window.MX_KART_CLOSE) window.MX_KART_CLOSE(); if (!box.hidden) btn.click(); };
   // mentre si gioca nell'attesa: una pillola in alto dice a che punto è la compilazione e avvisa quando ha finito
   let pill = null;
   window.MX_WAIT_STATUS = (text, done, ok = true) => {

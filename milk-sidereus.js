@@ -339,7 +339,9 @@
   // nobel, past (idee delle storie precedenti), runs, seen (enciclopedia), quiz e clic restano anche dopo la rinascita
   const fresh = () => ({ v: 1, ideas: 0, total: 0, clicks: 0, era: 0, own: {}, disc: {}, wait: {}, boost: 0, last: Date.now(), quiz: { ok: 0, ko: 0 },
     nobel: 0, past: 0, runs: 0, seen: {}, gold: {}, start: Date.now(), done: 0 });
-  const loadS = () => { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 1) return Object.assign(fresh(), s); } catch { } return fresh(); };
+  // l'era è sempre quella aperta dalle scoperte fatte: un salvataggio con un'era sbagliata si corregge da solo
+  const eraOf = d => { let e = 0; for (let x; e < 6 && (x = DISC.find(q => q.next === e + 1)) && d[x.id];) e++; return e; };
+  const loadS = () => { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 1) return Object.assign(fresh(), s, { era: eraOf(s.disc || {}) }); } catch { } return fresh(); };
   let S = loadS();
   for (const k in S.disc) S.seen[k] = 1;   // salvataggi della prima versione
   // Premi Muubel: dipendono da tutte le idee avute in tutte le storie; ognuno dà +10% a tutta la produzione
@@ -349,7 +351,9 @@
   const save = () => { S.last = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { } };
 
   const cost = p => Math.ceil(p.base * Math.pow(1.15, S.own[p.id] || 0));
-  const mult = () => { const m = { click: 1, all: (1 + .1 * S.nobel) * (1 + .01 * Object.keys(S.gold).length), pct: 0 }; for (const d of DISC) if (S.disc[d.id]) { const e = d.eff;
+  // casse e collezione (milk-chest.js): mantello, cielo, scintille e abilità; i muuoni arrivano da scoperte, ere, Eureka e clic
+  const KX = window.MX_CHEST, kab = id => !!KX && KX.ab("sid", id), kv = s => KX ? KX.val("sid", s) : null, muu = n => KX ? KX.earn("sid", n) : 0, muuTx = n => n ? `<p>${KX.COIN} +${n} muuoni per le casse</p>` : "";
+  const mult = () => { const m = { click: kab("mente") ? 1.5 : 1, all: (1 + .1 * S.nobel) * (1 + .01 * Object.keys(S.gold).length) * (kab("giganti") ? 1.1 : 1), pct: 0 }; for (const d of DISC) if (S.disc[d.id]) { const e = d.eff;
     if (e.click) m.click *= e.click; if (e.all) m.all *= e.all; if (e.clickPct) m.pct += e.clickPct; if (e.prod) m[e.prod] = (m[e.prod] || 1) * e.x; } return m; };
   const boostOn = () => S.boost > Date.now();
   const rate = () => { const m = mult(); let r = 0; for (const p of PRODUCERS) r += (S.own[p.id] || 0) * p.rate * (m[p.id] || 1); return r * m.all * (boostOn() ? 3 : 1); };
@@ -1606,6 +1610,7 @@ html.mxsid .gamebtn{display:none!important}
 .sid .sd-fig .ph.in::before{display:none}
 .sid .sd-fig img{width:100%;height:100%;object-fit:contain;display:block;opacity:0;transition:opacity .35s}
 .sid .sd-fig .ph.in img{opacity:1}
+.sid .sd-commons{position:relative;z-index:1;border:0;background:none;color:var(--ink);font:inherit;font-weight:500;padding:14px 20px;min-height:44px;cursor:pointer;display:grid;gap:2px}.sid .sd-commons small{font-weight:400;color:var(--mut)}.sid .sd-fig .ph:has(.sd-commons)::before{display:none}
 @keyframes sdShim{from{background-position:120% 0}to{background-position:-120% 0}}
 .sid .sd-fig figcaption{margin-top:7px;font-size:12.5px;line-height:1.45;color:var(--mut)}
 .sid .sd-fig figcaption a{display:block;margin-top:2px;font:500 10.5px "Geist Mono",ui-monospace,monospace;color:color-mix(in srgb,var(--mut) 80%,transparent);text-decoration:none}
@@ -1698,6 +1703,11 @@ html.mxsid .gamebtn{display:none!important}
 .sid .sd-mbig svg{width:132px;height:132px;filter:drop-shadow(0 8px 14px rgba(60,35,5,.35))}
 .sid .sd-mst{margin-top:12px}
 @media (max-width:760px){.sid .sd-medal svg{width:44px;height:44px}.sid .sd-medal span b{font-size:18px}.sid .sd-medal span{font-size:11px}}
+
+.sid .sd-part.gl{background:none!important;box-shadow:none!important;border-radius:0;width:auto!important;height:auto!important;font:italic 20px/1 "Latin Modern",Georgia,serif;text-shadow:0 0 6px rgba(20,10,40,.45)}
+:root:not([data-theme="dark"]) .sid:has(.mxcsky){--glassbg:rgba(255,252,246,.95)}.sid .mxcbg{opacity:.92;-webkit-mask:linear-gradient(#000 30%,transparent 66%);mask:linear-gradient(#000 30%,transparent 66%)}
+.sid .sd-chest{pointer-events:auto;align-self:center;--mxcf:var(--sdg,rgba(255,252,246,.86));--mxcl:var(--line);color:var(--ink)!important}:root[data-theme="dark"] .sid .sd-chest{--mxcf:rgba(26,21,41,.86)}
+@media (max-width:760px){.sid .sd-chest{position:absolute;right:0;top:226px;padding:6px 11px!important}}
 `;
   document.head.append(css);
 
@@ -1733,6 +1743,8 @@ html.mxsid .gamebtn{display:none!important}
     </div>`;
   document.body.append(box);
   const $ = s => box.querySelector(s);
+  let skyGo = null;
+  if (KX) { $(".sd-top").append(KX.button("sid", { small: 1, cls: "sd-chest" })); const sk = document.createElement("div"); sk.style.cssText = "position:absolute;inset:0;pointer-events:none"; $("#sdScene").after(sk); skyGo = KX.backdrop(sk, "sid"); }
   // pannello a tendina: sul computer si chiude verso l'alto, sul telefono scende in basso lasciando le sole schede
   const PKEY = "milkex.sidereus.ui", phone = () => innerWidth <= 760;
   function setFold(min, keep) { box.classList.toggle("min", min); $("#sdFold").setAttribute("aria-label", min ? "Apri il pannello" : "Chiudi il pannello"); if (!keep) try { localStorage.setItem(PKEY, min ? "min" : "open"); } catch { } }
@@ -1890,7 +1902,7 @@ html.mxsid .gamebtn{display:none!important}
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, w, h); c.setTransform(k, 0, 0, k, E + 48 * k, E + 60 * k);
     moo = Math.max(0, moo - .06); POSE.moo = Math.sin(Math.min(1, moo) * Math.PI);
     c.save(); c.translate(AI.x, 0); if (AI.dir < 0) c.scale(-1, 1);
-    window.MX_COW.draw(c, t, POSE, false, FITS_COW[vEra()]);
+    window.MX_COW.draw(c, t, POSE, false, KX ? KX.fit("sid", FITS_COW[vEra()]) : FITS_COW[vEra()]);
     c.restore();
     c.save(); FITS[vEra()].prop(c, t, -24); c.restore();
     // mentre usa l'oggetto le vengono le idee: scintille che salgono
@@ -2093,14 +2105,14 @@ html.mxsid .gamebtn{display:none!important}
   }, true);
 
   function tap(e) {
-    const v = clickVal(); add(v); S.clicks++;
+    const v = clickVal(); add(v); S.clicks++; if (S.clicks % 100 === 0) muu(3);
     const r = $("#sdStage").getBoundingClientRect(), kb = !e.clientX && !e.clientY;
     const cx = kb ? r.width / 2 : e.clientX - r.left, cy = kb ? r.height * .7 : e.clientY - r.top, st = $("#sdStage");
     // niente numero "+N" sul clic: solo bagliore, onda e particelle
     const lv = fxLevel();
     if (lv > 0) for (const c of ["sd-glow", "sd-ring"]) { const g = document.createElement("span"); g.className = c; g.style.cssText = `left:${cx}px;top:${cy}px`; st.append(g); setTimeout(() => g.remove(), 800); }
-    if (lv === 2 && st.querySelectorAll(".sd-part").length < 90) for (let k = 0; k < 14; k++) { const sp = document.createElement("span"); sp.className = "sd-part"; const a = k / 14 * 6.28 + Math.random() * .4, d = 55 + Math.random() * 60, z = 4 + Math.random() * 5;
-      sp.style.cssText = `left:${cx}px;top:${cy}px;width:${z}px;height:${z}px;--dx:${Math.cos(a) * d}px;--dy:${Math.sin(a) * d - 20}px;background:currentColor;color:${["#ff9a4c", "#b18cff", "#ffd36b"][k % 3]};animation-duration:${.8 + Math.random() * .4}s`;
+    if (lv === 2 && st.querySelectorAll(".sd-part").length < 90) for (let k = 0; k < 14; k++) { const sp = document.createElement("span"), tv = kv("tocco"), tg = tv && tv.g ? [...tv.g] : null; sp.className = "sd-part" + (tg ? " gl" : ""); if (tg) sp.textContent = tg[Math.random() * tg.length | 0]; const a = k / 14 * 6.28 + Math.random() * .4, d = 55 + Math.random() * 60, z = 4 + Math.random() * 5;
+      sp.style.cssText = `left:${cx}px;top:${cy}px;width:${z}px;height:${z}px;--dx:${Math.cos(a) * d}px;--dy:${Math.sin(a) * d - 20}px;background:currentColor;color:${(tv ? tv.c : ["#ff9a4c", "#b18cff", "#ffd36b"])[k % (tv ? tv.c.length : 3)]};animation-duration:${.8 + Math.random() * .4}s`;
       st.append(sp); setTimeout(() => sp.remove(), 1250); }
     if (Math.random() < .12) doMoo(performance.now());
     tickUi();
@@ -2111,12 +2123,18 @@ html.mxsid .gamebtn{display:none!important}
   const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   // domanda: done(true/false) dopo che si è letta la spiegazione
   // la foto vera della scoperta, con didascalia e crediti; se manca la rete il riquadro sparisce
+  const seen = e => { const i = e.target; if (i.tagName !== "IMG" || !i.closest || !i.closest(".sd-fig")) return; e.type === "load" ? i.parentNode.classList.add("in") : i.closest("figure").remove(); };
+  for (const t of ["load", "error"]) document.addEventListener(t, seen, true);
+  document.addEventListener("click", e => { const b = e.target.closest && e.target.closest(".sd-commons"); if (!b) return; e.stopPropagation(); try { localStorage.setItem("milkex.commons", "1"); } catch { }
+    document.querySelectorAll(".sd-commons").forEach(x => { const i = new Image(); i.alt = x.dataset.alt; i.decoding = "async"; i.src = x.dataset.src; x.replaceWith(i); }); }, true);
   function fig(d) {
     const g = IMG[d.id]; if (!g) return "";
     // nell'app per computer la foto passa dal server di MILKeX (la scarica e la conserva); altrove direttamente da Commons
     const f = encodeURIComponent(g[0]), desk = !window.MX_GH_TOKEN && !window.MX_GAMES && /^(127\.0\.0\.1|localhost)$/.test(location.hostname);
     const src = desk ? "/api/commons?f=" + f : "https://commons.wikimedia.org/wiki/Special:FilePath/" + f + "?width=720";
-    return `<figure class="sd-fig"><div class="ph"><img src="${src}" alt="${g[1].replace(/"/g, "&quot;")}" loading="lazy" decoding="async" onload="this.parentNode.classList.add('in')" onerror="this.closest('figure').remove()"></div>
+    const alt = g[1].replace(/"/g, "&quot;"), ok = desk || (() => { try { return localStorage.getItem("milkex.commons") === "1"; } catch { return false; } })();
+    // la foto sta sui server di Wikimedia, che vedono l'indirizzo IP: si carica solo se la persona lo chiede
+    return `<figure class="sd-fig"><div class="ph">${ok ? `<img src="${src}" alt="${alt}" loading="lazy" decoding="async">` : `<button type="button" class="sd-commons" data-src="${src}" data-alt="${alt}">Mostra la foto<small>si carica da Wikimedia Commons</small></button>`}</div>
       <figcaption>${g[1]}<a href="https://commons.wikimedia.org/wiki/File:${f}" target="_blank" rel="noopener">${g[2] ? g[2] + " · " : ""}Wikimedia Commons</a></figcaption></figure>`;
   }
   function question(m, d, done, qq = d.q) {
@@ -2137,16 +2155,17 @@ html.mxsid .gamebtn{display:none!important}
       m.remove();
       if (!ok) { S.wait[d.id] = Date.now() + 20000; save(); tickUi(); return; }
       S.ideas -= d.cost; S.disc[d.id] = 1; S.seen[d.id] = 1; if (S.runs >= 1) S.gold[d.id] = 1; delete S.wait[d.id]; save(); renderLists(); tickUi();
-      if (d.next != null) return newEra(d);
-      showCard(d, true);
+      const mu = muu(d.next != null ? 60 : d.rare ? 25 : 12);
+      if (d.next != null) return newEra(d, mu);
+      showCard(d, true, mu);
     });
   }
-  function showCard(d, fresh) {
+  function showCard(d, fresh, mu) {
     const e = d.eff, eff = e.click ? `clic ×${e.click}` : e.prod ? `${PBY[e.prod].name} ×${e.x}` : e.all ? `tutta la produzione ×${e.all}` : `ogni clic vale anche il ${Math.round(e.clickPct * 100)}% delle intuizioni al secondo`;
-    const m = modal(`<div class="big">${PIC[d.id] || ""}</div><div class="k">${fresh ? "Nuova scoperta · " : ""}${d.year}</div><h3>${d.name}</h3>${fig(d)}<p>${d.card}</p><span class="eff">effetto · ${eff}</span><div class="sd-acts"><button class="sd-btn" type="button">Avanti</button></div>`);
+    const m = modal(`<div class="big">${PIC[d.id] || ""}</div><div class="k">${fresh ? "Nuova scoperta · " : ""}${d.year}</div><h3>${d.name}</h3>${fig(d)}<p>${d.card}</p><span class="eff">effetto · ${eff}</span>${muuTx(mu)}<div class="sd-acts"><button class="sd-btn" type="button">Avanti</button></div>`);
     m.querySelector(".sd-btn").onclick = () => m.remove();
   }
-  function newEra(d) {
+  function newEra(d, mu) {
     const nx = d.next;
     if (nx >= ERAS.length) {   // fine della storia: si può rinascere con i Premi Muubel
       if (!S.done) S.done = Date.now(); save(); SFX("record"); renderLists();
@@ -2159,7 +2178,7 @@ html.mxsid .gamebtn{display:none!important}
       return;
     }
     S.era = nx; VE = -1; save(); sceneKey = ""; drawScene(); renderLists(); SFX("record");
-    const E = ERAS[nx], m = modal(`<div class="k">Nuova era · ${E.when}</div><h3>${E.name}</h3><p>${d.card}</p><p>Arrivano nuovi studiosi e nuove scoperte. Mimì e Mumù si sono vestite per l'occasione.</p><div class="sd-acts"><button class="sd-btn" type="button">Entra nell'${E.name}</button></div>`);
+    const E = ERAS[nx], m = modal(`<div class="k">Nuova era · ${E.when}</div><h3>${E.name}</h3><p>${d.card}</p><p>Arrivano nuovi studiosi e nuove scoperte. Mimì e Mumù si sono vestite per l'occasione.</p>${muuTx(mu)}<div class="sd-acts"><button class="sd-btn" type="button">Entra nell'${E.name}</button></div>`);
     m.querySelector(".sd-btn").onclick = () => m.remove();
   }
 
@@ -2177,7 +2196,7 @@ html.mxsid .gamebtn{display:none!important}
     }
     if (!g) return;
     S = Object.assign(fresh(), { nobel: S.nobel + g, past: S.past + S.total, runs: S.runs + 1, seen: S.seen, gold: S.gold, quiz: S.quiz, clicks: S.clicks, bm: S.bm });
-    save(); sceneKey = ""; drawScene(); renderLists(); tickUi(); SFX("record");
+    save(); sceneKey = ""; drawScene(); renderLists(); tickUi(); SFX("record"); muu(250);
     const m = modal(`<div class="big">M</div><div class="k">Storia n. ${S.runs + 1}</div><h3>Di nuovo nella Preistoria</h3><p>Con ${S.nobel} Premi Muubel tutto va ${Math.round(S.nobel * 10)}% più veloce. Le domande che conosci già ti aspettano di nuovo: rispondi e vai avanti. Ogni scoperta che rifai diventa una stella d'oro, e in ogni era ti aspetta una scoperta rara.</p><div class="sd-acts"><button class="sd-btn" type="button">Comincia</button></div>`);
     m.querySelector(".sd-btn").onclick = () => m.remove();
   }
@@ -2215,7 +2234,7 @@ html.mxsid .gamebtn{display:none!important}
     euEl.onclick = () => { clearTimeout(gone); euEl.remove(); euEl = null; SFX("clic");
       const d = got[Math.floor(Math.random() * got.length)];
       const m = modal(`<div class="big">!</div><div class="k">Eureka · facoltativa</div><h3>Un lampo di genio</h3><p>Rispondi giusto e per un minuto la produzione è tripla. La domanda riguarda <b>${d.name}</b>.</p>${fig(d)}`);
-      question(m, d, ok => { m.remove(); if (ok) S.boost = Date.now() + 60000; save(); tickUi(); nextEureka(); }, QE[d.id] || d.q); };
+      question(m, d, ok => { m.remove(); if (ok) { S.boost = Date.now() + (kab("bagno") ? 90000 : 60000); muu(10); } save(); tickUi(); nextEureka(); }, QE[d.id] || d.q); };
   }
 
   // ---------------------------------------------------------------- ciclo
@@ -2232,7 +2251,7 @@ html.mxsid .gamebtn{display:none!important}
   }
   function offline() {
     const s = Math.min(OFFLINE_MAX, (Date.now() - (S.last || Date.now())) / 1000), wasBoost = S.boost; S.boost = 0;
-    const gain = rate() * s; S.boost = wasBoost;
+    const gain = rate() * s * (kab("insonne") ? 1.25 : 1); S.boost = wasBoost;
     if (s > 30 && gain >= 1) { add(gain); const h = Math.floor(s / 3600), mi = Math.floor(s % 3600 / 60);
       const m = modal(`<div class="k">Bentornata</div><h3>Mentre eri via</h3><p>In ${h ? h + " h " : ""}${mi} min i tuoi studiosi hanno avuto <b style="color:var(--acc)">${fmt(gain)}</b> intuizioni.</p><div class="sd-acts"><button class="sd-btn" type="button">Bene</button></div>`);
       m.querySelector(".sd-btn").onclick = () => m.remove(); }
@@ -2332,7 +2351,7 @@ html.mxsid .gamebtn{display:none!important}
   window.MX_SIDEREUS_SAVE = () => { if (!box.hidden) save(); };
   window.MX_SIDEREUS_APPLY = v => {
     let R; try { R = JSON.parse(v); } catch { return; } if (!R || R.v !== 1) return;
-    S = Object.assign(fresh(), R); for (const k in S.disc) S.seen[k] = 1;
+    S = Object.assign(fresh(), R); S.era = eraOf(S.disc); for (const k in S.disc) S.seen[k] = 1;
     VE = -1; sceneKey = ""; drawScene(); renderLists(); tickUi();
   };
   // a partita aperta arriva una partita più avanti da un altro dispositivo: si chiede se caricarla
@@ -2358,7 +2377,7 @@ html.mxsid .gamebtn{display:none!important}
   };
   window.MX_SIDEREUS_OPEN = () => withVeil(() => {
     RC.add("mxplaying", "mxsid"); document.documentElement.style.overflow = "hidden";
-    box.hidden = false; sceneKey = ""; drawScene(); offline(); renderLists(); tickUi(); intro(); nextEureka();
+    box.hidden = false; sceneKey = ""; drawScene(); if (skyGo) skyGo(); offline(); renderLists(); tickUi(); intro(); nextEureka();
     prev = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
     if (window.MX_SID_PENDING) { const p = window.MX_SID_PENDING; window.MX_SID_PENDING = null; setTimeout(() => window.MX_SIDEREUS_OFFER(p), 700); }   // c'è un'altra partita: si chiede quale tenere
   });

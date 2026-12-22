@@ -374,6 +374,7 @@ html.nav-cover{background:var(--night)}
    MILKeX 2.0: Geist, carta lilla e inchiostro prugna, colore solo dove si agisce.
    Superfici piatte separate da linee di 1px; ombre solo su ciò che galleggia.
    ====================================================================== */
+@font-face{font-family:"MX Fraktur";src:url("vendor/katex/fonts/KaTeX_Fraktur-Bold.woff2") format("woff2");font-display:swap}
 @font-face{font-family:"Geist";src:url("/vendor/fonts/Geist-wght.ttf") format("truetype");font-weight:100 900;font-display:swap}
 @font-face{font-family:"Geist Mono";src:url("/vendor/fonts/GeistMono-wght.ttf") format("truetype");font-weight:100 900;font-display:swap}
 :root{

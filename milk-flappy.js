@@ -10,6 +10,7 @@
   css.textContent = `
 .mxfl{--q-ink:#efeaf8;--q-mut:#b9addb;--q-acc:#ff9a5c;--q-vio:#b18cff;--q-glass:rgba(22,15,40,.62);--q-line:rgba(196,168,255,.28);background:#07050f!important;cursor:pointer}
 :root:not([data-theme="dark"]) .mxfl{--q-ink:#1f1830;--q-mut:#5d5372;--q-acc:#d9622a;--q-vio:#6a3fd0;--q-glass:rgba(255,253,250,.66);--q-line:rgba(106,63,208,.22);background:#eef0fb!important}
+:root:not([data-theme="dark"]) .mxfl.sky{--q-glass:rgba(255,253,250,.94)}
 html.mxflappy .gamebtn{display:none!important}
 .mxfl .flhud{position:absolute;left:0;right:0;top:0;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:12px 16px 10px;padding-top:calc(14px + env(safe-area-inset-top));pointer-events:none;color:var(--q-ink)}
 .mxfl .flhud>span:first-child{justify-self:start}.mxfl .flhud .hc{position:relative;display:flex;justify-content:center}.mxfl .flhud .hc .tun{position:absolute;top:calc(100% + 6px);left:50%;translate:-50% 0;white-space:nowrap}.mxfl .flhud>span:last-child{justify-self:end}
@@ -78,7 +79,9 @@ html.mxflappy .gamebtn{display:none!important}
   const back = () => { if (document.hidden) return; bgKey = ""; if (!box.hidden) size(); };
   document.addEventListener("visibilitychange", back); addEventListener("pageshow", back); cv.addEventListener("contextrestored", back);
   const rec = () => { try { return +localStorage.getItem("milkex.flappy") || 0; } catch { return 0; } };
-  const dark = () => document.documentElement.dataset.theme === "dark";
+  // casse e collezione (milk-chest.js): mantello, campo, scia e abilità. I campi della collezione sono scuri, quindi usano la tavolozza scura
+  const KX = window.MX_CHEST, kab = id => !!KX && KX.ab("flappy", id), kv = s => KX ? KX.val("flappy", s) : null, rgba = (h, o) => `rgba(${[1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16))},${o})`;
+  const dark = () => !!kv("cielo") || document.documentElement.dataset.theme === "dark";
   // tavolozza: campo quantistico scuro o laboratorio luminoso
   const PAL = {
     dark: { bg0: "#140c2c", bg1: "#07050f", grid: "rgba(177,140,255,", dot: [196, 168, 255], wall: [122, 79, 208], edge: "#d9c6ff", plasma: [255, 154, 92], text: "rgba(239,234,248,.82)", orb: "rgba(177,140,255,", label: "rgba(239,234,248,.8)" },
@@ -92,17 +95,17 @@ html.mxflappy .gamebtn{display:none!important}
   let G = null, raf = 0;
   const POSE = { p: 0, walk: 0, crouch: 0, lie: 0, graze: 0, chew: 0, closed: 0, moo: 0, air: -1, tilt: 0 };
   function newGame() {
-    G = { y: H * .45, vy: 0, x: Math.max(96, W * .28), walls: [], aliens: [], psi: [], score: 0, last: 0, over: false, started: false,
+    G = { y: H * .45, vy: 0, x: Math.max(96, W * .28), walls: [], aliens: [], psi: [], muu: [], mu: 0, score: 0, last: 0, over: false, started: false,
       tunnel: 0, fogK: 0, boost: null, tilt: 0, air: -.5, boom: [], nextWall: 0, nextAlien: 0, nextPsi: 0, deadT: 0, flapT: -1e9, scroll: 0, trail: [],
       dots: makeDots() };
     hud();
   }
   const speed = () => Math.min(.34, .17 + G.score * .006) * (W < 700 ? .85 : 1);
-  const gapH = () => Math.max(160 * CS / 1.3, Math.min(260, H * .34) - G.score * 2.2);
+  const gapH = () => Math.max(160 * CS / 1.3, Math.min(260, H * .34) - G.score * 2.2) * (kab("larghi") ? 1.1 : 1);
   function hud() { box.querySelector("#flS").textContent = G.score; box.querySelector("#flR").textContent = Math.max(rec(), G.score); }
   function flap() {
     if (!G || G.over || G.cd) return;
-    if (!G.started) { G.started = true; over.innerHTML = ""; }
+    if (!G.started) { G.started = true; over.innerHTML = ""; if (!G.z) { G.z = 1; if (kab("zero")) G.tunnel = performance.now() + 4000; } }
     // la spinta non è istantanea: la velocità raggiunge il valore voluto in pochi centesimi di secondo
     G.boost = -.38 * Math.sqrt(H / 700); G.flapT = performance.now();   // salto più contenuto
     MUSIC(true);   // il salto non fa più suono
@@ -110,13 +113,16 @@ html.mxflappy .gamebtn{display:none!important}
   function addWall(t) {
     const gh = gapH(), m = 80, top = m + Math.random() * Math.max(10, H - 2 * m - gh);
     G.walls.push({ x: W + 40, w: Math.max(54, Math.min(76, W * .065)), top, bot: top + gh, done: false, ph: Math.random() * 6 });
+    if (Math.random() < .45) { const w = G.walls[G.walls.length - 1]; G.muu.push({ x: w.x + w.w / 2, y: top + gh * (.3 + Math.random() * .4), ph: Math.random() * 900 }); }   // un muuone nel varco
   }
 
   // ---------- sfondo: campo quantistico ----------
   function paintBg() {
-    const pal = P(), key = W + "x" + H + D + dark();
+    const pal = P(), sk = kv("cielo"), key = W + "x" + H + D + dark() + (sk ? sk.k + sk.c : "");
     if (key === bgKey) return; bgKey = key;
     bg.width = cv.width; bg.height = cv.height; bgc.setTransform(D, 0, 0, D, 0, 0);
+    box.classList.toggle("sky", !!sk);
+    if (sk) { KX.sky(bgc, W, H, sk); return; }
     const g = bgc.createRadialGradient(W * .62, H * .35, 10, W * .5, H * .5, Math.max(W, H) * .85);
     g.addColorStop(0, pal.bg0); g.addColorStop(1, pal.bg1); bgc.fillStyle = g; bgc.fillRect(0, 0, W, H);
     // aloni di energia
@@ -201,14 +207,19 @@ html.mxflappy .gamebtn{display:none!important}
       }
       for (const p of G.psi) p.x -= v * dt;
       G.psi = G.psi.filter(p => p.x > -40 && !p.got);
-      const cx = G.x + 2 * CS, cy = G.y - 24 * CS, r = 13 * CS;
+      const cx = G.x + 2 * CS, cy = G.y - 24 * CS, r = 13 * CS * (kab("sottile") ? .86 : 1);
       let inWall = false;
       for (const w of G.walls) {
         const overlapX = cx + r > w.x && cx - r < w.x + w.w, hitY = cy - r < w.top || cy + r > w.bot;
         if (overlapX && hitY) { inWall = true; if (!(G.tunnel > t)) return die(t, "muro"); w.tun = true; }
         if (!w.done && w.x + w.w < cx - r) { w.done = true; G.score += w.tun ? 2 : 1; hud(); }
       }
-      for (const a of G.aliens) if (Math.hypot(a.x - cx, a.y - cy) < r + 18) return die(t, "alieno");
+      for (const a of G.aliens) if (!a.w && Math.hypot(a.x - cx, a.y - cy) < r + 18) {
+        if (kab("mondi") && !G.mw) { G.mw = 1; a.w = 1; SFX("mimi-tunnel"); G.boom.push({ x: cx, y: cy, t, c: "#7fd8ff", n: "in un altro mondo" }); continue; }
+        return die(t, "alieno");
+      }
+      for (const p of G.muu) { p.x -= v * dt; if (!p.got && Math.hypot(p.x - cx, p.y - cy) < r + 15) { p.got = 1; G.mu += 2; SFX("nightmare-raccolto", .6); G.boom.push({ x: p.x, y: p.y, t, c: "#ffd35c", n: "+2 μ" }); } }
+      G.muu = G.muu.filter(p => !p.got && p.x > -30);
       for (const p of G.psi) if (Math.hypot(p.x - cx, p.y - cy) < r + 20) { p.got = true; SFX("mimi-tunnel"); G.tunnel = Math.max(G.tunnel, t) + 6500; G.boom.push({ x: p.x, y: p.y, t, c: "#b18cff", n: "effetto tunnel" }); }
       if (G.y > H - 6) return die(t, "terra");
       G.fogK += ((inWall ? 1 : 0) - G.fogK) * Math.min(1, dt / 90);
@@ -218,7 +229,8 @@ html.mxflappy .gamebtn{display:none!important}
     else if (G.over) { G.vy += .0016 * dt; G.y = Math.min(H - 4, G.y + G.vy * dt); }
     for (const w of G.walls) drawWall(w, t);
     for (const p of G.psi) drawPsi(p, t);
-    for (const a of G.aliens) drawAlien(a, t);
+    if (KX) for (const p of G.muu) KX.coin(c, p.x, p.y + Math.sin(t * .003 + p.ph) * 3, 12, t + p.ph);
+    for (const a of G.aliens) { c.globalAlpha = a.w ? .35 : 1; drawAlien(a, t); c.globalAlpha = 1; }
     drawTrail(t);
     drawMimi(t);
     G.boom = G.boom.filter(e => {
@@ -309,10 +321,10 @@ html.mxflappy .gamebtn{display:none!important}
     }
   }
   function drawTrail(t) {
-    if (LITE || G.trail.length < 2 || G.over) return;
+    if (LITE || G.trail.length < 2 || G.over) return; const tc = kv("scia");
     for (let i = 1; i < G.trail.length; i++) {
       const [x0, y0] = G.trail[i - 1], [x1, y1, tt] = G.trail[i], u = 1 - (t - tt) / 380;
-      c.strokeStyle = G.tunnel > t ? `rgba(255,214,140,${u * .35})` : `rgba(177,140,255,${u * .2})`; c.lineWidth = 6 * u * CS / 1.4; c.lineCap = "round";
+      c.strokeStyle = tc ? rgba(tc.c[i % tc.c.length], u * .8) : G.tunnel > t ? `rgba(255,214,140,${u * .35})` : `rgba(177,140,255,${u * .2})`; c.lineWidth = (tc ? 9 : 6) * u * CS / 1.4; c.lineCap = "round";
       c.beginPath(); c.moveTo(x0 - (t - G.trail[i - 1][2]) * speed(), y0); c.lineTo(x1 - (t - tt) * speed(), y1); c.stroke();
     }
   }
@@ -336,7 +348,7 @@ html.mxflappy .gamebtn{display:none!important}
       c.fillStyle = g; c.beginPath(); c.arc(2, -24, 34, 0, 6.283); c.fill();
     }
     c.globalAlpha = Math.max(0, 1 - k * 1.1);
-    if (c.globalAlpha > .02) window.MX_COW.draw(c, t, s, dead);
+    if (c.globalAlpha > .02) window.MX_COW.draw(c, t, s, dead, KX && KX.fit("flappy"));
     c.globalAlpha = 1;
     if (k > .02) window.MX_COW.fog(c, t, 0, 0, k, 1, false);
     c.restore();
@@ -379,7 +391,7 @@ html.mxflappy .gamebtn{display:none!important}
   function finish(t, why, again) {
     G.over = true; G.vy = -.25; G.deadT = t;
     if (!again) { G.boom.push({ x: G.x, y: G.y - 24 * CS, t, c: "#ff9a5c" }); SFX("sbagliato"); }   // l'urto, poi il suono della fine
-    const best = rec(), isRec = G.score > best;
+    const won = KX ? KX.earn("flappy", G.score * 2 + G.mu) : 0, best = rec(), isRec = G.score > best;
     if (isRec) { try { localStorage.setItem("milkex.flappy", G.score); } catch { } }
     hud(); MUSIC(false); setTimeout(() => SFX("mimi-fine"), again ? 0 : 450); if (isRec) setTimeout(() => SFX("record"), again ? 700 : 1150);   // a ogni sconfitta il suono della fine, e col record anche la fanfara
     const msg = { muro: "Mimì ha urtato una barriera di potenziale.", alieno: "Un concetto che fa paura ha catturato Mimì.", terra: "La funzione d'onda di Mimì è collassata." }[why];
@@ -389,6 +401,7 @@ html.mxflappy .gamebtn{display:none!important}
         <div class="sub">${msg}</div><div class="big">${G.score}</div><p>record personale ${Math.max(best, G.score)}</p>
         <ol class="top" id="flTop"><li>classifica in arrivo…</li></ol>
         <button id="flAgain">Gioca ancora</button></div>`;
+      if (KX) over.querySelector("#flAgain").before(KX.row("flappy", won));
       over.querySelector("#flAgain").onclick = e => { e.stopPropagation(); SFX("clic"); startScreen(true); };
       leaderboard(Math.max(best, G.score));   // sempre il record: il Worker tiene solo il migliore
     }, 700);
@@ -401,6 +414,7 @@ html.mxflappy .gamebtn{display:none!important}
       <div class="gq"><span>Batteria</span><button type="button" data-q="0" class="${LITE ? "" : "on"}">Normale</button><button type="button" data-q="1" class="${LITE ? "on" : ""}">Risparmio energetico</button></div>
       <button id="flGo">Inizia</button></div>`;
     if (!quick) {
+      if (KX) over.querySelector("#flGo").after(KX.row("flappy", 0));
       over.querySelector("#flGo").onclick = e => { e.stopPropagation(); over.innerHTML = ""; flap(); };   // flap: salto e musica
       over.querySelectorAll(".gq button").forEach(b => b.onclick = e => { e.stopPropagation(); setLite(b.dataset.q === "1"); over.querySelectorAll(".gq button").forEach(x => x.classList.toggle("on", x === b)); });
     }

@@ -51,6 +51,7 @@ html.mxfight .gamebtn{display:none!important}
 .mxft .ch canvas{position:static!important;inset:auto!important;width:100%!important;height:auto!important;aspect-ratio:1;display:block}
 .mxft .ch b{display:block;font-weight:400;font-size:15px;line-height:1.1;margin-top:2px}
 .mxft .ch small{display:block;font:500 9.5px "Geist Mono",ui-monospace,monospace;letter-spacing:.06em;color:var(--f-mut);margin-top:3px}
+.mxft .ftcb{display:none!important}.mxft:has(.ftsel) .ftcb{display:inline-flex!important;padding:6px 12px!important}.mxft:has(.ftsel) #ftPause{display:none}
 .mxft.ftnet #ftPause,.mxft.ftnet #ftMoves{display:none}
 .mxft .ftover>div.ftsel{display:flex;flex-direction:column;align-items:center;overflow:hidden}
 .mxft .ftsel>*{flex:none}.mxft .ftsel .chs{justify-content:center;margin:8px 0 6px}.mxft .ftsel #ftDesc{margin:2px auto 8px;min-height:2.9em}
@@ -163,7 +164,11 @@ html.mxfight .gamebtn{display:none!important}
     '<button class="kb sh sup" data-k="S" style="left:162px;top:0" aria-label="Super">' + ICON.S + '</button></div>' +
     '<div class="ftover" id="ftO"></div>';
   document.body.append(box);
-  const cv = box.querySelector("canvas.wld"), g = cv.getContext("2d"), hc = box.querySelector("canvas.hudc"), hg = hc.getContext("2d"), over = box.querySelector("#ftO"), supBtn = box.querySelector(".kb.sup");
+  const cv = box.querySelector("canvas.wld"), wg = cv.getContext("2d", { willReadFrequently: true }), hc = box.querySelector("canvas.hudc"), hg = hc.getContext("2d"), over = box.querySelector("#ftO"), supBtn = box.querySelector(".kb.sup");
+  // il mondo si disegna su due tele piccole: lo sfondo (wg) e, sopra, ombre ed effetti (eg). g è quella su cui si disegna adesso
+  const PXL = window.MX_PX, ec = PXL.mk(8, 8), eg = ec.getContext("2d", { willReadFrequently: true });
+  const bc = PXL.mk(8, 8), bg = bc.getContext("2d", { willReadFrequently: true }); let bgAt = { x: 0, s: 0, t: -1e9, g: null };   // lo sfondo già pronto
+  let g = wg;
   let TOUCH = false;   // si ricontrolla a ogni misura: un computer con lo schermo touch o un telefono emulato
   const RC = document.documentElement.classList;
   const SFX = (n, v) => { if (G && G.net === "host" && G.sfxq) G.sfxq.push([n, v]); return window.MX_SFX && window.MX_SFX(n, v); };   // online: chi fa girare la partita manda i suoni anche all'altra
@@ -173,7 +178,7 @@ html.mxfight .gamebtn{display:none!important}
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
   // misure: lo schermo può ruotare, quindi si ricontrollano a ogni fotogramma
-  let W = 0, H = 0, D = 1, PX = 1, S = 1, SB = 1, GY = 0, CAMX = 500, SAFE = 0;
+  let W = 0, H = 0, D = 1, PX = 1, S = 1, SB = 1, GY = 0, CAMX = 750, SAFE = 0;
   // risparmio energetico (lo stesso interruttore di tutti i giochi): 30 fotogrammi al secondo e meno pixel da disegnare
   let ECO = (() => { try { return localStorage.getItem("milkex.games.eco") === "1"; } catch { return false; } })();
   const safeTop = (() => { const p = document.createElement("div"); p.style.cssText = "position:fixed;top:0;height:env(safe-area-inset-top);visibility:hidden"; document.body.append(p); return () => p.offsetHeight || 0; })();
@@ -181,17 +186,22 @@ html.mxfight .gamebtn{display:none!important}
     TOUCH = matchMedia("(pointer:coarse)").matches || navigator.maxTouchPoints > 0 && matchMedia("(max-width:1024px)").matches; box.classList.toggle("touch", TOUCH);
     D = Math.min(ECO ? 1 : TOUCH ? 1.5 : 2, devicePixelRatio || 1);   // sul telefono le scritte restano nitide anche a 1,5
     W = box.clientWidth || innerWidth; H = box.clientHeight || innerHeight;
-    // il mondo si disegna a bassa risoluzione e si ingrandisce senza sfumare: pixel grandi come nei picchiaduro da sala giochi
-    PX = Math.max(.3, Math.min(1, (ECO ? 340 : 420) / Math.max(W, H)));
-    cv.width = Math.round(W * PX); cv.height = Math.round(H * PX); hc.width = Math.round(W * D); hc.height = Math.round(H * D); SAFE = safeTop();
+    SAFE = safeTop();
     const portrait = H > W * 1.1;
     // terreno: in verticale sopra i tasti, in orizzontale in basso
     GY = TOUCH ? (portrait ? H - 210 : H - 34) : H - 70;
     const room = GY - SAFE - 110;   // spazio sopra il terreno per mucca e salto
-    SB = S = Math.max(.45, Math.min(room / 330, W / (portrait ? 340 : 620), 1.35));
+    SB = S = Math.max(.45, W / 1330, Math.min(room / 330, W / (portrait ? 340 : 620), 1.35));   // mai più largo dell'anello, o si vedrebbe due volte la stessa cosa
+    // pixel da sala giochi: la mucca è alta circa 100 pixel come gli sprite degli anni '90, e ogni pixel occupa un numero intero
+    // di punti dello schermo, così sono tutti quadrati e uguali
+    const dr = window.devicePixelRatio || 1, n = Math.max(Math.ceil(dr * 1.7), Math.round(dr * 232 * SB / (ECO ? 84 : 102))); PX = dr / n;
+    cv.width = ec.width = Math.ceil(W * PX); cv.height = ec.height = Math.ceil(H * PX); hc.width = Math.round(W * D); hc.height = Math.round(H * D);
+    cv.style.setProperty("width", cv.width / PX + "px", "important"); cv.style.setProperty("height", cv.height / PX + "px", "important"); cv.style.setProperty("right", "auto"); cv.style.setProperty("bottom", "auto");
   };
   addEventListener("resize", () => { if (!box.hidden) size(); });
-  const WORLD = 1000;
+  // l'arena è un anello lungo WORLD: chi esce da destra rientra da sinistra, quindi nessuna finisce al muro.
+  // wr dà la distanza più corta sull'anello, col segno (positiva = a destra)
+  const WORLD = 1500, wr = d => d - WORLD * Math.round(d / WORLD), gap = (a, b) => wr(b.x - a.x);
 
   // ------------------------------------------------------------------ disegno della mucca in piedi
   // coordinate locali: piedi a terra in (0,0), la mucca guarda a destra; altezza circa 230
@@ -246,7 +256,9 @@ html.mxfight .gamebtn{display:none!important}
     c.quadraticCurveTo(mx - nx * k, my - ny * k, x0 - nx * r0, y0 - ny * r0);
     c.arc(x0, y0, r0, a + Math.PI, a, true); c.closePath();
   };
-  const FURC = [FUR, FUR_S];
+  const FURC = [FUR, FUR_S];   // cambia col mantello scelto nella collezione (ch.fur)
+  const KX = window.MX_CHEST, kab = id => !!KX && !!G && !G.net && KX.ab("fight", id), kv = s => KX ? KX.val("fight", s) : null;   // le abilità valgono solo contro i bot
+  const dress = ch => { const m = kv("manto"), a = kv("colpi"); if (!m && !a) return ch; const o = { ...ch }; if (m) { o.fur = m.fur; o.spots = m.spots; } if (a) { o.aura = a.c; o.s1 = { ...ch.s1, col: a.c }; } return o; };
   // macchia della mucca dentro una forma (solo sul pelo)
   const spot = (c, path, x, y, rx, ry, col, rot = 0) => { if (TINT) return; c.save(); path(); c.clip(); c.fillStyle = col; c.beginPath(); c.ellipse(x, y, rx, ry, rot, 0, 6.283); c.fill(); c.fillStyle = "rgba(42,34,54,.22)"; c.beginPath(); c.ellipse(x - 2, y + 3, rx, ry, rot, 0, 6.283); c.fill(); c.restore(); };
   // zoccolo: mano (pugno) o piede
@@ -365,7 +377,7 @@ html.mxfight .gamebtn{display:none!important}
     outline(c, p, 4); cel(c, p, col, 3, -2);
   }
   function drawCow(c, ch, P, t, tint) {
-    TINT = tint || null;
+    TINT = tint || null; FURC[0] = ch.fur ? ch.fur[0] : FUR; FURC[1] = ch.fur ? ch.fur[1] : FUR_S;
     const L = LOOK[ch.id] || LOOK.einstein, B = BUILD[L.g], cr = P.crouch || 0, hipY = -96 + cr * 44, lean = P.lean || 0, len = 48 - cr * 6;
     c.save(); c.rotate(P.rot || 0); c.lineCap = "round"; c.lineJoin = "round";
     tail(c, hipY, P, t, ch);
@@ -541,31 +553,32 @@ html.mxfight .gamebtn{display:none!important}
       held: { L: 0, R: 0, U: 0, D: 0 }, buf: [], combo: 0, comboT: 0, cd: {}, ai: { next: 0, plan: null } };
   }
   function newRun(chId) {
-    const me = byId(chId), others = CH.filter(c => c.id !== chId).sort(() => Math.random() - .5);
+    const me = dress(byId(chId)), others = CH.filter(c => c.id !== chId).sort(() => Math.random() - .5);
     G = { me, ladder: others, stage: 0, score: 0, revived: false, phase: "menu", shake: 0, freezeUntil: 0, banner: null, fx: [], proj: [], traps: [], clouds: [], parts: [], txt: [],
       flashUntil: 0, nuke: null, slowmo: 0, paused: false, jobs: [], comboShow: null };
   }
   function newMatch() {
-    G.wins = [0, 0]; G.round = 1;
+    G.wins = [0, 0]; G.round = 1; G.phx = 0;
     newRound();
   }
   function newRound() {
     const opp = G.ladder[G.stage];
     if (G.roster) {   // 2 contro 2: posti 0-1 lato viola, 2-3 lato arancio; i posti senza persona sono bot
-      G.F = G.roster.map((r, i) => { const tm = i < 2 ? 0 : 1, f = fighter(byId(r.ch) || CH[0], [280, 390, 610, 720][i], tm ? -1 : 1, !!r.cpu);
+      G.F = G.roster.map((r, i) => { const tm = i < 2 ? 0 : 1, f = fighter(byId(r.ch) || CH[0], [530, 640, 860, 970][i], tm ? -1 : 1, !!r.cpu);
         f.tm = tm; f.slot = i; f.lvl = .55; f.touch = !!r.touch; f.pname = r.name; return f; });
       G.A = G.F[0]; G.B = G.F[2];
     } else {
-    G.A = fighter(G.me, 330, 1, false); G.B = fighter(opp, 670, -1, !G.net);
+    G.A = fighter(G.me, 585, 1, false); G.B = fighter(opp, 915, -1, !G.net);
     G.A.tm = 0; G.B.tm = 1; G.A.slot = 0; G.B.slot = 1; G.F = [G.A, G.B];
-    G.B.lvl = Math.min(1, .25 + G.stage * .11);
+    G.B.lvl = LVL(G.stage) + (G.round - 1) * .03; if (G.B.cpu) G.B.meter = Math.max(0, G.stage - 2) * 14;
     G.A.touch = TOUCH; G.B.touch = !!G.oppTouch;   // sul telefono non ci si abbassa: la parata prende anche i colpi bassi
     if (G.net) { G.A.pname = G.myName; G.B.pname = G.oppName; }
     }
+    if (kab("scaldo")) G.A.meter = 25;
     G.timer = 60; G.proj = []; G.traps = []; G.clouds = []; G.parts = []; G.txt = []; G.fx = []; G.nuke = null; G.jobs = []; G.comboShow = null;
     G.phase = "intro"; G.t0 = now(); G.roundDmg = 0; G.tookDmg = 0;
     G.banner = { a: "Round " + G.round, b: "Combatti!", t: rt() };
-    CAMX = 500;
+    CAMX = WORLD / 2;
   }
 
   // ------------------------------------------------------------------ comandi
@@ -682,7 +695,7 @@ html.mxfight .gamebtn{display:none!important}
   }
   // avversarie di f (in 2 contro 2 sono due): foe è la più vicina ancora in piedi
   const foes = f => G.F.filter(o => o.tm !== f.tm);
-  const foe = f => { let b = null, bd = 1e9; for (const o of foes(f)) { const d = Math.abs(o.x - f.x) + (o.st === "ko" ? 1e6 : 0); if (d < bd) { bd = d; b = o; } } return b; };
+  const foe = f => { let b = null, bd = 1e9; for (const o of foes(f)) { const d = Math.abs(gap(f, o)) + (o.st === "ko" ? 1e6 : 0); if (d < bd) { bd = d; b = o; } } return b; };
   const mine = () => (G.roster ? G.F[G.mySlot] || G.A : G.net === "guest" ? G.B : G.A);   // la mucca che comando io
   const myTeam = () => (G.roster ? G.mySlot < 2 ? 0 : 1 : G.net === "guest" ? 1 : 0);
   function doSpecial(f, sp, sup) {
@@ -696,7 +709,7 @@ html.mxfight .gamebtn{display:none!important}
       }
       case "beam": {
         G.fx.push({ k: "bolt", x0: f.x + d * 50, x1: f.x + d * sp.reach, y: 130, t, col: sp.col, dur: 260 });
-        for (const o of foes(f)) if ((o.x - f.x) * d > 0 && Math.abs(o.x - f.x) < sp.reach && o.y < 150) hit(f, o, sp.dmg * pw, { h: "mid", kb: 260, stun: 520, proj: true });
+        for (const o of foes(f)) if (gap(f, o) * d > 0 && Math.abs(gap(f, o)) < sp.reach && o.y < 150) hit(f, o, sp.dmg * pw, { h: "mid", kb: 260, stun: 520, proj: true });
         SFX("nightmare-sparo"); break;
       }
       case "slow": o.slowUntil = t + sp.dur; G.fx.push({ k: "ring", x: o.x, y: 110, t, col: sp.col, dur: 700 }); say(o, "tempo dilatato", sp.col); SFX("mimi-tunnel", .7); break;
@@ -704,12 +717,12 @@ html.mxfight .gamebtn{display:none!important}
       case "counter": f.counterUntil = t + sp.dur; f.st = "idle"; say(f, "azione = −reazione", sp.col); break;
       case "chain": for (let i = 0; i < sp.n; i++) later(i * 140, () => { if (!G || G.phase !== "fight") return; const x = f.x + d * (110 + i * 95);
         G.fx.push({ k: "boom", x, y: 50, t: now(), col: sp.col, dur: 420, r: 60 }); SFX("nightmare-colpito", .7);
-        for (const o of foes(f)) if (Math.abs(o.x - x) < 70 && o.y < 120) hit(f, o, sp.dmg * pw, { h: "mid", kb: 200, stun: 380, proj: true }); }); break;
-      case "trap": G.traps.push({ o: f, x: Math.max(60, Math.min(WORLD - 60, f.x + d * 170)), t, until: t + sp.dur, dmg: sp.dmg * pw, col: sp.col, used: false }); break;
+        for (const o of foes(f)) if (Math.abs(wr(o.x - x)) < 70 && o.y < 120) hit(f, o, sp.dmg * pw, { h: "mid", kb: 200, stun: 380, proj: true }); }); break;
+      case "trap": G.traps.push({ o: f, x: f.x + d * 170, t, until: t + sp.dur, dmg: sp.dmg * pw, col: sp.col, used: false }); break;
       case "heal": f.hp = Math.min(1000, f.hp + sp.amt); f.shieldUntil = t + 1800; G.fx.push({ k: "ring", x: f.x, y: 110, t, col: sp.col, dur: 800 }); say(f, "+" + sp.amt, sp.col); SFX("nightmare-raccolto"); f.st = "idle"; break;
       case "tele": {
         G.fx.push({ k: "ghost", x: f.x, y: 0, t, col: sp.col, dur: 400, who: f });
-        f.x = Math.max(50, Math.min(WORLD - 50, o.x - o.dir * 80)); f.dir = o.x > f.x ? 1 : -1; f.y = 0;
+        f.x = o.x - o.dir * 80; f.dir = o.dir; f.y = 0;
         SFX("mimi-tunnel", .8); later(90, () => { if (G.phase === "fight") { f.st = "idle"; startMove(f, "P3"); } }); break;
       }
       case "dash": f.st = "attack"; f.mv = { an: "front", st: 0, ac: 320, rc: 200, dmg: sp.dmg * pw / f.ch.pow, reach: 110, h: "mid", kb: 560, stun: 520, id: "dash" }; f.mvT = now(); f.hitDone = false; f.vx = d * 1050; G.fx.push({ k: "trail", t, who: f, col: sp.col, dur: 350 }); break;
@@ -719,18 +732,18 @@ html.mxfight .gamebtn{display:none!important}
         G.proj.push({ o: f, x: o.x + (Math.random() - .5) * 220, y: 620 + Math.random() * 120, vx: 0, vy: -200, g: 1700, dmg: sp.dmg * pw, glyph: sp.glyph, col: sp.col, r: 20, born: now(), rain: true }); }); break;
       case "storm": for (let i = 0; i < sp.n; i++) later(i * 160, () => { if (!G || G.phase !== "fight") return; const x = o.x + (Math.random() - .5) * 90;
         G.fx.push({ k: "strike", x, t: now(), col: sp.col, dur: 240 }); SFX("nightmare-sparo", .7);
-        if (Math.abs(o.x - x) < 70) hit(f, o, sp.dmg * pw, { h: "mid", kb: 120, stun: 300, proj: true, unblock: i % 2 === 0 }); }); break;
+        if (Math.abs(wr(o.x - x)) < 70) hit(f, o, sp.dmg * pw, { h: "mid", kb: 120, stun: 300, proj: true, unblock: i % 2 === 0 }); }); break;
       case "mirror": f.mirrorUntil = t + sp.dur; G.fx.push({ k: "ring", x: f.x, y: 110, t, col: sp.col, dur: 900 }); say(f, "invarianza!", sp.col); break;
       case "clones": for (let i = 0; i < sp.n; i++) later(i * 260, () => { if (!G || G.phase !== "fight") return; const dd = i % 2 ? -1 : 1;
         G.fx.push({ k: "clone", x0: o.x - dd * 420, x1: o.x + dd * 420, t: now(), dur: 380, who: f, col: sp.col, d: dd });
         later(190, () => { if (G.phase === "fight") hit(f, o, sp.dmg * pw, { h: "mid", kb: 260 * dd * o.dir, stun: 420, proj: true, unblock: true }); }); }); break;
       case "blast": G.fx.push({ k: "boom", x: f.x + d * 90, y: 90, t, col: sp.col, dur: 900, r: 260 }); G.shake = 18; SFX("lab-cannone");
-        for (const o of foes(f)) if (Math.abs(o.x - f.x) < 330) hit(f, o, sp.dmg * pw, { h: "mid", kb: 900, stun: 900, kd: true, proj: true, unblock: true }); break;
+        for (const o of foes(f)) if (Math.abs(gap(f, o)) < 330) hit(f, o, sp.dmg * pw, { h: "mid", kb: 900, stun: 900, kd: true, proj: true, unblock: true }); break;
       case "nuke": {
         // la bomba cade sull'avversaria, poi lampo bianco e fungo atomico
         const x = o.x; G.nuke = { x, t, col: sp.col };
         later(650, () => { if (G.phase !== "fight") return; G.flashUntil = now() + 520; G.shake = 26; SFX("lab-cannone"); SFX("nightmare-danno");
-          if (o.iUntil < now()) hit(f, o, sp.dmg * pw, { h: "mid", kb: 1100 * (o.x > f.x ? 1 : -1) * o.dir * -1, stun: 1200, kd: true, proj: true, unblock: false, chip: .45 }); });
+          if (o.iUntil < now()) hit(f, o, sp.dmg * pw, { h: "mid", kb: 1100 * (gap(f, o) > 0 ? 1 : -1) * o.dir * -1, stun: 1200, kd: true, proj: true, unblock: false, chip: .45 }); });
         break;
       }
     }
@@ -753,7 +766,7 @@ html.mxfight .gamebtn{display:none!important}
       hurt(a, back, d, { kb: 380, stun: 480 }); a.vx = -a.dir * 380; G.fx.push({ k: "spark", x: d.x + d.dir * 40, y: 130, t, col: d.ch.aura, dur: 220, big: true });
       return false;
     }
-    const front = (a.x - d.x) * d.dir > 0;   // l'attacco arriva davanti a chi para
+    const front = gap(d, a) * d.dir > 0;   // l'attacco arriva davanti a chi para
     const back = (d.dir > 0 ? d.held.L : d.held.R);
     const canBlock = !o.unblock && front && back && onGround(d) && (d.st === "idle" || d.st === "walk" || d.st === "crouch" || d.st === "block");
     const crouching = d.held.D;
@@ -761,7 +774,7 @@ html.mxfight .gamebtn{display:none!important}
     if (blocked) {
       const chip = dmg * (o.chip || .12);
       d.hp = Math.max(1, d.hp - chip); d.st = "block"; d.t0 = t; d.stunUntil = t + 160; d.vx = -d.dir * 220;
-      sparks((a.x + d.x) / 2, 120, "#9fd0ff", 6); a.meter = Math.min(100, a.meter + 3); d.meter = Math.min(100, d.meter + 5);
+      sparks(d.x + gap(d, a) / 2, 120, "#9fd0ff", 6); a.meter = Math.min(100, a.meter + 3); d.meter = Math.min(100, d.meter + 5);
       G.fx.push({ k: "bspark", x: d.x + d.dir * 36, y: o.h === "low" ? 50 : 130, t, col: "#9fd0ff", dur: 180 }); a.vx = -a.dir * 160;
       G.hitstop = rt() + 70; SFX("clic", .6);
       return true;
@@ -772,8 +785,16 @@ html.mxfight .gamebtn{display:none!important}
   function hurt(d, dmg, a, o) {
     const t = now();
     if (d.shieldUntil > t) dmg *= .5;
+    if (a === G.A && kab("spinta")) dmg *= 1.08;
+    const chainN = a.comboT > t && (d.st === "hit" || d.st === "down" || !onGround(d)) ? a.combo + 1 : 1;
+    if (chainN > 2) dmg *= Math.max(.4, 1 - (chainN - 2) * .12);
+    if (chainN >= 7) o = { ...o, kd: true };
+    if (d.cpu && d.lvl) dmg /= .82 + d.lvl * .42;
+    if (a.cpu && a.lvl) dmg *= .72 + a.lvl * .4;
     dmg = Math.round(dmg);
     d.hp = Math.max(0, d.hp - dmg); d.flash = t;
+    if (a.mv && !o.proj) { d.seen = d.seen || {}; const k = a.mv.id || a.mv.an; for (const j in d.seen) d.seen[j] *= .75; d.seen[k] = (d.seen[k] || 0) + 1; }   // il bot impara i colpi che si ripetono
+    if (d.hp <= 0 && d === G.A && !G.phx && kab("fenice")) { G.phx = 1; d.hp = 250; d.iUntil = t + 900; say(d, "gemella!", d.ch.aura); SFX("giusto"); G.fx.push({ k: "ring", x: d.x, t, dur: 700, col: d.ch.aura, big: true }); }
     if (d.tm === 0) G.tookDmg += dmg; else G.roundDmg += dmg;
     // combo: colpi che arrivano mentre l'avversaria è ancora stordita
     if (a.comboT > t && (d.st === "hit" || d.st === "down" || !onGround(d))) a.combo++; else a.combo = 1;
@@ -782,7 +803,7 @@ html.mxfight .gamebtn{display:none!important}
     if (a === G.A) G.score += Math.round(dmg * .5 * (1 + (a.combo - 1) * .25));
     a.meter = Math.min(100, a.meter + dmg * .09); d.meter = Math.min(100, d.meter + dmg * .06);
     d.st = "hit"; d.t0 = t; d.mv = null; d.want = null; d.stunUntil = t + (o.stun || 300); d.hitH = o.h;
-    const away = a.x < d.x ? 1 : -1;
+    const away = gap(a, d) > 0 ? 1 : -1;
     d.vx = away * Math.abs(o.kb || 200);
     if (o.up || o.kd || !onGround(d)) { d.vy = Math.max(d.vy, o.up || (o.kd ? 420 : 300)); d.air = true; }
     if (o.kd) d.kdNext = true;
@@ -796,7 +817,7 @@ html.mxfight .gamebtn{display:none!important}
     if (d.hp <= 0) ko(d, a);
   }
   function ko(d, a) {
-    d.st = "ko"; d.t0 = now(); d.vy = 620; d.vx = (a.x < d.x ? 1 : -1) * 420;
+    d.st = "ko"; d.t0 = now(); d.vy = 620; d.vx = (gap(a, d) > 0 ? 1 : -1) * 420;
     // 2 contro 2: finché la compagna è in piedi il round continua
     if (G.F.some(o => o.tm === d.tm && o.st !== "ko")) { G.banner = { a: "K.O.", b: (d.pname || d.ch.name), t: rt(), col: "#ff9a5c", small: true, who: d }; SFX("nightmare-fine", .6); return; }
     G.slowmo = rt() + 1100; G.phase = "koing"; G.koT = now(); G.flashUntil = now() + 140;
@@ -805,39 +826,55 @@ html.mxfight .gamebtn{display:none!important}
   }
 
   // ------------------------------------------------------------------ intelligenza dell'avversaria
+  // lvl va da 0,1 (prima avversaria) a 0,9 (ultima): cambiano i riflessi, quanto para, quanto punisce i colpi a vuoto,
+  // quanto riconosce i colpi ripetuti e quanto fa male. Sopra i due terzi usa le combo lunghe e ferma chi salta.
+  const LVL = st => [.1, .2, .33, .46, .6, .75, .9][Math.min(6, st)];
   function think(f) {
-    const o = foe(f), t = now(), L = f.lvl, ai = f.ai, dx = o.x - f.x, dist = Math.abs(dx);
+    const o = foe(f), t = now(), L = f.lvl, ai = f.ai, dx = gap(f, o), dist = Math.abs(dx), R = Math.random;
+    const tap = k => { press(f, k); release(f, k); }, toward = () => { f.held[dx > 0 ? "R" : "L"] = 1; }, away = () => { f.held[dx > 0 ? "L" : "R"] = 1; };
     // fra una decisione e l'altra il bot tiene premuti gli stessi tasti: prima li lasciava a ogni fotogramma
     // e camminava a scatti, come se corresse sul posto
-    if (busy(f)) { f.held.L = f.held.R = f.held.D = 0; if (ai.blk > t) holdBack(f); if (ai.crouch > t) f.held.D = 1; return; }
+    if (busy(f)) { f.held.L = f.held.R = f.held.D = 0; if (ai.blk > t) holdBack(f); if (ai.crouch > t) f.held.D = 1;
+      if (f.st === "down" || f.st === "hit") ai.up = 1; ai.next = Math.min(ai.next, t + 40); return; }
+    // si è appena rialzata: chi è brava si toglie di lì invece di farsi riprendere
+    if (ai.up) { ai.up = 0; const r = R(); if (r < L * .5) { if (R() < .5) toward(); else away(); tap("X"); ai.next = t + 260; return; } if (r < L * .5 + .3) { ai.blk = t + 420; holdBack(f); ai.next = t + 160; return; } }
     if (t < ai.next) { if (ai.blk > t) { f.held.L = f.held.R = 0; holdBack(f); } if (ai.crouch > t) f.held.D = 1; return; }
     f.held.L = f.held.R = f.held.D = 0;
-    const react = 380 - L * 260;
-    // l'avversaria attacca: parare o schivare
-    if ((o.st === "attack" && dist < 190) || G.proj.some(p => p.o === o && Math.abs(p.x - f.x) < 260)) {
-      const r = Math.random();
-      if (r < .35 + L * .45) { ai.blk = t + 380; ai.crouch = o.mv && o.mv.h === "low" ? t + 380 : 0; holdBack(f); if (ai.crouch) f.held.D = 1; ai.next = t + 120; return; }
-      if (r < .5 + L * .3) { press(f, "X"); release(f, "X"); ai.next = t + react; return; }
+    const react = 460 - L * 380;
+    // colpo in arrivo: ogni attacco si valuta una volta sola, con un ritardo di riflessi
+    const shot = G.proj.find(p => p.o.tm !== f.tm && Math.abs(wr(p.x - f.x)) < 260 && wr(f.x - p.x) * (p.vx || 1) >= 0), atk = o.st === "attack" && dist < 200 && o.mv && t - o.mvT >= (1 - L) * 90;
+    const id = atk ? o.mvT : shot ? shot.born + .5 : 0;
+    if (id && ai.saw !== id) {
+      ai.saw = id;
+      const rep = atk ? Math.min(.35, ((f.seen || {})[o.mv.id] || 0) * .13 * (L + .2)) : 0, r = R();
+      if (r < .16 + L * .5 + rep) { ai.blk = t + 340; ai.crouch = o.mv && o.mv.h === "low" ? t + 340 : 0; holdBack(f); if (ai.crouch) f.held.D = 1; ai.next = t + 110; ai.pun = R() < L ? t + 700 : 0; return; }
+      if (r < .24 + L * .62 + rep) { if (R() < .3 + L * .3) toward(); tap("X"); ai.next = t + 330; ai.pun = t + 800; return; }
     }
-    // energia piena: Super
-    if (f.meter >= 100 && Math.random() < .02 + L * .05 && dist < 520) { trySuper(f); ai.next = t + 600; return; }
+    // punisce chi ha appena mancato o si è fatta parare
+    if (ai.pun > t && dist < 150 && o.st !== "attack") { ai.pun = 0; combo(f, L > .6 ? "PPK" : "PP"); if (L > .75) later(420, () => { if (G.phase === "fight" && f.st === "attack") seqPress(f, ["D", "F", "P"]); }); ai.next = t + 520; return; }
+    if (atk && dist < 150 && R() < L * .1) { combo(f, "P"); ai.next = t + 260; return; }
+    // chi salta addosso trova il montante
+    if (o.y > 60 && dist < 150 && gap(o, f) * o.vx > 0 && R() < L * .22) { startMove(f, "UP"); ai.next = t + 500; return; }
+    // energia piena: Super, meglio se l'avversaria non può difendersi
+    if (f.meter >= 100 && dist < 560 && R() < .02 + L * .06 + (o.st === "hit" || o.st === "cast" ? L * .3 : 0)) { trySuper(f); ai.next = t + 600; return; }
     if (dist > 230) {
-      if (Math.random() < .012 + L * .02 && !((f.cd.s1 || 0) > t)) { seqPress(f, ["D", "F", "P"]); ai.next = t + 500; return; }
-      if (Math.random() < .006 + L * .01 && !((f.cd.s2 || 0) > t)) { seqPress(f, ["B", "F", "K"]); ai.next = t + 600; return; }
-      f.held[dx > 0 ? "R" : "L"] = 1; if (Math.random() < .01) { press(f, "U"); release(f, "U"); }
+      if (R() < .012 + L * .035 && !((f.cd.s1 || 0) > t)) { seqPress(f, ["D", "F", "P"]); ai.next = t + 500; return; }
+      if (R() < .006 + L * .02 && !((f.cd.s2 || 0) > t)) { seqPress(f, ["B", "F", "K"]); ai.next = t + 600; return; }
+      toward(); if (R() < .01) tap("U"); else if (L > .45 && dist > 330 && R() < L * .08) dashStep(f, 1);
       ai.next = t + 60; return;
     }
     if (dist < 150) {
-      const r = Math.random(), go = .025 + L * .06;
-      if (r < go) { const c = ["P", "PP", "PPP", "PPK", "K", "KK", "DK", "DP"][Math.floor(Math.random() * 8)]; combo(f, c); ai.next = t + 380 + (1 - L) * 300; return; }
+      const r = R(), go = .025 + L * .13;
+      if (r < go) { const c = (L < .3 ? ["P", "P", "K", "PP", "DP"] : L < .65 ? ["P", "PP", "PPP", "PPK", "K", "KK", "DK", "DP"] : ["PPP", "PPK", "PPK", "PK", "KK", "DK", "PPS", "PPS", "KKS"])[Math.floor(R() * (L < .3 ? 5 : L < .65 ? 8 : 9))];
+        combo(f, c); ai.next = t + 330 + (1 - L) * 420; return; }
       if (r < go + .01) { seqPress(f, ["B", "F", "K"]); ai.next = t + 500; return; }
-      if (r < go + .03) { f.held[dx > 0 ? "L" : "R"] = 1; ai.next = t + 200; return; }
+      if (r < go + .03 + L * .02) { away(); if (L > .5 && R() < .4) dashStep(f, -1); ai.next = t + 200; return; }
       ai.next = t + 50; return;
     }
-    f.held[dx > 0 ? "R" : "L"] = 1; ai.next = t + 70;
-    if (Math.random() < .03 + L * .04) { combo(f, Math.random() < .5 ? "FK" : "K"); ai.next = t + 400; }
+    toward(); ai.next = t + 70;
+    if (R() < .03 + L * .07) { combo(f, R() < .5 ? "FK" : "K"); ai.next = t + 400; }
   }
-  const holdBack = f => { f.held[foe(f).x > f.x ? "L" : "R"] = 1; };
+  const holdBack = f => { f.held[gap(f, foe(f)) > 0 ? "L" : "R"] = 1; };
   function seqPress(f, s) {
     const map = tok => tok === "F" ? (f.dir > 0 ? "R" : "L") : tok === "B" ? (f.dir > 0 ? "L" : "R") : tok;
     s.forEach((k, i) => later(i * 45, () => { if (G.phase !== "fight") return; const m = map(k); press(f, m); release(f, m); }));
@@ -845,7 +882,7 @@ html.mxfight .gamebtn{display:none!important}
   function combo(f, c) {
     if (c === "FK") return seqPress(f, ["F", "K"]);
     if (c === "DK" || c === "DP") { f.held.D = 1; f.ai.crouch = now() + 300; press(f, c[1]); return; }
-    [...c].forEach((k, i) => later(i * (130 + Math.random() * 50), () => { if (G.phase === "fight") press(f, k); }));
+    [...c].forEach((k, i) => later(i * (130 + Math.random() * 50), () => { if (G.phase !== "fight") return; if (k === "S") { if (f.hitDone) special(f, "s1"); } else press(f, k); }));   // S: mossa speciale attaccata alla combo
   }
 
   // ------------------------------------------------------------------ aggiornamento
@@ -862,7 +899,7 @@ html.mxfight .gamebtn{display:none!important}
       if (e > m.st && e < m.st + m.ac && !f.hitDone && m.dmg) {
         for (const o of foes(f)) {
           if (o.st === "ko") continue;
-          const dx = (o.x - f.x) * f.dir, dy = o.y - f.y;
+          const dx = gap(f, o) * f.dir, dy = o.y - f.y;
           const lowOK = m.h !== "high" || o.st !== "crouch";
           if (dx > -10 && dx < m.reach + 36 && Math.abs(dy) < (m.air ? 150 : 110) && lowOK && !(m.h === "low" && o.y > 50)) {
             f.hitDone = true;
@@ -875,7 +912,7 @@ html.mxfight .gamebtn{display:none!important}
     // movimento
     const free = f.st === "idle" || f.st === "walk" || f.st === "crouch" || f.st === "jump";
     if (onGround(f) && free) {
-      f.dir = o.x > f.x ? 1 : -1;
+      f.dir = gap(f, o) > 0 ? 1 : -1;
       if (f.held.D) { f.st = "crouch"; f.vx *= .7; }
       else {
         const hx = f.held.R - f.held.L, back = hx * f.dir < 0;
@@ -889,21 +926,21 @@ html.mxfight .gamebtn{display:none!important}
         f.y = 0; f.vy = 0; if (f.st === "jump") { f.st = "idle"; f.land = t; dust(f.x, 4); } if (f.st === "attack" && f.mv && f.mv.air) { f.st = "idle"; f.mv = null; } f.vx *= .4; }
     } else if (f.st !== "walk" && !(f.dashT && t - f.dashT < 170)) f.vx *= Math.pow(.0009, dt / 1000 * (f.st === "dodge" || f.st === "hit" ? .7 : 1.4));
     f.x += f.vx * dts / 1000;
-    f.x = Math.max(45, Math.min(WORLD - 45, f.x));
+    f.x = (f.x % WORLD + WORLD) % WORLD;
   }
   function update(dt, t) {
     if (G.jobs.length) { const due = G.jobs.filter(j => j.at <= t); G.jobs = G.jobs.filter(j => j.at > t); for (const j of due) j.fn(); }
     if (G.phase === "fight") for (const f of G.F) if (f.cpu) think(f);
     for (const f of G.F) step(f, dt, t);
+    if (G.phase === "fight" && G.A.st !== "ko" && kab("rigen")) G.A.hp = Math.min(1000, G.A.hp + dt * .005);
     // le mucche non si compenetrano (tranne mentre una rotola; quelle a terra K.O. si scavalcano)
     for (let i = 0; i < G.F.length; i++) for (let j = i + 1; j < G.F.length; j++) {
       let A = G.F[i], B = G.F[j]; if (A.st === "ko" || B.st === "ko") continue;
-      if (B.x < A.x) [A, B] = [B, A];
-      const gap = B.x - A.x, min = 66;
-      if (gap < min && A.st !== "dodge" && B.st !== "dodge" && Math.abs(A.y - B.y) < 120) {
-        const push = (min - gap) / 2;
+      if (gap(A, B) < 0) [A, B] = [B, A];
+      const dd = gap(A, B), min = 66;
+      if (dd < min && A.st !== "dodge" && B.st !== "dodge" && Math.abs(A.y - B.y) < 120) {
+        const push = (min - dd) / 2;
         A.x -= push; B.x += push;
-        if (A.x < 45) { B.x += 45 - A.x; A.x = 45; } if (B.x > WORLD - 45) { A.x -= B.x - (WORLD - 45); B.x = WORLD - 45; }
       }
     }
     // proiettili
@@ -911,27 +948,27 @@ html.mxfight .gamebtn{display:none!important}
       if (Math.random() < .7) G.parts.push({ x: p.x - Math.sign(p.vx || 1) * 14, y: p.y + (Math.random() - .5) * 16, vx: -p.vx * .1, vy: 60, t, col: p.col, life: 260 });
       p.vy -= p.g * dt / 1000; p.x += p.vx * dt / 1000; p.y += p.vy * dt / 1000;
       if (p.y < 18 && p.g) { p.dead = true; G.fx.push({ k: "boom", x: p.x, y: 20, t, col: p.col, dur: 300, r: 34 });
-        if (p.rain) for (const o of foes(p.o)) if (Math.abs(o.x - p.x) < 60 && o.y < 60) hit(p.o, o, p.dmg, { h: "air", kb: 100, stun: 300, proj: true }); }
-      for (const o of foes(p.o)) if (!p.dead && o.st !== "ko" && Math.abs(o.x - p.x) < 44 && p.y > o.y && p.y < o.y + (o.st === "crouch" ? 120 : 210)) {
+        if (p.rain) for (const o of foes(p.o)) if (Math.abs(wr(o.x - p.x)) < 60 && o.y < 60) hit(p.o, o, p.dmg, { h: "air", kb: 100, stun: 300, proj: true }); }
+      for (const o of foes(p.o)) if (!p.dead && o.st !== "ko" && Math.abs(wr(o.x - p.x)) < 44 && p.y > o.y && p.y < o.y + (o.st === "crouch" ? 120 : 210)) {
         p.dead = true; hit(p.o, o, p.dmg, { h: p.rain ? "air" : "mid", kb: 260 * Math.sign(p.vx || 1) * p.o.dir, stun: 420, proj: true });
         G.fx.push({ k: "boom", x: p.x, y: p.y, t, col: p.col, dur: 300, r: 40 });
       }
       // la fissione: a metà strada il nucleo si spezza in due
       if (!p.dead && p.split && t - p.born > 380) { p.dead = true; for (const vy of [380, -60]) G.proj.push({ ...p, split: false, vy, g: 900, dmg: p.dmg * .8, glyph: "·", r: 15, born: t }); }
-      if (p.x < -100 || p.x > WORLD + 100 || t - p.born > 4000) p.dead = true;
+      if (Math.abs(p.vx) * (t - p.born) > 800e3 || t - p.born > 4000) p.dead = true;   // mezzo giro dell'anello e poi si spegne
     }
     // due proiettili che si scontrano si annullano
-    for (const p of G.proj) for (const q of G.proj) if (p !== q && p.o.tm !== q.o.tm && !p.dead && !q.dead && Math.abs(p.x - q.x) < 36 && Math.abs(p.y - q.y) < 36) { p.dead = q.dead = true; sparks(p.x, p.y, "#fff", 10); }
+    for (const p of G.proj) for (const q of G.proj) if (p !== q && p.o.tm !== q.o.tm && !p.dead && !q.dead && Math.abs(wr(p.x - q.x)) < 36 && Math.abs(p.y - q.y) < 36) { p.dead = q.dead = true; sparks(p.x, p.y, "#fff", 10); }
     G.proj = G.proj.filter(p => !p.dead);
     // trappole e nubi
-    for (const tr of G.traps) for (const o of foes(tr.o)) { if (!tr.used && o.st !== "ko" && Math.abs(o.x - tr.x) < 55 && o.y < 40) { tr.used = true; G.fx.push({ k: "strike", x: tr.x, t, col: tr.col, dur: 260 }); hit(tr.o, o, tr.dmg, { h: "low", kb: 300, stun: 700, proj: true, unblock: true }); } }
+    for (const tr of G.traps) for (const o of foes(tr.o)) { if (!tr.used && o.st !== "ko" && Math.abs(wr(o.x - tr.x)) < 55 && o.y < 40) { tr.used = true; G.fx.push({ k: "strike", x: tr.x, t, col: tr.col, dur: 260 }); hit(tr.o, o, tr.dmg, { h: "low", kb: 300, stun: 700, proj: true, unblock: true }); } }
     G.traps = G.traps.filter(tr => !tr.used && t < tr.until);
     for (const c of G.clouds) { if (t <= c.tick) continue; let hitAny = false;
-      for (const o of foes(c.o)) if (Math.abs(o.x - c.x) < 120 && o.st !== "ko") { hitAny = true; o.hp = Math.max(1, o.hp - c.dmg); o.flash = t; if (o.tm === 1) G.score += 8; }
+      for (const o of foes(c.o)) if (Math.abs(wr(o.x - c.x)) < 120 && o.st !== "ko") { hitAny = true; o.hp = Math.max(1, o.hp - c.dmg); o.flash = t; if (o.tm === 1) G.score += 8; }
       if (hitAny) c.tick = t + 450; }
     G.clouds = G.clouds.filter(c => t < c.until);
     // onda gravitazionale: colpisce quando l'anello raggiunge l'avversaria
-    for (const e of G.fx) if (e.k === "wave") for (const o of foes(e.o)) { const r = (t - e.t) / e.dur * 900; e.hitS = e.hitS || []; if (!e.hitS.includes(o.slot) && o.st !== "ko" && Math.abs(o.x - e.x) < r) { e.hitS.push(o.slot); hit(e.o, o, e.dmg, { h: "mid", kb: 700, stun: 900, kd: true, proj: true, unblock: true }); } }
+    for (const e of G.fx) if (e.k === "wave") for (const o of foes(e.o)) { const r = (t - e.t) / e.dur * 900; e.hitS = e.hitS || []; if (!e.hitS.includes(o.slot) && o.st !== "ko" && Math.abs(wr(o.x - e.x)) < r) { e.hitS.push(o.slot); hit(e.o, o, e.dmg, { h: "mid", kb: 700, stun: 900, kd: true, proj: true, unblock: true }); } }
     // particelle
     for (const p of G.parts) { p.vy -= 1300 * dt / 1000; p.x += p.vx * dt / 1000; p.y += p.vy * dt / 1000; }
     G.parts = G.parts.filter(p => t - p.t < p.life); if (G.parts.length > 220) G.parts.splice(0, G.parts.length - 220);
@@ -1022,41 +1059,66 @@ html.mxfight .gamebtn{display:none!important}
     P.eye = P.eye || "fierce";
     return P;
   }
-  const toX = x => (x - CAMX) * S + W / 2, toY = y => GY - y * S;
-  function drawFighter(f, t) {
-    const P = pose(f, t);
-    // immagini residue: copie trasparenti del colore dell'aura
-    if (f.trail) for (const s of f.trail) {
-      const k = 1 - (t - s.t) / 170; if (k <= 0) continue;
-      g.save(); g.globalAlpha = .32 * k; g.translate(toX(s.x), toY(s.y) + (s.P.dy || 0) * S); g.scale(S * s.dir * Math.cos(s.P.spin || 0), S);
-      drawCow(g, f.ch, s.P, t, f.ch.aura); g.restore();
-    }
+  const toX = x => wr(x - CAMX) * S + W / 2, toY = y => GY - y * S;
+  // ------------------------------------------------------------------ sprite
+  // La mucca si disegna piccola su una tela sua, poi ogni pixel diventa pieno o vuoto e prende il colore più vicino della sua
+  // tavolozza (come i 16 colori per sprite delle schede da sala giochi), col contorno scuro di un pixel. Le pose vanno a scatti,
+  // una dozzina al secondo da ferme e il doppio nei colpi, e finché la posa non cambia lo sprite si riusa.
+  const HEX = v => (typeof v === "string" ? v : JSON.stringify(v)).match(/#[0-9a-f]{6}\b/gi) || [];
+  const LUTS = new Map();
+  function lutOf(ch) {
+    const k = [ch.id, ch.fur, ch.spots, ch.aura].join(); let T = LUTS.get(k); if (T) return T;
+    const src = accHead.toString(), a = src.indexOf(`case "${ch.acc}"`), own = a < 0 ? "" : src.slice(a, src.indexOf('case "', a + 8) < 0 ? undefined : src.indexOf('case "', a + 8));
+    const base = [...HEX(LOOK[ch.id] || {}), ...(ch.fur || [FUR, FUR_S]), PINK, PINK_S, HOOF, HOOF_S, ...ch.spots], hi = base.map(c => mix(c, "#ffffff", .45)), lo = base.map(c => mix(c, "#1a1424", .38));
+    T = PXL.lut([INK, "#ffffff", ...base, ...hi, ...lo, "#f3e6c6", "#c9b48a", ...HEX(own), ...HEX(accBody.toString()).slice(0, 12), ch.aura, ch.s1.col, ch.s2.col, ch.sup.col, "#e23b3b", "#3a6b2a", "#7dffb0"]);
+    LUTS.set(k, T); return T;
+  }
+  const POOL = {};
+  // rende una tela con la mucca e il punto dei piedi (ax, ay); s: pixel per unità, fx: verso e rotazione su sé stessa
+  function cowSprite(slot, ch, P, t, s, fx, o = {}) {
+    const p = POOL[slot] || (POOL[slot] = { c: PXL.mk(8, 8), k: "" }); if (!p.x) p.x = p.c.getContext("2d", { willReadFrequently: true });
+    if (o.key && p.k === o.key) return p; p.k = o.key || "";
+    const roll = Math.abs(P.rot || 0) > .2, w = Math.ceil((roll ? 290 : 165) * s), up = Math.ceil((roll ? 300 : 285) * s), dn = Math.ceil((roll ? 270 : 26) * s);
+    p.c.width = w * 2; p.c.height = up + dn; p.ax = w; p.ay = up;
+    p.x.setTransform(s * fx * (P.sx || 1), 0, 0, s * (P.sy || 1), w, up);
+    drawCow(p.x, ch, P, t);
+    p.x.setTransform(1, 0, 0, 1, 0, 0);
+    PXL.hard(p.x, w * 2, up + dn, { lut: lutOf(ch), ink: "#1a1424", flat: o.flat, dither: o.dither });
+    return p;
+  }
+  // tempo a scatti: la posa cambia a fotogrammi, come negli sprite
+  const tick = (f, t) => f.st === "attack" || f.st === "cast" ? f.mvT + Math.floor((t - f.mvT) / 34) * 34 : f.st === "idle" || f.st === "walk" || f.st === "crouch" ? Math.floor(t / 80) * 80 : f.t0 != null && f.st !== "jump" ? f.t0 + Math.floor((t - f.t0) / 42) * 42 : Math.floor(t / 42) * 42;
+  const spinX = P => { const c = Math.cos(P.spin || 0); return Math.abs(c) < .2 ? .2 * Math.sign(c || 1) : c; };
+  const look = f => G.net && f === mine() ? dress(f.ch) : f.ch;   // online il mantello lo vedi tu, l'altra persona vede la mucca originale
+  // sotto la mucca, sulla tela degli effetti: ombra, scie, aure e l'arco bianco del colpo
+  function drawUnder(f, t) {
+    const P = f._P = pose(f, tick(f, t)), ch = look(f);
+    if (f.trail) f.trail.forEach((q, i) => { const k = 1 - (t - q.t) / 170; if (k <= 0) return;
+      g.save(); g.globalAlpha = .42 * k; g.translate(toX(q.x), toY(q.y) + (q.P.dy || 0) * S); g.scale(S * q.dir * spinX(q.P), S); drawCow(g, ch, q.P, t, i % 2 ? ch.aura : "#5a6bff"); g.restore(); });
     g.save(); g.translate(toX(f.x) + (P.dx || 0) * f.dir * S, toY(f.y) + (P.dy || 0) * S);
-    // ombra a terra (si stringe in salto)
-    g.save(); g.scale(1, .22); g.fillStyle = "rgba(0,0,0,.32)"; g.beginPath(); g.arc(0, f.y * S / .22, (54 - Math.min(30, f.y / 8)) * S, 0, 6.283); g.fill(); g.restore();
-    g.scale(P.sx || 1, P.sy || 1);
-    g.scale(S * f.dir * (Math.abs(Math.cos(P.spin || 0)) < .2 ? .2 * Math.sign(Math.cos(P.spin || 0) || 1) : Math.cos(P.spin || 0)), S);
-    g.globalAlpha = P.alpha || 1;
-    // aure
+    g.save(); g.translate(0, -(P.dy || 0) * S); g.scale(1, .2); g.fillStyle = "rgba(8,4,18,.55)"; g.beginPath(); g.arc(0, f.y * S / .2, (62 - Math.min(34, f.y / 8)) * S, 0, 6.283); g.fill(); g.restore();
+    g.scale(S * f.dir * spinX(P), S);
     if (f.auraUntil > t || f.mirrorUntil > t || f.counterUntil > t || f.shieldUntil > t) {
-      const col = f.ch.aura; g.save(); g.globalAlpha = .22 + Math.sin(t / 70) * .1; g.fillStyle = col; g.beginPath(); g.ellipse(0, -115, 80 + Math.sin(t / 50) * 4, 132, 0, 0, 6.283); g.fill(); g.restore();
-    }
-    if (f.cpu === false && f.meter >= 100) { g.save(); g.globalAlpha = .18 + Math.sin(t / 90) * .08; g.fillStyle = "#ffd36b"; g.beginPath(); g.ellipse(0, -110, 70, 124, 0, 0, 6.283); g.fill(); g.restore(); }
-    if (f.slowUntil > t) { g.save(); g.strokeStyle = "#b18cff"; g.globalAlpha = .7; g.lineWidth = 3; g.setLineDash([6, 8]); g.beginPath(); g.arc(0, -120, 90, t / 400, t / 400 + 5); g.stroke(); g.restore(); }
-    // scia del colpo (arco bianco) mentre il colpo è attivo
+      g.save(); g.globalAlpha = .34 + Math.sin(t / 70) * .1; g.fillStyle = f.ch.aura; g.beginPath(); g.ellipse(0, -115, 80 + Math.sin(t / 50) * 4, 132, 0, 0, 6.283); g.fill(); g.restore(); }
+    if (f.cpu === false && f.meter >= 100) { g.save(); g.globalAlpha = .26 + Math.sin(t / 90) * .1; g.fillStyle = "#ffd36b"; g.beginPath(); g.ellipse(0, -110, 70, 124, 0, 0, 6.283); g.fill(); g.restore(); }
+    if (f.slowUntil > t) { g.save(); g.strokeStyle = "#b18cff"; g.lineWidth = 5; g.setLineDash([8, 10]); g.beginPath(); g.arc(0, -120, 90, t / 400, t / 400 + 5); g.stroke(); g.restore(); }
     if (P.active) {
-      const hipY = -96 + (P.crouch || 0) * 44;
-      g.save(); g.globalAlpha = .55; g.strokeStyle = "#fff"; g.lineCap = "round";
+      const hipY = -96 + (P.crouch || 0) * 44; g.save(); g.globalAlpha = .8; g.strokeStyle = "#fff"; g.lineCap = "butt";
       if (/kick|front|high|spin|sweep|airk/.test(P.an)) { const a1 = Math.PI / 2 - (P.legF || 0), a0 = a1 + (P.an === "front" ? .25 : .9);
-        g.lineWidth = 16; g.beginPath(); g.arc(12, hipY, 96, a1, a0); g.stroke(); g.lineWidth = 6; g.strokeStyle = "#ffd36b"; g.beginPath(); g.arc(12, hipY, 100, a1, a1 + .3); g.stroke(); }
-      else if (P.an === "upper") { g.lineWidth = 14; g.beginPath(); g.arc(10, -150, 70, -1.9, -.3); g.stroke(); }
-      else { const y = -172 + (P.crouch || 0) * 44; g.lineWidth = 10; g.beginPath(); g.moveTo(20, y); g.lineTo(78, y); g.stroke(); g.lineWidth = 3; g.beginPath(); g.moveTo(30, y - 12); g.lineTo(70, y - 12); g.moveTo(30, y + 12); g.lineTo(70, y + 12); g.stroke(); }
+        g.lineWidth = 18; g.beginPath(); g.arc(12, hipY, 96, a1, a0); g.stroke(); g.lineWidth = 7; g.strokeStyle = "#ffd36b"; g.beginPath(); g.arc(12, hipY, 102, a1, a1 + .5); g.stroke(); }
+      else if (P.an === "upper") { g.lineWidth = 16; g.beginPath(); g.arc(10, -150, 70, -1.9, -.3); g.stroke(); }
+      else { const y = -172 + (P.crouch || 0) * 44; g.lineWidth = 10; g.beginPath(); g.moveTo(20, y); g.lineTo(78, y); g.stroke(); g.lineWidth = 4; g.beginPath(); g.moveTo(30, y - 14); g.lineTo(70, y - 14); g.moveTo(30, y + 14); g.lineTo(70, y + 14); g.stroke(); }
       g.restore();
     }
     if (f.st === "cast" && f.mv && t - f.mvT >= (f.mv.st || 160) && f.ringAt !== f.mvT) { f.ringAt = f.mvT; G.fx.push({ k: "ring", x: f.x, t, dur: f.mv.sup ? 700 : 420, col: f.mv.col || f.ch.aura, big: !!f.mv.sup }); dust(f.x, 6); if (f.mv.sup) G.zk = .12; }
-    drawCow(g, f.ch, P, t);
-    if (t - f.flash < 110) { g.save(); g.globalCompositeOperation = "lighter"; g.globalAlpha = .38; drawCow(g, f.ch, P, t); g.restore(); }   // lampo quando viene colpita
     g.restore();
+  }
+  // la mucca, sulla tela del mondo a pixel interi
+  function drawFighter(f, t, sx, sy) {
+    const P = f._P, ch = look(f), s = S * PX, hitF = t - f.flash < 110 ? (Math.floor((t - f.flash) / 38) % 2 ? 0 : "#fff6e0") : 0, tt = tick(f, t);
+    const key = [ch.id, ch.fur, ch.aura, f.st, f.mv && f.mv.id, tt, f.t0, f.mvT, f.dir, f.held && f.held.D, s.toFixed(3), hitF, P.eye].join();
+    const p = cowSprite("f" + f.slot, ch, P, tt, s, f.dir * spinX(P), { key, flat: hitF, dither: P.alpha < 1 ? 1 : 0 });
+    wg.drawImage(p.c, Math.round((toX(f.x) + (P.dx || 0) * f.dir * S) * PX) - p.ax + sx, Math.round((toY(f.y) + (P.dy || 0) * S) * PX) - p.ay + sy);
   }
   function glyph(p, x, y, r) {
     g.save(); g.translate(x, y);
@@ -1077,6 +1139,7 @@ html.mxfight .gamebtn{display:none!important}
   // Ogni avversaria combatte nel suo luogo. Piani a parallasse (k: quanto seguono la telecamera; 1 = come le mucche)
   // e un pavimento a scacchi in prospettiva, come nei picchiaduro in 2D con profondità.
   const LX = (x, k) => W / 2 + (x - CAMX) * S * k;
+  const LO = (x, k) => { const P = (WORLD + 250) / k, d = x + WORLD / 4 - CAMX; return W / 2 + (d - P * Math.round(d / P)) * S * k; };   // cose uniche (una torre, una casa): tornano a ogni giro
   const HY = () => GY - 40 * S;   // dove il pavimento incontra lo sfondo
   const Y = h => HY() - h * S;
   const hash = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -1112,7 +1175,7 @@ html.mxfight .gamebtn{display:none!important}
   const STAGES = {
     einstein: { name: "Berna, 1905 · l'ufficio brevetti", draw(t) {
       sky(["#2a1a52", "#8a3f6e", "#f0a060"]);
-      sphere(LX(300, .05), Y(150), 34 * S, "#fff6d0", "#ffc070", "#f08a50");
+      sphere(LO(300, .05), Y(150), 34 * S, "#fff6d0", "#ffc070", "#f08a50");
       rep(260, .12, (x, i) => { const px = LX(x, .12), h = 150 + hash(i) * 90;   // le Alpi
         g.fillStyle = "#5a4a82"; g.beginPath(); g.moveTo(px - 170 * S, Y(30)); g.lineTo(px, Y(h)); g.lineTo(px + 170 * S, Y(30)); g.fill();
         g.fillStyle = "#463a6a"; g.beginPath(); g.moveTo(px, Y(h)); g.lineTo(px + 170 * S, Y(30)); g.lineTo(px + 40 * S, Y(30)); g.fill();
@@ -1121,7 +1184,7 @@ html.mxfight .gamebtn{display:none!important}
         box3(px, Y(h), w, h * S, "#5a3f5e", "#3e2a44", "#7a4a5a", 14);
         g.fillStyle = "#3a2a40"; for (let a = 0; a < 3; a++) { g.beginPath(); g.ellipse(px + (24 + a * 46) * S, Y(18), 16 * S, 22 * S, 0, 3.14, 6.28); g.fill(); g.fillRect(px + (8 + a * 46) * S, Y(18), 32 * S, 18 * S); }
         g.fillStyle = "#ffd36b"; for (let a = 0; a < 4; a++) for (let r = 0; r < 2; r++) if (hash(i * 9 + a + r * 4) > .35) g.fillRect(px + (14 + a * 32) * S, Y(h - 20 - r * 34), 12 * S, 16 * S); });
-      const tx = LX(520, .45);   // la Zytglogge con l'orologio
+      const tx = LO(520, .45);   // la Zytglogge con l'orologio
       box3(tx - 40 * S, Y(250), 80 * S, 250 * S, "#7a5048", "#5a3a36", "#8a5a50", 16);
       g.fillStyle = "#3a5a8a"; g.beginPath(); g.moveTo(tx - 48 * S, Y(250)); g.lineTo(tx, Y(320)); g.lineTo(tx + 56 * S, Y(250)); g.fill();
       sphere(tx, Y(195), 26 * S, "#fffbe8", "#f0d890", "#b08a40");
@@ -1150,12 +1213,12 @@ html.mxfight .gamebtn{display:none!important}
         g.fillStyle = "#fff"; for (const [dx, dy, r] of [[0, 0, 22], [24, -8, 26], [50, 0, 20]]) { g.beginPath(); g.arc(cx + dx * S, cy + dy * S, r * S, 0, 6.283); g.fill(); }
         g.fillStyle = "#dce8f4"; g.fillRect(cx - 18 * S, cy + 6 * S, 86 * S, 10 * S); }
       rep(380, .18, (x, i) => { g.fillStyle = i % 2 ? "#6aa850" : "#5a9a44"; g.beginPath(); g.ellipse(LX(x, .18), Y(10), 260 * S, (70 + hash(i) * 40) * S, 0, 3.14, 6.28); g.fill(); });
-      const hx = LX(160, .5);   // la casa di Woolsthorpe
+      const hx = LO(160, .5);   // la casa di Woolsthorpe
       box3(hx, Y(130), 200 * S, 130 * S, "#c8b494", "#a8946e", "#d8c4a0", 20);
       g.fillStyle = "#6a6a78"; g.beginPath(); g.moveTo(hx - 10 * S, Y(130)); g.lineTo(hx + 100 * S, Y(180)); g.lineTo(hx + 210 * S, Y(130)); g.fill();
       g.fillStyle = "#3a4a6a"; for (let a = 0; a < 4; a++) g.fillRect(hx + (20 + a * 46) * S, Y(100), 20 * S, 28 * S);
       rep(70, .6, x => { const px = LX(x, .6); g.fillStyle = "#8a6a44"; g.fillRect(px, Y(34), 6 * S, 34 * S); g.fillRect(px - 32 * S, Y(26), 70 * S, 4 * S); });
-      const ax = LX(660, .6);   // il melo
+      const ax = LO(660, .6);   // il melo
       g.fillStyle = "#6a4426"; g.fillRect(ax - 14 * S, Y(150), 28 * S, 150 * S); g.fillStyle = "#4a2e18"; g.fillRect(ax + 6 * S, Y(150), 8 * S, 150 * S);
       for (const [dx, dy, r] of [[-60, 170, 60], [50, 175, 64], [0, 220, 74], [-20, 160, 50]]) { const cx = ax + dx * S, cy = Y(dy); const gr = g.createRadialGradient(cx - r * S * .3, cy - r * S * .4, 2, cx, cy, r * S); gr.addColorStop(0, "#8ad060"); gr.addColorStop(.6, "#4a9a3a"); gr.addColorStop(1, "#2a6a2a"); g.fillStyle = gr; g.beginPath(); g.arc(cx, cy, r * S, 0, 6.283); g.fill(); }
       for (let a = 0; a < 9; a++) sphere(ax + (hash(a) - .5) * 180 * S, Y(150 + hash(a + 3) * 110), 7 * S, "#ffb0a0", "#e23b3b", "#8a1a1a");
@@ -1166,8 +1229,8 @@ html.mxfight .gamebtn{display:none!important}
       rep(520, .1, (x, i) => { const px = LX(x, .1), h = 80 + hash(i) * 60; g.fillStyle = "#8a4a40"; g.beginPath(); g.moveTo(px - 200 * S, Y(0)); g.lineTo(px - 120 * S, Y(h)); g.lineTo(px + 110 * S, Y(h)); g.lineTo(px + 190 * S, Y(0)); g.fill();
         g.fillStyle = "#a85a48"; g.fillRect(px - 120 * S, Y(h), 230 * S, 10 * S); });
       rep(240, .55, (x, i) => { if (hash(i + 2) < .5) return; const px = LX(x, .55); g.fillStyle = "#3a6a3a"; g.fillRect(px, Y(50), 10 * S, 50 * S); g.fillRect(px - 14 * S, Y(36), 14 * S, 6 * S); g.fillRect(px - 14 * S, Y(50), 6 * S, 14 * S); g.fillRect(px + 10 * S, Y(30), 12 * S, 6 * S); g.fillRect(px + 16 * S, Y(42), 6 * S, 12 * S); });
-      const bx = LX(240, .5); box3(bx, Y(40), 150 * S, 40 * S, "#8a8478", "#6a6458", "#a8a294", 22); g.fillStyle = "#1a1a20"; g.fillRect(bx + 30 * S, Y(28), 90 * S, 8 * S);
-      const tx = LX(760, .5);   // la torre di Trinity con il Gadget
+      const bx = LO(240, .5); box3(bx, Y(40), 150 * S, 40 * S, "#8a8478", "#6a6458", "#a8a294", 22); g.fillStyle = "#1a1a20"; g.fillRect(bx + 30 * S, Y(28), 90 * S, 8 * S);
+      const tx = LO(760, .5);   // la torre di Trinity con il Gadget
       g.strokeStyle = "#4a3a3a"; g.lineWidth = Math.max(1, 3 * S); g.beginPath();
       g.moveTo(tx - 50 * S, Y(0)); g.lineTo(tx - 16 * S, Y(250)); g.moveTo(tx + 50 * S, Y(0)); g.lineTo(tx + 16 * S, Y(250));
       for (let a = 0; a < 8; a++) { const y0 = a * 31, y1 = y0 + 31, w0 = 50 - y0 * .136, w1 = 50 - y1 * .136; g.moveTo(tx - w0 * S, Y(y0)); g.lineTo(tx + w1 * S, Y(y1)); g.moveTo(tx + w0 * S, Y(y0)); g.lineTo(tx - w1 * S, Y(y1)); }
@@ -1179,9 +1242,9 @@ html.mxfight .gamebtn{display:none!important}
       if (t % 4300 < 90) { g.fillStyle = "rgba(200,220,255,.35)"; g.fillRect(0, 0, W, HY()); }   // lampi lontani
       rep(160, .05, (x, i) => { g.fillStyle = "#1a1e3a"; g.beginPath(); g.ellipse(LX(x, .05), Y(240 + hash(i) * 40), 120 * S, 30 * S, 0, 0, 6.283); g.fill(); });
       rep(90, .25, (x, i) => { const px = LX(x, .25), h = 60 + hash(i) * 50; g.fillStyle = "#0c1024"; g.beginPath(); g.moveTo(px - 30 * S, Y(0)); g.lineTo(px, Y(h)); g.lineTo(px + 30 * S, Y(0)); g.fill(); });
-      const bx = LX(220, .5); box3(bx, Y(90), 170 * S, 90 * S, "#6a3a30", "#4a2820", "#8a4a3a", 18);
+      const bx = LO(220, .5); box3(bx, Y(90), 170 * S, 90 * S, "#6a3a30", "#4a2820", "#8a4a3a", 18);
       g.fillStyle = "#ffd36b"; for (let a = 0; a < 3; a++) { g.beginPath(); g.ellipse(bx + (34 + a * 50) * S, Y(56), 12 * S, 16 * S, 0, 3.14, 6.28); g.fill(); g.fillRect(bx + (22 + a * 50) * S, Y(56), 24 * S, 20 * S); }
-      const tx = LX(600, .5);   // la torre e la cupola
+      const tx = LO(600, .5);   // la torre e la cupola
       g.strokeStyle = "#5a5a70"; g.lineWidth = Math.max(1, 3 * S); g.beginPath(); g.moveTo(tx - 46 * S, Y(0)); g.lineTo(tx - 14 * S, Y(260)); g.moveTo(tx + 46 * S, Y(0)); g.lineTo(tx + 14 * S, Y(260));
       for (let a = 0; a < 9; a++) { const y0 = a * 29, y1 = y0 + 29, w0 = 46 - y0 * .123, w1 = 46 - y1 * .123; g.moveTo(tx - w0 * S, Y(y0)); g.lineTo(tx + w1 * S, Y(y1)); g.moveTo(tx + w0 * S, Y(y0)); g.lineTo(tx - w1 * S, Y(y1)); }
       g.stroke();
@@ -1196,7 +1259,7 @@ html.mxfight .gamebtn{display:none!important}
         g.fillStyle = "rgba(240,240,230,.85)"; g.font = `italic ${Math.max(6, Math.round(18 * S))}px Georgia,serif`; g.textBaseline = "top";
         for (let r = 0; r < 3; r++) g.fillText(F[((i * 3 + r) % F.length + F.length) % F.length], px + (16 + r * 20) * S, Y(214 - r * 40));
         g.fillStyle = "#b8a080"; g.fillRect(px + 280 * S, Y(250), 30 * S, 250 * S); g.fillStyle = "#a08868"; g.fillRect(px + 302 * S, Y(250), 8 * S, 250 * S); });
-      const lx = LX(500, .8); box3(lx - 50 * S, Y(80), 100 * S, 80 * S, "#7a5434", "#5a3c24", "#9a6c44", 20);
+      const lx = LO(500, .8); box3(lx - 50 * S, Y(80), 100 * S, 80 * S, "#7a5434", "#5a3c24", "#9a6c44", 20);
       g.fillStyle = "#f4efe6"; g.fillRect(lx - 30 * S, Y(92), 50 * S, 8 * S);
       floor("#9a6a3a", "#86592f", "#5a3a1e"); } },
     schrodinger: { name: "Vienna · la scatola del gatto", draw(t) {
@@ -1205,12 +1268,12 @@ html.mxfight .gamebtn{display:none!important}
       for (let sx = 0; sx <= W; sx += 4) { const wx = (sx - W / 2) / (S * .3) + CAMX * .3, y = Y(200) + Math.sin(wx / 40 + t / 500) * 30 * S * Math.cos(wx / 300); sx ? g.lineTo(sx, y) : g.moveTo(sx, y); }
       g.stroke(); g.strokeStyle = "rgba(177,140,255,.3)"; g.lineWidth = Math.max(2, 9 * S); g.stroke();
       rep(240, .35, (x, i) => { const px = LX(x, .35); g.fillStyle = "#24163e"; g.fillRect(px, Y(260), 14 * S, 260 * S); g.fillStyle = "#ffd36b"; sphere(px + 7 * S, Y(150), 6 * S, "#fff6d0", "#ffd36b", "#a07a20"); });
-      const bx = LX(520, .6);   // la scatola gigante: gli occhi del gatto si accendono e si spengono (vivo o morto?)
+      const bx = LO(520, .6);   // la scatola gigante: gli occhi del gatto si accendono e si spengono (vivo o morto?)
       box3(bx - 110 * S, Y(170), 220 * S, 170 * S, "#a07a48", "#7a5a32", "#c09a64", 40);
       g.strokeStyle = "#5a3e22"; g.lineWidth = Math.max(1, 3 * S); g.strokeRect(bx - 110 * S, Y(170), 220 * S, 170 * S); g.beginPath(); g.moveTo(bx - 110 * S, Y(170)); g.lineTo(bx + 110 * S, Y(0)); g.moveTo(bx + 110 * S, Y(170)); g.lineTo(bx - 110 * S, Y(0)); g.stroke();
       g.fillStyle = "#1a0e10"; g.fillRect(bx - 40 * S, Y(110), 80 * S, 36 * S);
       if (Math.sin(t / 900) > -.2) { g.fillStyle = "#c8ff6b"; g.fillRect(bx - 24 * S, Y(98), 12 * S, 8 * S); g.fillRect(bx + 12 * S, Y(98), 12 * S, 8 * S); g.fillStyle = "#1a0e10"; g.fillRect(bx - 19 * S, Y(98), 3 * S, 8 * S); g.fillRect(bx + 17 * S, Y(98), 3 * S, 8 * S); }
-      const cx = LX(300, .6); box3(cx, Y(60), 60 * S, 60 * S, "#4a4a5a", "#32323e", "#6a6a7a", 10); sphere(cx + 30 * S, Y(36), 14 * S, "#fffbe8", "#e8e0c8", "#8a8470");
+      const cx = LO(300, .6); box3(cx, Y(60), 60 * S, 60 * S, "#4a4a5a", "#32323e", "#6a6a7a", 10); sphere(cx + 30 * S, Y(36), 14 * S, "#fffbe8", "#e8e0c8", "#8a8470");
       g.strokeStyle = "#c0392b"; g.beginPath(); g.moveTo(cx + 30 * S, Y(36)); g.lineTo(cx + 30 * S + Math.sin(t / 120) * 10 * S, Y(46)); g.stroke();
       floor("#e8e0f0", "#2a2236", "#b18cff"); } },
     meitner: { name: "L'acceleratore di particelle", draw(t) {
@@ -1224,48 +1287,55 @@ html.mxfight .gamebtn{display:none!important}
       const run = ((t / 4) % (W + 200)) - 100; g.fillStyle = "#fff"; g.fillRect(run, Y(78), 6 * S, 4 * S); g.fillStyle = "rgba(159,208,255,.5)"; g.fillRect(run - 40 * S, Y(78), 40 * S, 4 * S);   // un fascio che corre
       floor("#5a6070", "#4c5262", "#ffd36b"); } }
   };
-  function background(t) {
-    const st = STAGES[(G && G.ladder[G.stage] || CH[0]).id] || STAGES.einstein;
-    st.draw(t);
-    // bordi dell'arena
-    g.fillStyle = "rgba(255,154,92,.35)"; g.fillRect(toX(0) - 3, GY - 300 * S, 3, 300 * S); g.fillRect(toX(WORLD), GY - 300 * S, 3, 300 * S);
+  let arC = null, arK = "";
+  // tavolozza di ogni arena: i suoi colori più le sfumature del cielo; i passaggi fra due colori si fanno con la retinatura
+  const SLUT = new Map();
+  function stageLut(id, src) {
+    let T = SLUT.get(id); if (T) return T;
+    const L = HEX(src), out = [...L, "#ffffff", "#0b0716"];
+    for (const m of src.matchAll(/sky\(\[([^\]]+)\]/g)) { const c = HEX(m[1]); for (let i = 0; i + 1 < c.length; i++) for (const k of [.2, .4, .6, .8]) out.push(mix(c[i], c[i + 1], k)); }
+    for (const c of HEX((src.match(/floor\([^)]*\)/) || [""])[0])) out.push(mix(c, "#0a0614", .25), mix(c, "#0a0614", .42));
+    T = PXL.lut(out); SLUT.set(id, T); return T;
   }
+  function background(t) {
+    const av = kv("arena"); if (av) {   // arena della collezione: cielo dipinto una volta sola e pavimento nei suoi colori
+      const k = [cv.width, cv.height, av.k, av.c].join(); if (k !== arK) { arK = k; arC = arC || PXL.mk(8, 8); arC.width = cv.width; arC.height = cv.height; KX.sky(arC.getContext("2d"), cv.width, cv.height, av, 9); }
+      g.drawImage(arC, 0, 0, cv.width / PX, cv.height / PX); floor(...av.f); return null;
+    }
+    const id = (G && G.ladder[G.stage] || CH[0]).id, st = STAGES[id] || STAGES.einstein;
+    st.draw(t); return stageLut(id, st.draw.toString());
+  }
+  // ------------------------------------------------------------------ scritte e barre in stile sala giochi
+  const px = v => Math.max(1, Math.round(v * D)) / D;   // grandezza di un pixel delle scritte: sempre un numero intero di punti
+  const fit = (str, w, want) => { const m = PXL.width(str); let v = px(want); while (m * v > w && v > 1 / D) v = Math.max(1 / D, v - 1 / D); return v; };
+  const T5 = (str, x, y, o) => PXL.text(hg, str, x, y, o);
   function bars(t) {
-    const g = hg;
-    const top = SAFE + 52, pad = 14, w = (W - pad * 2 - 64) / 2;
-    const bar = (f, x, flip, top = SAFE + 52, hb = 14, dots = true) => {
-      g.globalAlpha = f.st === "ko" && G.roster ? .45 : 1;
-      g.fillStyle = "rgba(0,0,0,.45)"; g.fillRect(x, top, w, hb);
+    const g = hg, small = W < 700, u = px(small ? 1.4 : 2.4), top = SAFE + 54, pad = small ? 10 : 18, cw = small ? 60 : 92, w = Math.floor((W - pad * 2 - cw) / 2);
+    const box4 = (x, y, w, h) => { g.fillStyle = "#0a0612"; g.fillRect(x - u * 2, y - u * 2, w + u * 4, h + u * 4); g.fillStyle = "#f4efe6"; g.fillRect(x - u, y - u, w + u * 2, h + u * 2); g.fillStyle = "#4a0f1e"; g.fillRect(x, y, w, h); };
+    const bar = (f, x, flip, top, hb, dots) => {
+      g.globalAlpha = f.st === "ko" && G.roster ? .5 : 1; box4(x, top, w, hb);
       const k = f.hp / 1000, gk = f.ghost ?? k; f.ghost = gk > k ? gk - .004 : k;
-      g.fillStyle = "#ff5a6e"; flip ? g.fillRect(x + w * (1 - gk), top, w * gk, hb) : g.fillRect(x, top, w * gk, hb);
-      const gr = g.createLinearGradient(x, 0, x + w, 0); gr.addColorStop(0, flip ? "#ff9a5c" : "#7a4fd0"); gr.addColorStop(1, flip ? "#7a4fd0" : "#ff9a5c");
-      g.fillStyle = gr; flip ? g.fillRect(x + w * (1 - k), top, w * k, hb) : g.fillRect(x, top, w * k, hb);
-      g.strokeStyle = f === mine() && G.roster ? "#ffd36b" : "rgba(239,234,248,.5)"; g.lineWidth = 1; g.strokeRect(x + .5, top + .5, w - 1, hb - 1);
-      // energia per la Super
-      const m = f.meter / 100, my = top + hb + 4; g.fillStyle = "rgba(0,0,0,.4)"; g.fillRect(flip ? x + w * .4 : x, my, w * .6, 5);
-      g.fillStyle = m >= 1 ? (Math.sin(t / 90) > 0 ? "#ffd36b" : "#fff3c4") : "#ffd36b";
-      flip ? g.fillRect(x + w - w * .6 * m, my, w * .6 * m, 5) : g.fillRect(x, my, w * .6 * m, 5);
-      g.font = `500 ${W < 500 ? 11 : 13}px "Geist",system-ui,sans-serif`; g.fillStyle = "#efeaf8"; g.textBaseline = "top"; g.textAlign = flip ? "right" : "left";
-      const nm = (f.pname ? f.pname + " · " + f.ch.name.split(" ").pop() : f.ch.name) + (G.roster && f.cpu ? " · bot" : "");
-      g.fillText(nm, flip ? x + w : x, my + 9);
-      g.globalAlpha = 1;
-      if (!dots) return;
-      // round vinti
-      const wins = G.wins[f.tm];
-      for (let i = 0; i < 2; i++) { g.fillStyle = i < wins ? "#ffd36b" : "rgba(239,234,248,.2)"; g.beginPath(); g.arc(flip ? x + w - 6 - i * 14 - g.measureText(nm).width - 10 : x + g.measureText(nm).width + 14 + i * 14, my + 16, 4.5, 0, 6.283); g.fill(); }
+      const seg = (v, a, b) => { const n = Math.round(w * v / u) * u, bx = flip ? x + w - n : x; g.fillStyle = a; g.fillRect(bx, top, n, hb); g.fillStyle = b; g.fillRect(bx, top + Math.round(hb / u * .62) * u, n, hb - Math.round(hb / u * .62) * u); };
+      seg(gk, "#ff5a4a", "#c8322e"); seg(k, k < .25 && Math.floor(t / 160) % 2 ? "#ffb02e" : "#ffe14a", k < .25 ? "#e06a1a" : "#f0a81e"); g.fillStyle = "rgba(255,255,255,.75)"; const hn = Math.round(w * k / u) * u; g.fillRect(flip ? x + w - hn : x, top, hn, u);
+      // energia per la Super: quattro tacche
+      const m = f.meter / 100, my = top + hb + u * 4, mw = Math.round(w * .6), mh = u * 3, mx = flip ? x + w - mw : x; g.fillStyle = "#0a0612"; g.fillRect(mx - u, my - u, mw + u * 2, mh + u * 2); g.fillStyle = "#1d2a5a"; g.fillRect(mx, my, mw, mh);
+      g.fillStyle = m >= 1 ? (Math.floor(t / 90) % 2 ? "#ffffff" : "#6be0ff") : "#3a9bff"; const mm = Math.round(mw * m / u) * u; g.fillRect(flip ? mx + mw - mm : mx, my, mm, mh); g.fillStyle = "#0a0612"; for (let i = 1; i < 4; i++) g.fillRect(Math.round(mx + mw * i / 4), my, u, mh);
+      const nm = ((f.pname ? f.pname + " · " + f.ch.name.split(" ").pop() : f.ch.name) + (G.roster && f.cpu ? " · bot" : "")).toUpperCase(), ts = fit(nm, w - (dots ? 34 : 0), small ? 1.4 : 2), ny = my + mh + u * 3;
+      T5(nm, flip ? x + w : x, ny, { s: ts, a: flip ? "r" : "l", c: f === mine() ? "#ffe14a" : "#ffffff" }); g.globalAlpha = 1;
+      if (dots) for (let i = 0; i < G.wins[f.tm]; i++) { const sx = PXL.width(nm, ts) + ts * (4 + i * 8); T5("★", flip ? x + w - sx : x + sx, ny, { s: ts, a: flip ? "r" : "l", c: "#ffe14a", c2: "#f07a1e" }); }
     };
+    const hb = px(small ? 11 : 17);
     if (G.roster) {   // 2 contro 2: due barre più sottili per lato
-      const top = SAFE + 46;
-      bar(G.F[0], pad, false, top, 9, true); bar(G.F[1], pad, false, top + 44, 9, false);
-      bar(G.F[2], W - pad - w, true, top, 9, true); bar(G.F[3], W - pad - w, true, top + 44, 9, false);
-    } else { bar(G.A, pad, false); bar(G.B, W - pad - w, true); }
-    g.textAlign = "center"; g.textBaseline = "middle"; g.font = `400 30px "Latin Modern",Georgia,serif`; g.fillStyle = G.timer < 10 ? "#ff9a5c" : "#efeaf8";
-    g.fillText(Math.max(0, Math.ceil(G.timer)), W / 2, top + 9);
-    g.font = `500 10px "Geist Mono",ui-monospace,monospace`; g.fillStyle = "#b9addb"; g.fillText(G.roster ? "online · 2 contro 2" : G.net ? "online · 1 contro 1" : `${G.score} pt · ${G.stage + 1}/${G.ladder.length}`, W / 2, top + 34);
+      const h2 = px(small ? 7 : 11), st = h2 + (small ? 30 : 44);
+      bar(G.F[0], pad, false, top, h2, true); bar(G.F[1], pad, false, top + st, h2, false);
+      bar(G.F[2], W - pad - w, true, top, h2, true); bar(G.F[3], W - pad - w, true, top + st, h2, false);
+    } else { bar(G.A, pad, false, top, hb, true); bar(G.B, W - pad - w, true, top, hb, true); }
+    const n = Math.max(0, Math.ceil(G.timer)), ts = px(small ? 3.4 : 5); T5(String(n).padStart(2, "0"), W / 2, top - u * 3, { s: ts, a: "c", c: n < 10 && Math.floor(t / 200) % 2 ? "#ff5a4a" : "#fff6c8", c2: n < 10 ? "#ff5a4a" : "#ffb02e" });
+    const sub = G.roster ? "2 VS 2" : G.net ? "ONLINE" : `${G.stage + 1}/${G.ladder.length}`, s2 = px(small ? 1 : 1.6), sy = top - u * 3 + ts * 9 + 3;
+    T5(sub, W / 2, sy, { s: s2, a: "c", c: "#b9e0ff" }); if (!G.net) T5(String(G.score), W / 2, sy + s2 * 10, { s: s2, a: "c", c: "#ffffff" });
     if (H > W * 1.1) {   // in verticale c'è spazio sopra l'arena: il suo nome
-      const st = STAGES[G.ladder[G.stage].id], [a, b] = st.name.split(" · ");
-      g.globalAlpha = .75; g.fillStyle = "#efeaf8"; g.font = `italic 400 22px "Latin Modern",Georgia,serif`; g.fillText(a, W / 2, top + 76);
-      if (b) { g.font = `500 10px "Geist Mono",ui-monospace,monospace`; g.fillText(b.toUpperCase(), W / 2, top + 98); } g.globalAlpha = 1;
+      const [a, b] = STAGES[G.ladder[G.stage].id].name.toUpperCase().split(" · "), y = top + (G.roster ? 104 : 78);
+      T5(a, W / 2, y, { s: fit(a, W - 40, 2), a: "c", c: "#ffffff", c2: "#cdb6ff" }); if (b) T5(b, W / 2, y + 22, { s: fit(b, W - 40, 1.34), a: "c", c: "#ffb98a" });
     }
   }
   function drawFx(t) {
@@ -1300,7 +1370,7 @@ html.mxfight .gamebtn{display:none!important}
       else if (e.k === "ring") { g.globalAlpha = 1 - k; g.strokeStyle = e.col; g.lineWidth = 5; g.beginPath(); g.ellipse(toX(e.x), toY(e.y), (40 + k * 120) * S, (60 + k * 160) * S, 0, 0, 6.283); g.stroke(); }
       else if (e.k === "bolt" || e.k === "strike") {
         g.globalAlpha = 1 - k; g.strokeStyle = e.col; g.lineWidth = 4; g.shadowColor = e.col; g.shadowBlur = TOUCH ? 0 : 16; g.beginPath();
-        if (e.k === "bolt") { const n = 10; g.moveTo(toX(e.x0), toY(e.y)); for (let i = 1; i <= n; i++) g.lineTo(toX(e.x0 + (e.x1 - e.x0) * i / n), toY(e.y + (Math.random() - .5) * 40)); }
+        if (e.k === "bolt") { const n = 10; const bx = toX(e.x0); g.moveTo(bx, toY(e.y)); for (let i = 1; i <= n; i++) g.lineTo(bx + (e.x1 - e.x0) * S * i / n, toY(e.y + (Math.random() - .5) * 40)); }
         else { g.moveTo(toX(e.x) + 30, 0); for (let i = 1; i <= 8; i++) g.lineTo(toX(e.x) + (Math.random() - .5) * 40, GY * i / 8); }
         g.stroke(); g.lineWidth = 1.5; g.strokeStyle = "#fff"; g.stroke();
       }
@@ -1334,11 +1404,8 @@ html.mxfight .gamebtn{display:none!important}
     }
   }
   function floatTxt(t) {   // scritte volanti, sulla tela nitida
-    const g = hg;
-    for (const x of G.txt) { const k = (t - x.t) / 900; g.globalAlpha = 1 - k; g.fillStyle = x.col; g.textAlign = "center"; g.textBaseline = "middle";
-      g.font = x.big ? `italic 400 ${Math.round(28 * Math.max(.8, S))}px "Latin Modern",Georgia,serif` : `500 ${Math.round(13 * Math.max(.9, S))}px "Geist",system-ui,sans-serif`;
-      g.fillText(x.s, toX(x.x), toY(x.y + k * 40)); }
-    g.globalAlpha = 1;
+    for (const x of G.txt) { const k = (t - x.t) / 900; hg.globalAlpha = k > .7 ? 1 - (k - .7) / .3 : 1; T5(String(x.s).toUpperCase(), toX(x.x), toY(x.y + k * 40) - 6, { s: px(x.big ? 2.7 : W < 700 ? 1.4 : 2), a: "c", c: x.col }); }
+    hg.globalAlpha = 1;
   }
   // quando si può continuare la combo i tasti giusti si illuminano; ogni tanto compare una combo consigliata
   const kbP = box.querySelector('.kb[data-k="P"]'), kbK = box.querySelector('.kb[data-k="K"]');
@@ -1373,37 +1440,33 @@ html.mxfight .gamebtn{display:none!important}
   }
   function comboHud(t) {
     const c = G.comboShow; if (!c) return; const e = t - c.t; if (e > 1100) { G.comboShow = null; return; }
-    const g = hg, x = c.side ? W - 18 : 18, y = SAFE + 150, pop = 1 + Math.max(0, .35 - e / 300);
-    g.save(); g.globalAlpha = Math.min(1, (1100 - e) / 250); g.textAlign = c.side ? "right" : "left"; g.textBaseline = "middle";
-    g.translate(x, y); g.scale(pop, pop);
-    g.font = `italic 400 44px "Latin Modern",Georgia,serif`; g.lineWidth = 6; g.strokeStyle = "#1d1028"; g.strokeText(c.n, 0, 0); g.fillStyle = "#ffd36b"; g.fillText(c.n, 0, 0);
-    g.font = `600 12px "Geist Mono",ui-monospace,monospace`; g.lineWidth = 4; g.strokeText("COLPI DI FILA", 0, 30); g.fillStyle = "#fff"; g.fillText("COLPI DI FILA", 0, 30);
-    g.restore();
+    const x = c.side ? W - 16 : 16, y = SAFE + (W < 700 ? 128 : 150), big = px((W < 700 ? 4 : 6) * (e < 90 ? 1.35 : 1)), a = c.side ? "r" : "l";
+    if (e > 900 && Math.floor(e / 50) % 2) return;
+    const w = T5(String(c.n), x, y, { s: big, a, c: "#fff6c8", c2: "#ff9a1e" });
+    T5(c.n > 4 ? "COLPI!!" : "COLPI!", c.side ? x - w - 8 : x + w + 8, y + big * 3, { s: px(W < 700 ? 1.6 : 2.4), a, c: "#ffffff", c2: "#ff7a5a" });
   }
   function banner(t) {
     const g = hg, b = G.banner; if (!b) return;
     const e = t - b.t, dur = b.sup ? 1300 : b.small ? 700 : 1500; if (e > dur) { G.banner = null; return; }
-    const k = Math.min(1, e / 180), out = Math.max(0, (e - dur + 250) / 250);
-    g.save(); g.globalAlpha = k * (1 - out); g.textAlign = "center"; g.textBaseline = "middle";
-    if (b.sup) {   // Super: schermo scurito e nome della mossa
-      g.fillStyle = "rgba(5,3,12,.55)"; g.fillRect(0, 0, W, H);
-      // fascia con il ritratto della mucca che entra di lato, come nelle Super da sala giochi
-      const bt = H * .34, bh = H * .32, sl = (1 - easeOut(k)) * W * .4;
-      g.fillStyle = "rgba(20,10,36,.92)"; g.fillRect(0, bt, W, bh);
-      g.save(); g.beginPath(); g.rect(0, bt, W, bh); g.clip();
-      for (let i = 0; i < 9; i++) { g.fillStyle = b.col; g.globalAlpha = .18 * k * (1 - out); g.fillRect(((e * .9 + i * 140) % (W + 200)) - 200, bt + (i * 37) % bh, 180, 3); }
-      g.globalAlpha = k * (1 - out);
-      if (b.who) { const s2 = bh / 190 * 1.5; g.translate(W * .16 - sl, bt + bh * .55 + 175 * s2); g.scale(s2, s2); drawCow(g, b.who.ch, lerpP(STANCE, ANIM.super[0], 1), e); }
-      g.restore();
-      g.fillStyle = b.col; g.fillRect(0, bt, W, 4); g.fillRect(0, bt + bh - 4, W, 4);
-      g.font = `italic 400 ${Math.round(Math.min(64, W / 11))}px "Latin Modern",Georgia,serif`; g.fillStyle = "#fff"; g.textAlign = W > 520 ? "left" : "center"; g.fillText(b.a, (W > 520 ? W * .36 : W / 2) + (1 - k) * 80, H * .5);
-      g.font = `500 12px "Geist Mono",ui-monospace,monospace`; g.fillStyle = b.col; g.fillText(b.b.toUpperCase(), W > 520 ? W * .36 : W / 2, H * .5 + Math.min(52, W / 13));
+    if (e > dur - 220 && Math.floor(e / 45) % 2) return;   // sparisce lampeggiando
+    const k = Math.min(1, e / 160), low = c => mix(/^#[0-9a-f]{6}$/i.test(c || "") ? c : "#ffd36b", "#c8321e", .5), A = String(b.a).toUpperCase();
+    g.save();
+    if (b.sup) {   // Super: schermo scurito, la mucca entra di lato e il nome della mossa
+      g.fillStyle = "rgba(5,3,12,.6)"; g.fillRect(0, 0, W, H);
+      const bt = Math.round(H * .34), bh = Math.round(H * .32), z = px(W < 700 ? 2 : 3);
+      g.fillStyle = "#160a30"; g.fillRect(0, bt, W, bh); g.beginPath(); g.rect(0, bt, W, bh); g.clip();
+      for (let i = 0; i < 14; i++) { g.fillStyle = i % 3 ? "#2e1a5e" : b.col; const hh = z * (1 + i % 2), v = 1.1 + (i * 7 % 5) * .3; g.fillRect(W + 240 - ((e * v + i * 173) % (W + 480)), bt + Math.floor((i * 37 % 97) / 97 * bh / z) * z, 120 + (i * 53 % 160), hh); }
+      if (b.who) { const p = cowSprite("ban", b.who.ch, lerpP(STANCE, ANIM.super[0], 1), Math.floor(e / 80) * 80, bh / 150 / z, 1, { key: "ban" + b.who.ch.id + b.a + Math.floor(e / 80) + z }), dw = p.c.width * z, dh = p.c.height * z;
+        g.imageSmoothingEnabled = false; g.drawImage(p.c, Math.round(W * .2 - p.ax * z - (1 - easeOut(k)) * W * .5), bt + bh * 1.86 - p.ay * z, dw, dh); }
+      g.fillStyle = b.col; g.fillRect(0, bt, W, z); g.fillRect(0, bt + bh - z, W, z);
+      const x0 = W * .4, L = PXL.wrap(A, W * .57, px(W < 700 ? 2 : 4)), ts = fit(L.reduce((m, l) => PXL.width(l) > PXL.width(m) ? l : m, ""), W * .57, W < 700 ? 2.7 : 6);
+      L.forEach((l, i) => T5(l, x0 + (1 - k) * 90, bt + bh / 2 - L.length * ts * 5 + i * ts * 10, { s: ts, c: "#ffffff", c2: b.col }));
+      T5(String(b.b).toUpperCase(), x0, bt + bh / 2 + L.length * ts * 5 + 6, { s: fit(String(b.b), W * .55, W < 700 ? 1.4 : 2), c: "#ffe14a" });
     } else if (b.small) {
-      g.font = `italic 400 ${Math.round(22 * Math.max(.8, S))}px "Latin Modern",Georgia,serif`; g.fillStyle = b.col || "#fff"; g.fillText(b.a, toX(b.who.x), toY(300));
+      const ts = fit(A, W * .8, W < 700 ? 2 : 3), hw = PXL.width(A, ts) / 2 + 6; T5(A, Math.max(hw, Math.min(W - hw, toX(b.who.x))), toY(310), { s: ts, a: "c", c: "#ffffff", c2: b.col || "#ffd36b" });
     } else {
-      g.font = `italic 400 ${Math.round(Math.min(b.big ? 110 : 80, W / 7))}px "Latin Modern",Georgia,serif`; g.fillStyle = b.col || "#fff";
-      g.fillText(b.a, W / 2, (SAFE + GY) / 2 - 20);
-      if (b.b) { g.font = `500 ${Math.round(Math.min(18, W / 26))}px "Geist Mono",ui-monospace,monospace`; g.fillStyle = "#ffd36b"; g.fillText(b.b.toUpperCase(), W / 2, (SAFE + GY) / 2 + 40); }
+      const ts = fit(A, W * .86, (b.big ? 13 : 9) * (W < 700 ? .72 : 1) * (e < 70 ? 1.3 : 1)), y = (SAFE + GY) / 2 - ts * 6;
+      T5(A, W / 2, y, { s: ts, a: "c", c: "#fff6c8", c2: low(b.col) }); if (b.b && e > 260) T5(String(b.b).toUpperCase(), W / 2, y + ts * 11, { s: fit(b.b, W * .8, W < 700 ? 2.7 : 4), a: "c", c: "#ffffff", c2: "#6be0ff" });
     }
     g.restore();
   }
@@ -1420,7 +1483,7 @@ html.mxfight .gamebtn{display:none!important}
     box.classList.toggle("ftmenu", !!over.firstElementChild);   // con una finestra aperta i tasti non la coprono
     box.classList.toggle("ftnet", !!(G && G.net));   // online niente pausa
     const rdt = Math.min(50, t - (last || t)); last = t;
-    g.setTransform(PX, 0, 0, PX, 0, 0); hg.setTransform(D, 0, 0, D, 0, 0); hg.clearRect(0, 0, W, H);
+    g = wg; g.setTransform(PX, 0, 0, PX, 0, 0); hg.setTransform(D, 0, 0, D, 0, 0); hg.clearRect(0, 0, W, H);
     if (G && G.net === "guest") NET.apply();   // chi è ospite ridisegna lo stato che manda l'host
     if (!G || !G.A) { g.fillStyle = "#0b0716"; g.fillRect(0, 0, W, H); return; }
     let dt = rdt;
@@ -1439,33 +1502,49 @@ html.mxfight .gamebtn{display:none!important}
     const T = CK;
     // telecamera: a metà fra le due mucche, dentro l'arena; se si allontanano troppo per lo schermo stretto si allarga l'inquadratura
     G.zk = (G.zk || 0) * Math.pow(.003, rdt / 1000);
-    const live = G.F.filter(f => f.st !== "ko"), xs = (live.length > 1 ? live : G.F).map(f => f.x), x0 = Math.min(...xs), x1 = Math.max(...xs);
-    const zs = Math.max(SB * .55, Math.min(SB, W / (x1 - x0 + 230))) * (1 + G.zk);
-    S += (zs - S) * Math.min(1, rdt / (G.zk > .01 ? 40 : 150));
-    const vw = W / S, mid = (x0 + x1) / 2;
-    const want = vw >= WORLD ? WORLD / 2 : Math.max(vw / 2, Math.min(WORLD - vw / 2, mid));
-    CAMX += (want - CAMX) * Math.min(1, rdt / 110);
-    g.save();
-    if (G.shake > .5) g.translate((Math.random() - .5) * G.shake, (Math.random() - .5) * G.shake);
-    background(T);
-    drawFx(T);
+    // sull'anello la telecamera segue la mia mucca e si sposta verso le altre; quando sono quasi agli antipodi torna su di me,
+    // così non salta quando la strada più corta cambia verso
+    const me = mine(), rest = G.F.filter(f => f !== me && f.st !== "ko"), pull = d => { const a = Math.abs(d); return a < 430 ? d / 2 : d / 2 * Math.max(0, 1 - (a - 430) / (WORLD / 2 - 430)); };
+    const off = rest.length ? rest.reduce((v, f) => v + pull(gap(me, f)), 0) / rest.length : 0, cam = me.x + off;
+    const span = Math.max(...[me, ...rest].map(f => Math.abs(wr(f.x - cam))));
+    const zq = Math.round(Math.min(1, W / (Math.min(span, 330) * 2 + 230) / SB) * 16) / 16;   // zoom a scatti: i pixel non tremano
+    const zs = Math.max(SB * .58, Math.min(SB, zq * SB)) * (1 + G.zk);
+    S += (zs - S) * Math.min(1, rdt / (G.zk > .01 ? 40 : 150)); if (Math.abs(zs - S) < SB * .006) S = zs;
+    CAMX += wr(cam - CAMX) * Math.min(1, rdt / 110);
+    // la telecamera si ferma sui pixel interi; anche lo scossone va a pixel interi
+    const camT = CAMX, u = S * PX; CAMX = Math.round(CAMX * u) / u;
+    // lo sfondo è la parte che costa di più: si ridisegna solo se l'inquadratura si è spostata (al massimo 30 volte al secondo) o ogni ottavo di secondo per ciò che si muove
+    const moved = CAMX !== bgAt.x || S !== bgAt.s || bc.width !== cv.width || bc.height !== cv.height || bgAt.g !== G.ladder[G.stage], since = t - bgAt.t;
+    const redo = since < 0 || moved && since > (TOUCH ? 0 : 27) || since > 125 || bgAt.g !== G.ladder[G.stage]; if (moved && !redo) CAMX = bgAt.x;
+    const shx = G.shake > .5 ? Math.round((Math.random() - .5) * G.shake * PX) : 0, shy = G.shake > .5 ? Math.round((Math.random() - .5) * G.shake * PX) : 0;
+    if (redo) {
+      if (bc.width !== cv.width || bc.height !== cv.height) { bc.width = cv.width; bc.height = cv.height; }
+      g = bg; g.setTransform(PX, 0, 0, PX, 0, 0); const T0 = background(T); if (T0) PXL.pal(bg, cv.width, cv.height, T0, 17); else PXL.post(bg, cv.width, cv.height);
+      bgAt = { x: CAMX, s: S, t, g: G.ladder[G.stage] };
+    }
+    g = wg; g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(bc, shx, shy);
+    // ombre, scie ed effetti sulla loro tela: la trasparenza diventa retinatura, come sugli schermi delle sale giochi
+    g = eg; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, ec.width, ec.height); g.setTransform(PX, 0, 0, PX, 0, 0);
+    for (const f of G.F) drawUnder(f, T);
+    drawFx(T); PXL.hard(eg, ec.width, ec.height, { da: 1, deep: 1 });
+    g = wg; g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(ec, shx, shy);
     // chi attacca sta davanti
     const act = f => f.st === "ko" ? 0 : f.st === "attack" || f.st === "cast" ? 2 : 1;
     const order = [...G.F].sort((a, b) => act(a) - act(b) || (a === mine()) - (b === mine()));
-    for (const f of order) drawFighter(f, T);
-    g.restore();
+    for (const f of order) drawFighter(f, T, shx, shy);
+    g.setTransform(PX, 0, 0, PX, 0, 0); CAMX = camT;
     if (T < G.flashUntil) { g.fillStyle = `rgba(255,250,235,${Math.min(1, (G.flashUntil - T) / 300)})`; g.fillRect(0, 0, W, H); }
     bars(T); nameTags(); floatTxt(T); comboHud(t); banner(t);
     supBtn.classList.toggle("ready", mine().meter >= 100);
   }
-  // online: sopra ogni mucca il nome (oro e «tu» per la propria, «bot» per i bot) nel colore del suo lato e un triangolino
+  // online: sopra ogni mucca il nome (oro e «tu» per la propria, «bot» per i bot) nel colore del suo lato e un triangolino;
+  // chi è fuori dall'inquadratura ha una freccia sul bordo dalla parte in cui si arriva prima
   function nameTags() {
-    if (G.net) for (const f of G.F) { if (f.st === "ko") continue;
-      const x = toX(f.x), y = toY(f.y + 280), me = f === mine(), col = me ? "#ffd36b" : f.tm ? "#ff9a5c" : "#b18cff";
-      const nm = me ? "tu" : f.cpu ? "bot" : (f.pname || f.ch.name.split(" ").pop());
-      const g = hg; g.save(); g.globalAlpha = .88; g.fillStyle = col; g.beginPath(); g.moveTo(x - 6, y - 7); g.lineTo(x + 6, y - 7); g.lineTo(x, y); g.fill();
-      g.font = `600 ${W < 500 ? 11 : 12}px "Geist",system-ui,sans-serif`; g.textAlign = "center"; g.textBaseline = "bottom";
-      g.lineWidth = 3; g.strokeStyle = "rgba(11,7,22,.75)"; g.strokeText(nm, x, y - 10); g.fillText(nm, x, y - 10); g.restore(); }
+    for (const f of G.F) { if (f.st === "ko") continue;
+      const me = f === mine(), x = toX(f.x), col = me ? "#ffe14a" : f.tm ? "#ff9a5c" : "#b18cff", ts = px(W < 700 ? 1.4 : 2);
+      if (!me && (x < -24 || x > W + 24)) { const l = x < 0; if (Math.floor(CK / 260) % 3) T5(l ? "←" : "→", l ? 8 : W - 8, toY(150), { s: px(W < 700 ? 3 : 4), a: l ? "l" : "r", c: "#ffffff", c2: col }); continue; }
+      if (!G.net) continue;
+      const nm = (me ? "tu" : f.cpu ? "bot" : (f.pname || f.ch.name.split(" ").pop())).toUpperCase(); T5(nm, x, toY(f.y + 285) - ts * 12, { s: ts, a: "c", c: col }); T5("↓", x, toY(f.y + 285) - ts * 3, { s: ts, a: "c", c: col, }); }
   }
   function timeUp() {
     G.phase = "koing"; G.koT = now(); G.slowmo = 0;
@@ -1487,13 +1566,13 @@ html.mxfight .gamebtn{display:none!important}
   }
 
   // ------------------------------------------------------------------ schermate
-  function portrait(c, ch, big) {
-    const r = Math.min(2, window.devicePixelRatio || 1) * .75, s = c.clientWidth || 120; c.width = c.height = Math.round(s * r);
-    const x = c.getContext("2d"); x.setTransform(r, 0, 0, r, 0, 0); x.clearRect(0, 0, s, s);
-    const gr = x.createRadialGradient(s / 2, s * .4, 4, s / 2, s / 2, s * .7); gr.addColorStop(0, ch.aura + "55"); gr.addColorStop(1, "rgba(0,0,0,0)"); x.fillStyle = gr; x.fillRect(0, 0, s, s);
-    const k = s / (big ? 280 : 275);
-    x.translate(s * .5, s * .97); x.scale(k, k);
-    drawCow(x, ch, { ...STANCE, eye: "fierce" }, 0);
+  function portrait(c, ch, big) {   // anche i ritratti sono sprite: 92 pixel di lato
+    const n = big ? 104 : 92; c.width = c.height = n; c.style.imageRendering = "pixelated";
+    const x = c.getContext("2d"), a = PXL.rgb(/^#[0-9a-f]{6}/i.test(ch.aura) ? ch.aura : "#b18cff");
+    x.clearRect(0, 0, n, n);
+    const gr = x.createRadialGradient(n / 2, n * .42, 2, n / 2, n / 2, n * .62); gr.addColorStop(0, `rgba(${a},.4)`); gr.addColorStop(1, `rgba(${a},0)`); x.fillStyle = gr; x.fillRect(0, 0, n, n);
+    PXL.hard(x, n, n, { da: 1, deep: 1 });
+    const p = cowSprite("por", ch, { ...STANCE, eye: "fierce" }, 0, n / 262, 1); x.drawImage(p.c, Math.round(n * .48) - p.ax, Math.round(n * .97) - p.ay);
   }
   function movesHtml(ch) {
     // i tasti come appaiono sullo schermo: frecce, Pugno (arancio) e Calcio (viola)
@@ -1529,7 +1608,7 @@ html.mxfight .gamebtn{display:none!important}
       <div class="ftact"><button class="go" id="ftGo" type="button">Contro i bot</button> <button class="go alt" id="ftNet" type="button">Online 1 contro 1</button> <button class="go alt" id="ftNet2" type="button">Online 2 contro 2</button><br>
       <button class="ghost" id="ftMv" type="button">Mosse</button> <button class="ghost${ECO ? " on" : ""}" id="ftEco" type="button" aria-pressed="${ECO}">Risparmio energetico</button>
       <small class="rec">Record personale ${rec()}</small></div></div></div>`;
-    let cur = byId(sel) ? sel : CH[0].id;
+    let cur = byId(sel) ? sel : CH[0].id; if (KX && !box.querySelector(".ftcb")) box.querySelector("#ftPause").after(KX.button("fight", { small: 1, cls: "ftcb", done: () => { if (over.querySelector(".ftsel")) fitSel(); } }));   // sta al posto di Pausa: nel pannello toglierebbe spazio alle mucche
     const desc = () => { const c = byId(cur); over.querySelector("#ftDesc").innerHTML = `<b style="color:var(--f-ink)">${esc(c.name)}</b> · ${esc(DESC[c.id])}`; try { localStorage.setItem("milkex.fight.ch", cur); } catch { } };
     over.querySelectorAll(".ch").forEach(b => {
       b.onclick = e => { e.stopPropagation(); cur = b.dataset.id; over.querySelectorAll(".ch").forEach(x => x.classList.toggle("sel", x === b)); desc(); SFX("clic"); };
@@ -1550,7 +1629,7 @@ html.mxfight .gamebtn{display:none!important}
     pan.classList.toggle("wide", wide);
     pan.classList.remove("scroll", "lean"); pan.querySelectorAll(".sub").forEach(x => x.hidden = false);
     const fits = () => pan.scrollHeight <= pan.clientHeight + 1;
-    const avail = () => pan.classList.contains("wide") ? pan.clientWidth - 36 - 18 - Math.min(300, Math.max(220, pan.clientWidth * .3)) : grid.clientWidth || pan.clientWidth - 28;
+    const avail = () => pan.classList.contains("wide") ? pan.clientWidth - 36 - 18 - Math.min(300, Math.max(220, pan.clientWidth * .3)) : pan.clientWidth - (cs => parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight))(getComputedStyle(pan));   // non la griglia: dopo una rotazione è ancora larga come prima
     const lay = (cols, cw) => { grid.style.gridTemplateColumns = `repeat(${cols},${cw}px)`; grid.dataset.cols = cols; };
     let ok = false;
     // prima con i nomi sotto i ritratti, poi anche senza il sottotitolo
@@ -1567,7 +1646,7 @@ html.mxfight .gamebtn{display:none!important}
       pan.querySelectorAll(".sub").forEach(x => x.hidden = false); pan.classList.remove("lean");
       const cols = 4; lay(cols, Math.max(66, Math.min(130, Math.floor((avail() - gap * (cols - 1)) / cols)))); pan.classList.add("scroll");
     }
-    pan.querySelectorAll(".ch").forEach(b => portrait(b.querySelector("canvas"), byId(b.dataset.id)));
+    pan.querySelectorAll(".ch").forEach(b => portrait(b.querySelector("canvas"), dress(byId(b.dataset.id))));
   }
   addEventListener("resize", () => { if (!box.hidden) requestAnimationFrame(() => { size(); fitSel(); }); });
 
@@ -1636,7 +1715,7 @@ html.mxfight .gamebtn{display:none!important}
       const ul = over.querySelector("#ftList"); if (!ul) return;
       if (!list.length) { ul.innerHTML = `<li class="empty">Per ora non aspetta nessun altro. Resta qui: appena arriva qualcuno compare nell'elenco.</li>`; return; }
       ul.innerHTML = list.map(x => { const c = byId(x.ch) || CH[0];
-        return `<li><canvas data-ch="${c.id}"></canvas><span><b>${who(x)}</b><small>${esc(c.name)} · Elo ${x.elo}</small></span>
+        return `<li><canvas data-ch="${c.id}"></canvas><span><b>${who(x)}</b><small>${esc(c.name)} · Elo ${+x.elo || 0}</small></span>
           <button type="button" class="go" data-id="${esc(x.id)}"${asking ? " disabled" : ""}>${asking === x.id ? "Sfida inviata…" : "Sfida"}</button></li>`; }).join("");
       ul.querySelectorAll("canvas").forEach(c => requestAnimationFrame(() => portrait(c, byId(c.dataset.ch))));
       ul.querySelectorAll("button[data-id]").forEach(b => b.onclick = () => {
@@ -1655,7 +1734,7 @@ html.mxfight .gamebtn{display:none!important}
     function asked(f) {
       const box = over.querySelector("#ftAsk"); if (!box) return out({ t: "answer", from: f.id, ok: false });
       const c = byId(f.ch) || CH[0]; SFX("giusto");
-      box.innerHTML = `<div class="ftask"><canvas></canvas><div><b>${who(f)}</b> ti sfida<small>${esc(c.name)} · Elo ${f.elo}</small></div>
+      box.innerHTML = `<div class="ftask"><canvas></canvas><div><b>${who(f)}</b> ti sfida<small>${esc(c.name)} · Elo ${+f.elo || 0}</small></div>
         <button class="go" type="button" data-ok="1">Accetta</button><button class="ghost" type="button" data-ok="0">Rifiuta <span>15</span></button></div>`;
       requestAnimationFrame(() => { const cv = box.querySelector("canvas"); if (cv) portrait(cv, c); });
       let n = 15; const t = setInterval(() => { n--; const sp = box.querySelector("span"); if (sp) sp.textContent = n; if (n <= 0) answer(false); }, 1000);
@@ -1773,7 +1852,7 @@ html.mxfight .gamebtn{display:none!important}
       if (G.net === "host") newMatch();
     }
     // host: lo stato della partita, compatto (numeri arrotondati, niente bot né memoria dei tasti)
-    const SKIP = { ai: 1, buf: 1, cd: 1, want: 1, jobs: 1, sfxq: 1, me: 1, ladder: 1, ghost: 1 };
+    const SKIP = { ai: 1, seen: 1, buf: 1, cd: 1, want: 1, jobs: 1, sfxq: 1, me: 1, ladder: 1, ghost: 1 };
     function send(t) {
       if (!ws || ws.readyState !== 1 || t - lastSend < 33) return; lastSend = t;
       const fz = f => { const o = {}; for (const k in f) if (!SKIP[k]) o[k] = k === "ch" ? f.ch.id : f[k]; return o; };
@@ -1823,6 +1902,7 @@ html.mxfight .gamebtn{display:none!important}
         <p id="ftElo">${t2 ? "il 2 contro 2 non conta per la classifica" : "aggiorno la classifica…"}</p>
         <button class="go" id="ftAgainN" type="button">Un altro incontro</button> <button class="ghost" id="ftSel" type="button">Cambia mucca</button></div>`;
       if (!t2) elo(over.querySelector("#ftElo"));
+      if (KX) over.querySelector("#ftAgainN").before(KX.row("fight", KX.earn("fight", won ? 40 : 15)));
       const ch = myCh;
       over.querySelector("#ftAgainN").onclick = () => { SFX("clic"); G = null; (t2 ? find2 : find)(ch); };
       over.querySelector("#ftSel").onclick = () => { SFX("clic"); quit(); G = null; selectScreen(); };
@@ -1851,17 +1931,18 @@ html.mxfight .gamebtn{display:none!important}
     const opp = G.ladder[G.stage];
     over.innerHTML = `<div><div class="kick">incontro ${G.stage + 1} di ${G.ladder.length}</div><h2>${esc(G.me.name)} <em>contro</em><br>${esc(opp.name)}</h2>
       <div class="sub">${esc(opp.who)} · ${esc(opp.tag)}<br>arena: ${esc(STAGES[opp.id].name)}</div><div class="chs" style="grid-template-columns:1fr 1fr;max-width:340px;margin:10px auto"><div class="ch"><canvas></canvas></div><div class="ch"><canvas style="transform:scaleX(-1)"></canvas></div></div>
-      <p>${esc(DESC[opp.id])}</p><button class="go" type="button">Inizia</button></div>`;
+      <p>${esc(DESC[opp.id])}</p><p class="ftnote" aria-label="difficoltà ${Math.min(7, G.stage + 1)} su 7">Difficoltà <span style="color:#ffd36b">${"★".repeat(Math.min(7, G.stage + 1))}</span><span style="opacity:.35">${"★".repeat(Math.max(0, 6 - G.stage))}</span></p><button class="go" type="button">Inizia</button></div>`;
     const cs = over.querySelectorAll("canvas"); requestAnimationFrame(() => { portrait(cs[0], G.me); portrait(cs[1], opp); });
     over.querySelector("button.go").onclick = () => { over.innerHTML = ""; SFX("clic"); MUSIC(true); newMatch(); };
   }
   function matchWon() {
     G.phase = "over"; G.score += 1000 * (G.stage + 1); SFX("giusto");
-    const opp = G.ladder[G.stage];
+    const opp = G.ladder[G.stage], mu = KX ? KX.earn("fight", 25 + 10 * G.stage) : 0; G.muu = (G.muu || 0) + mu;
     G.stage++;
     if (G.stage >= G.ladder.length) return endScreen(true);
     over.innerHTML = `<div><div class="kick">vittoria</div><h2>Hai battuto <em>${esc(opp.name)}</em></h2><div class="big">${G.score}</div><p>punti finora · prossimo incontro ${G.stage + 1} di ${G.ladder.length}</p>
       <button class="go" type="button">Avanti</button></div>`;
+    if (KX) over.querySelector("button.go").before(KX.row("fight", mu, { done: () => { G.me = dress(byId(G.me.id)); } }));
     over.querySelector("button.go").onclick = () => { SFX("clic"); stageScreen(); };
   }
   function matchLost() {
@@ -1871,7 +1952,7 @@ html.mxfight .gamebtn{display:none!important}
       setTimeout(() => {
         const host = document.createElement("div"); over.replaceChildren(host);
         window.MX_QUIZ(host, ok => {
-          if (ok === "restart") { over.innerHTML = ""; return selectScreen(); }
+          if (ok === "restart") { over.innerHTML = ""; if (KX) KX.earn("fight", 10); return selectScreen(); }
           if (!ok) { over.innerHTML = ""; return endScreen(false); }
           over.innerHTML = "";
           // si rigioca il round decisivo con l'energia piena per tutte e due
@@ -1889,10 +1970,11 @@ html.mxfight .gamebtn{display:none!important}
     if (isRec) { try { localStorage.setItem("milkex.fight", G.score); } catch { } }
     SFX(won || isRec ? "record" : "mimi-fine");
     over.innerHTML = `<div><div class="kick">${won ? "scalata completata" : isRec ? "nuovo record" : "fine dell'esperimento"}</div>
-      <h2>${won ? "Premio <em>Nobel</em>!" : isRec ? "Record!" : "<em>K.O.</em>"}</h2><div class="sub">${won ? esc(G.me.name) + " ha battuto tutta la storia della fisica" : "sei arrivata all'incontro " + (G.stage + 1) + " di " + G.ladder.length}</div>
+      <h2>${won ? "Premio <em>Muubel</em>!" : isRec ? "Record!" : "<em>K.O.</em>"}</h2><div class="sub">${won ? esc(G.me.name) + " ha battuto tutta la storia della fisica" : "sei arrivata all'incontro " + (G.stage + 1) + " di " + G.ladder.length}</div>
       <div class="big">${G.score}</div><p>record personale ${Math.max(best, G.score)}</p>
       <div class="ftsend"><ol id="ftTop"></ol></div><p class="ftnote">Il punteggio va nella classifica dei giochi: la trovi con la coppa nella schermata dei giochi.</p>
       <button class="go" id="ftAgain" type="button">Gioca ancora</button></div>`;
+    if (KX) { G.muu = (G.muu || 0) + KX.earn("fight", won ? 150 : 10); over.querySelector("#ftAgain").before(KX.row("fight", G.muu)); }
     over.querySelector("#ftAgain").onclick = () => { SFX("clic"); selectScreen(); };
     if (window.MX_SCORE_UI) window.MX_SCORE_UI(over.querySelector("#ftTop"), "fight", Math.max(best, G.score)); else over.querySelector("#ftTop").remove();
   }
@@ -1986,5 +2068,6 @@ html.mxfight .gamebtn{display:none!important}
     if (window.MX_SFX_PRELOAD) window.MX_SFX_PRELOAD("nightmare-colpito", "nightmare-danno", "nightmare-sparo", "clic");
   });
   // per l'icona del gioco in MILKeX Mobile e Games
+  if (KX) KX.art.fight = (c, it, s) => { if (it.s !== "manto" && it.s !== "colpi") return; const o = CH.find(x => x.id === (localStorage.getItem("milkex.fight.ch") || "")) || CH[5], v = it.v; const gr = c.createRadialGradient(s / 2, s * .45, 4, s / 2, s / 2, s * .7); gr.addColorStop(0, (v.c || "#b18cff") + (v.c ? "dd" : "66")); gr.addColorStop(1, "#1a1030"); c.fillStyle = gr; c.fillRect(0, 0, s, s); c.translate(s / 2, s * .97); c.scale(s / 262, s / 262); drawCow(c, v.fur ? { ...o, ...v } : o, { ...STANCE, eye: "fierce" }, 0); return true; };
   window.MX_FIGHT_PORTRAIT = (c, id) => portrait(c, byId(id) || CH[0], true);
 })();
