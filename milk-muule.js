@@ -465,7 +465,7 @@ const MUULE_LEVELS = [
 .mxml .nd.now::before{content:"";position:absolute;inset:-9px -9px -1px;border-radius:50%;border:4px solid #fff;animation:uN 1.1s ease-in-out infinite alternate}@keyframes uN{to{inset:-14px -14px -6px;border-color:var(--wc)}}
 .mxml .nd .sts{position:absolute;bottom:-18px;left:50%;transform:translateX(-50%);display:flex}.mxml .nd .sts svg{width:19.5px;height:19.5px;margin:0 -1px}.mxml .nd .sts svg:nth-child(2){transform:translateY(3px)}
 .mxml .nd small{position:absolute;z-index:1;top:-20px;border-radius:7px;left:50%;transform:translateX(-50%);font:600 12px/1 "Geist Mono",monospace;color:#ffd35c;background:var(--ink);padding:3px 6px;white-space:nowrap}
-.mxml .ucow{position:absolute!important;width:104px!important;height:78px!important;pointer-events:none;image-rendering:pixelated}.mxml .udec{position:absolute;width:66px;height:66px;opacity:.6;pointer-events:none}.mxml .udec canvas{width:66px;height:66px;display:block;image-rendering:pixelated}
+.mxml .ucow{position:absolute!important;width:104px!important;height:78px!important;pointer-events:none;image-rendering:pixelated}.mxml .udec{position:absolute;width:66px;height:66px;opacity:.6;pointer-events:none}.mxml .udec canvas{width:66px;height:66px;display:block;image-rendering:auto!important}
 /* partita */
 .mxml .upl{position:absolute;inset:0;padding:calc(64px + env(safe-area-inset-top)) 8px calc(10px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:8px}.mxml .upl[hidden]{display:none}.mxml .upl>*{position:relative}
 .mxml .utop{width:min(560px,100%);display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:stretch;flex:none;padding-top:4px}
@@ -535,7 +535,7 @@ html.mxmuule .gamebtn{display:none!important}html.mxeco .mxml .nd.now::before{an
     for (let k = 1; k < pts.length; k++) { const [a, b] = pts[k - 1], [e, f] = pts[k], m = (f - b) / 2; for (let i = 1; i < 6; i++) { const u = i / 6, v = 1 - u; P.push([(v * v * v * a + 3 * v * v * u * a + 3 * v * u * u * e + u * u * u * e) / 100 * W / Q | 0, (v * v * v * b + 3 * v * v * u * (b + m) + 3 * v * u * u * (f - m) + u * u * u * f) / Q | 0]); } }
     for (const [i, y] of P) x.drawImage(st, i - 5, y - 5);
   }
-  const decC = new Map(); function decor(k) { let c = decC.get(k); if (!c) { c = PX.mk(33, 33); const x = c.getContext("2d"); try { x.drawImage(IMG[k], 0, 0, 33, 33); } catch { } decC.set(k, c); } const o = PX.mk(33, 33); o.getContext("2d").drawImage(c, 0, 0); return o; }
+  const decC = new Map(); function decor(k) { let c = decC.get(k); if (!c) { c = PX.mk(132, 132); const x = c.getContext("2d"); try { x.drawImage(IMG[k], 0, 0, 132, 132); } catch { } decC.set(k, c); } const o = PX.mk(132, 132); o.getContext("2d").drawImage(c, 0, 0); return o; }
   function paintMap() {
     if (box.hidden || map.hidden) return; map.querySelectorAll(".uw").forEach((e, w) => { ground(e.querySelector(".ubg"), w, e.clientWidth, e.clientHeight, Math.min(w + 1, MONDI.length - 1)); const y = e.querySelector(".uway"); trail(y.querySelector(".ubg"), e.pts, y.clientWidth, y.clientHeight, MONDI[w].c); });
     imgs().then(() => map.querySelectorAll(".udec").forEach(e => { if (!e.firstChild) e.append(decor(e.dataset.k)); }));
@@ -575,8 +575,7 @@ html.mxmuule .gamebtn{display:none!important}html.mxeco .mxml .nd.now::before{an
   let G = null, IMG = {}, cell = 40, dpr = 1, raf = 0, idle = 0, SP = new Map();
   const imgs = () => imgs.p || (imgs.p = Promise.all(Object.keys(SRC).map(k => new Promise(r => { const m = new Image(); m.onload = m.onerror = r; m.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg(SRC[k])); IMG[k] = m; }))));
   // gli oggetti si disegnano una volta sola alla misura giusta, poi si copiano: costa molto meno batteria
-  const tile = c => { const k = "t" + c + cell; let q = SP.get(k); if (!q) { const n = Math.max(8, Math.round(cell / 2)); q = G3.plate({ pw: n, ph: n, col: c, ln: "#150e29", r: 3 }); SP.set(k, q); } return q; };
-  function spr(k) { let c = SP.get(k); if (c) return c; const z = Math.max(8, Math.round(cell / 1.5)); c = document.createElement("canvas"); c.width = c.height = z; const x = c.getContext("2d", { willReadFrequently: true }); x.imageSmoothingQuality = "high"; try { x.drawImage(IMG[k], 0, 0, z, z); } catch { } if (!["ice1", "ice2", "worm", "exit", "ent"].includes(k)) G3.puff(c, z * .3); const o = document.createElement("canvas"), m = Math.max(1, Math.round(cell * dpr / z)); o.width = o.height = z * m; const y = o.getContext("2d"); y.imageSmoothingEnabled = false; y.drawImage(c, 0, 0, z * m, z * m); SP.set(k, o); return o; }
+  function spr(k) { let c = SP.get(k); if (c) return c; const z = Math.max(8, Math.round(cell * dpr)); c = document.createElement("canvas"); c.width = c.height = z; const x = c.getContext("2d"); x.imageSmoothingQuality = "high"; try { x.drawImage(IMG[k], 0, 0, z, z); } catch { } SP.set(k, c); return c; }
   const put = (k, x, y, s = 1, a = 1, rot = 0) => { if (a <= 0 || s <= 0) return; g.globalAlpha = a; const z = cell * s; if (rot) { g.save(); g.translate(x, y); g.rotate(rot); g.drawImage(spr(k), -z / 2, -z / 2, z, z); g.restore(); } else g.drawImage(spr(k), x - z / 2, y - z / 2, z, z); g.globalAlpha = 1; };
   const cx = i => (i % G.S.w + .5) * cell, cy = i => ((i / G.S.w | 0) + .5) * cell, pk = p => p.t ? "milk" : p.s === BH ? "bh" : "c" + p.c + ["", "h", "v", "s", "", "n"][p.s];
   function drawPiece(p, x, y, s = 1, a = 1, rot = 0) {
@@ -586,7 +585,7 @@ html.mxmuule .gamebtn{display:none!important}html.mxeco .mxml .nd.now::before{an
   const WC = ["#1f9d97", "#d0457a", "#c79a00"];
   function draw() {
     if (!G) return; const S = G.S, V = G.V, t = performance.now(), W = S.w * cell, H = S.h * cell, cs = G.cs; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
-    for (let i = 0; i < S.N; i++) { if (S.hole[i]) continue; const x = (i % S.w) * cell, y = (i / S.w | 0) * cell; g.imageSmoothingEnabled = false; g.drawImage(tile((i % S.w + (i / S.w | 0)) & 1 ? cs[0] : cs[1]), x, y, cell, cell);
+    for (let i = 0; i < S.N; i++) { if (S.hole[i]) continue; const x = (i % S.w) * cell, y = (i / S.w | 0) * cell; g.fillStyle = (i % S.w + (i / S.w | 0)) & 1 ? cs[0] : cs[1]; g.fillRect(x + 1, y + 3, cell - 2, cell - 6); g.fillRect(x + 3, y + 1, cell - 6, cell - 2);
       if (V.ice[i]) put("ice" + V.ice[i], x + cell / 2, y + cell / 2, .98); if (S.exit[i]) { g.save(); g.globalAlpha = .9; g.restore(); put("exit", x + cell / 2, y + cell / 2 + cell * .04); }
       const j = S.worm[i]; if (j >= 0) { const q = G.wn[i]; g.fillStyle = WC[q]; g.globalAlpha = .9; g.beginPath(); g.arc(x + cell / 2, y + cell / 2, cell * .48, 0, 7); g.fill(); g.globalAlpha = 1; put("worm", x + cell / 2, y + cell / 2, 1.18); } }
     const A = G.A; g.save(); g.beginPath(); g.rect(0, 0, W, H); g.clip();

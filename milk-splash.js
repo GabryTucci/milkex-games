@@ -6,7 +6,7 @@
    Chiaro (mondo quantistico): gli orbitali dell'idrogeno. Ogni punto è una posizione possibile dell'elettrone, estratta da |ψ|²;
    il colore è il segno di ψ (arancione +, viola −). L'atomo assorbe un fotone alla volta e sale 1s → 2p → 3d → 4f, poi torna
    giù a cascata emettendo tre fotoni; la nuvola si stringe sul nucleo e da lì nasce il logo.
-   Alla fine il logo passa da pixel a nitido; quando l'app è pronta la scena si apre dal centro.
+   Il logo resta a pixel anche alla fine; quando l'app è pronta la scena si apre dal centro.
    Le finestre di aggiornamento e installazione (setupui.py) usano la stessa scena con window.MILKEX_JOB = {rc, p, done}: invece di
    seguire l'orologio, atomo e stelle seguono l'avanzamento p, e il logo nasce quando done è vero.
    Va incluso subito dopo <div id="splash">: parte appena common.js aggiunge la classe "go". */
@@ -37,7 +37,7 @@ ${still ? "#splash .sp-name,#splash .sp-sub,#splash .sp-bar,#splash .sp-bar i,#s
   document.head.append(css);
   const mk = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
   const cv = mk(1, 1); cv.className = "spc"; sp.prepend(cv);          // la scena, a bassa risoluzione
-  const fv = mk(1, 1); fv.className = "spc spf"; sp.append(fv);      // davanti: il logo nitido e la metà vicina dell'orbita
+  const fv = mk(1, 1); fv.className = "spc spf"; sp.append(fv);      // davanti: il logo e la metà vicina dell'orbita
   const ctx = cv.getContext("2d"), fx = fv.getContext("2d");
 
   const u32 = s => (0xff000000 | parseInt(s.slice(5, 7), 16) << 16 | parseInt(s.slice(3, 5), 16) << 8 | parseInt(s.slice(1, 3), 16)) >>> 0;
@@ -170,7 +170,7 @@ ${still ? "#splash .sp-name,#splash .sp-sub,#splash .sp-bar,#splash .sp-bar i,#s
       v *= glow; if (hole[k]) C[y * w + x] = 0xff0e0608; if (v > .035) { const c = v * HN + bay(x, y) - .75; if (c >= 0) C[y * w + x] = HEAT[min(HN - 1, floor(c))]; }
     }
     kilonova(still ? 9000 : b);
-    if (t < TM + 400 || t >= END) return;   // da END in poi il logo lo disegna sharp()
+    if (t < TM + 400 || t >= END) return;   // da END in poi il logo lo disegna logo()
     // l'ombra diventa il disco del logo e la μ si accende a spirale, come luce che riesce
     const n = T.n, c = (n - 1) / 2, a0 = sm((t - TM - 400) / 220), a1 = (t - TM - 520) / 520; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
       const p = T.d[y * n + x]; if (!p) continue; const dx = x - c, dy = y - c, r = hypot(dx, dy) / c, X = cx + x - c, Y = cy + y - c; if (X < 0 || Y < 0 || X >= w || Y >= h) continue; const ring = r > .88; if (a0 < bay(x, y)) continue; const o = ((atan2(dy, dx) / TAU + 1.25 + r * .55) % 1) * .72, q = a1 - o;
@@ -226,7 +226,7 @@ ${still ? "#splash .sp-name,#splash .sp-sub,#splash .sp-bar,#splash .sp-bar i,#s
     // ombra a terra
     const sh = cy + R + 5, sw = R * (.35 + .4 * b); for (let j = -2; j <= 2; j++) for (let i = -round(sw); i <= sw; i++) { const e = 1 - (i / sw) ** 2 - (j / 2.6) ** 2, X = cx + i, Y = sh + j; if (e * .75 * sm(u * 2) > bay(X, Y) && X >= 0 && X < w && Y >= 0 && Y < h) C[Y * w + X] = 0xffb9c6cf; }
     if (t > END + 60) orbit(t - END - 60, true);
-    if (t < END) coin(cx, y, rr, ang, u);   // da END in poi lo disegna sharp()
+    if (t < END) coin(cx, y, rr, ang, u);   // da END in poi lo disegna logo()
   }
   // il logo come una moneta spessa che gira attorno all'asse verticale
   function coin(X0, Y0, r, a, u) {
@@ -244,22 +244,21 @@ ${still ? "#splash .sp-name,#splash .sp-sub,#splash .sp-bar,#splash .sp-bar i,#s
   }
 
   // ==================================================================== regia
-  let END = job ? Infinity : 2400; const FADE = 620;
+  let END = job ? Infinity : 2400;
   function follow(t) {   // l'avanzamento decide quando arrivano i fotoni e quando si fondono le stelle
     if (dark) { if (job.done && END === Infinity && t > 900) { QF = HQ[(hi - 1) & HN2 - 1]; TM = t + FIN; END = TM + 1000; } advance(t); if (t < TM) PM = HP[(hi - 1) & HN2 - 1]; return; }
     for (let i = 0; i < 3; i++) if (JUMP[i] === Infinity && (job.done || job.p >= (i + 1) / 4)) JUMP[i] = max(t + 260, i ? JUMP[i - 1] + 360 : 330);
     if (job.done && END === Infinity) { FALL = max(t, JUMP[2] + 420); BORN = FALL + 150; END = BORN + 830; }
   }
-  function sharp(t) {   // dal pixel al nitido: il logo a pixel sfuma piano sopra quello vero
-    fx.setTransform(1, 0, 0, 1, 0, 0); fx.clearRect(0, 0, fv.width, fv.height); if (t < END) return; const s = (R * 2 + 1) * P * D, x = (cx - R) * P * D, y = (cy - R) * P * D;
-    fx.imageSmoothingEnabled = true; fx.imageSmoothingQuality = "high"; fx.drawImage(LOGO, x, y, s, s);
-    const a = 1 - sm((t - END) / FADE); if (a > 0) { fx.globalAlpha = a; fx.imageSmoothingEnabled = false; fx.drawImage(T.c, x, y, s, s); fx.globalAlpha = 1; }
+  function logo(t) {   // da END in poi il logo resta a pixel, uguale all'ultimo fotogramma della scena
+    fx.setTransform(1, 0, 0, 1, 0, 0); fx.clearRect(0, 0, fv.width, fv.height); if (t < END) return; const s = (R * 2 + 1) * P * D;
+    fx.imageSmoothingEnabled = false; fx.drawImage(T.c, (cx - R) * P * D, (cy - R) * P * D, s, s);
     if (!dark && !still && t > END + 60) orbit(t - END - 60, false);
   }
   function open(u) {   // l'app è pronta: la scena si apre dal centro
     const m = hypot(max(cx, w - cx), max(cy, h - cy)) + 24, r = m * u ** 1.7, th = 10 + 16 * u, A = dark ? HEAT[6] : u32("#e8742f"), B = dark ? HEAT[2] : u32("#7a4fd0");
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const d = r - hypot(x - cx, y - cy); if (d < 0) continue; C[y * w + x] = d / th > bay(x, y) ? 0 : d < th * .4 ? A : B; }
-    fx.globalCompositeOperation = "destination-out"; fx.beginPath(); fx.arc((cx + .5) * P * D, (cy + .5) * P * D, r * P * D, 0, TAU); fx.fill(); fx.globalCompositeOperation = "source-over";   // il logo nitido se ne va con l'apertura
+    fx.globalCompositeOperation = "destination-out"; fx.beginPath(); fx.arc((cx + .5) * P * D, (cy + .5) * P * D, r * P * D, 0, TAU); fx.fill(); fx.globalCompositeOperation = "source-over";   // il logo se ne va con l'apertura
   }
   let t0 = 0, last = 0, cost = 0, o0 = 0, drawn = "";
   function frame(now) {
@@ -268,7 +267,7 @@ ${still ? "#splash .sp-name,#splash .sp-sub,#splash .sp-bar,#splash .sp-bar i,#s
     if (!sp.classList.contains("go")) return; if (!t0) { setup(); t0 = performance.now(); place(); if (!dark) paper(); }
     const gone = sp.classList.contains("out"); if (gone && !o0) o0 = now; if (now - last < (cost > 11 ? 30 : 14)) return; last = now;
     if (still) { const k = w + "x" + h + gone; if (k === drawn) return; drawn = k; if (gone) { cv.style.opacity = fv.style.opacity = 0; return; } }
-    const p0 = performance.now(), t = still ? 9000 : max(0, now - t0); if (job) follow(t); dark ? spaceScene(t) : quantumScene(t); sharp(t); if (gone) open(cl((now - o0) / 440)); ctx.putImageData(im, 0, 0); cost += (performance.now() - p0 - cost) * .15; if (!still && !window.MILKEX_JOB && ++n > 8 && cost > 45 && !gone) calm();
+    const p0 = performance.now(), t = still ? 9000 : max(0, now - t0); if (job) follow(t); dark ? spaceScene(t) : quantumScene(t); logo(t); if (gone) open(cl((now - o0) / 440)); ctx.putImageData(im, 0, 0); cost += (performance.now() - p0 - cost) * .15; if (!still && !window.MILKEX_JOB && ++n > 8 && cost > 45 && !gone) calm();
   }
   // I calcoli partono solo con la classe "go", cioè quando l'app è già caricata: prima la terrebbero ferma. Sui dispositivi lenti
   // la scena diventa un'immagine sola, così il resto dell'avvio non aspetta.

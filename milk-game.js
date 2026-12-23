@@ -318,7 +318,7 @@ html.mxplaying.mxmini{overflow:auto!important}
   const LOW = matchMedia("(pointer:coarse)").matches || innerWidth < 700;
   const SB = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, "shadowBlur"); let ECO = ecoOn();
   Object.defineProperty(ctx, "shadowBlur", { set(v) { if (!LOW && !ECO) SB.set.call(ctx, v); }, get() { return LOW || ECO ? 0 : SB.get.call(ctx); } });
-  let W = 0, H = 0, D = 1, BY = 0, LIFT = 0;
+  let W = 0, H = 0, D = 1, BY = 0, LIFT = 0; const SHR = 64, SHY = 65;   // raggio dello scudo e altezza del suo centro
   // telefono e tablet: l'astronave sta più in alto, sopra il dito che la guida dalla striscia in basso
   const TOUCH = matchMedia("(pointer:coarse)").matches;
   const size = () => { D = Math.min(ECO ? 1 : innerWidth < 700 ? 1.5 : 2, devicePixelRatio || 1); W = box.clientWidth || innerWidth; H = box.clientHeight || innerHeight; cv.width = W * D; cv.height = H * D;
@@ -556,9 +556,10 @@ html.mxplaying.mxmini{overflow:auto!important}
       }
       for (let i = G.bombs.length - 1; i >= 0; i--) {
         const b = G.bombs[i]; b.y += (b.v || .28) * dt;
+        if (G.fx.form) {   // il formulario: i colpi si fermano sulla superficie della sfera
+          const dx = b.x - G.ship.x, dy = b.y - (BY - SHY); if (Math.abs(dy) < SHR && Math.hypot(dx, dy) < SHR + (b.big ? 10 : 2)) { G.bombs.splice(i, 1); G.shHit = [Math.atan2(dy, dx), t]; G.boom.push({ x: b.x, y: b.y, t, c: "#e3ecff" }); window.MX_SFX("lab-rimbalzo", .5); continue; } }
         if (Math.abs(b.x - G.ship.x) < (b.big ? 36 : 24) && b.y > BY - 84 && b.y < BY - 36) {
           G.bombs.splice(i, 1);
-          if (G.fx.form) { G.boom.push({ x: b.x, y: b.y, t, c: "#bcd4ff" }); continue; }   // il formulario para il colpo
           G.lives--; window.MX_SFX("nightmare-danno"); G.boom.push({ x: G.ship.x, y: BY - 60, t, c: "#f2914f" }); hud(); if (G.lives <= 0) lose("vite"); continue; }
         if (b.y > H) G.bombs.splice(i, 1);
       }
@@ -599,8 +600,13 @@ html.mxplaying.mxmini{overflow:auto!important}
       ctx.fillStyle = d.h.col; ctx.font = "italic 12px 'Latin Modern',serif"; ctx.textAlign = "center"; ctx.fillText(d.h.name, d.x, d.y + 30);
     }
     if (LIFT) drawPad(t);
+    // scudo: metà dietro la navicella e metà davanti
+    const N3 = window.MX_NIGHT3, form = G.fx.form; if (!form) G.sh0 = 0; else if (!G.sh0) G.sh0 = t;
+    const sh = form && N3 && N3.shield && { a: t - G.sh0, z: form - t, hit: G.shHit && [G.shHit[0], t - G.shHit[1]] };
+    if (sh) N3.shield(ctx, G.ship.x, BY - SHY, SHR, t, { ...sh, back: 1 });
     if (!G.over || G.lives > 0) drawShip(t);
-    if (G.fx.form) { ctx.save(); ctx.strokeStyle = "rgba(188,212,255,.8)"; ctx.lineWidth = 2; ctx.shadowColor = "#bcd4ff"; ctx.shadowBlur = 14;
+    if (sh) N3.shield(ctx, G.ship.x, BY - SHY, SHR, t, sh);
+    else if (form) { ctx.save(); ctx.strokeStyle = "rgba(188,212,255,.8)"; ctx.lineWidth = 2; ctx.shadowColor = "#bcd4ff"; ctx.shadowBlur = 14;
       ctx.beginPath(); ctx.arc(G.ship.x, BY - 66, 40 + Math.sin(t * .01) * 2, Math.PI * 1.05, Math.PI * 1.95); ctx.stroke(); ctx.restore(); }
     // aiuti attivi, con il tempo che resta
     let ax = 22;
@@ -740,6 +746,8 @@ html.mxplaying.mxmini{overflow:auto!important}
   // codice casuale di questo dispositivo: solo chi l'ha scritta può rinominare la propria riga
   const mxPid = () => { let p = ""; try { p = localStorage.getItem("milkex.games.pid") || ""; if (!p) { p = Array.from(crypto.getRandomValues(new Uint8Array(12)), x => x.toString(16).padStart(2, "0")).join(""); localStorage.setItem("milkex.games.pid", p); } } catch { } return p; };
   window.MX_PID = mxPid; window.MX_NAME_KEY = NAMEKEY; window.MX_SCORES_URL = SCORES;   // per Muurtal Kombat online
+  // il nome con cui si compare in tutti i giochi: con l'accesso è sempre quello di GitHub (non si sceglie e non si cambia), senza è il soprannome
+  window.MX_NAME = () => { if (ghTok()) return (window.MX_GH_LOGIN && window.MX_GH_LOGIN()) || ""; try { return localStorage.getItem(NAMEKEY) || ""; } catch { return ""; } };
   // MILKeX Games: cambio nome, la riga in classifica segue il nuovo nome
   window.MX_RENAME = async (from, name) => {
     const r = await fetch(SCORES, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ rename: 1, from, name, pid: mxPid() }) });
@@ -873,8 +881,8 @@ html.mxplaying.mxmini{overflow:auto!important}
   // el: l'elenco della classifica nel pannello di fine partita
   window.MX_SCORE_UI = async (el, game, score) => {
     if (!el) return;
-    let name = null; try { name = localStorage.getItem(NAMEKEY); } catch { }
-    if (window.MX_GAMES && score && !name) {   // MILKeX Games: la prima volta si sceglie il nome
+    const name = window.MX_NAME() || null;
+    if (window.MX_GAMES && score && !name && !ghTok()) {   // MILKeX Games senza account: la prima volta si sceglie il nome
       const box = document.createElement("div"); box.className = "mxname";
       box.innerHTML = `<label>Il tuo nome per la classifica</label><div><input maxlength="18" placeholder="es. Marco" autocomplete="nickname"><button type="button">Entra</button></div><small>Lo vedono tutti i giocatori. Puoi cambiarlo dalle impostazioni dei giochi.</small>`;
       el.replaceWith(box);
@@ -933,6 +941,10 @@ html.mxplaying.mxmini{overflow:auto!important}
 .psym{font:600 34px/1 "Latin Modern",Cambria,serif;letter-spacing:.5px}
 .p1 .psym{font-size:42px}
 .pnm{font-size:10px;margin-top:2px;opacity:.8}
+/* podio in pixel 3D: tre blocchi di metallo in una sola immagine ferma (podium3), le scritte piccole restano nitide */
+.podium.p3d{gap:0;padding:34px 12px 0;border-radius:4px}.p3d .pcv{position:absolute;left:12px;bottom:0;image-rendering:pixelated;pointer-events:none}
+.p3d .ptile{background:none!important;box-shadow:none;border-radius:0;margin-top:18px;outline:0!important}.p3d .psym{visibility:hidden}.p3d .pwho{padding:0 4px;box-sizing:border-box}
+.p3d .pz,.p3d .pA,.p3d .pnm{opacity:1;font-weight:600}.p3d .pnm{position:absolute;left:0;right:0;bottom:8px;margin:0;text-align:center;font-size:11px}.p3d .p3 .ptile{height:92px}.p3d .p2 .ptile{height:110px}.p3d .p1 .ptile{height:136px}.p3d .pz{top:9px;left:11px}.p3d .pA{top:9px;right:11px}.p3d .p1{z-index:1}
 .pstep.me .ptile{outline:2px solid var(--peach);outline-offset:2px}
 .pstep.empty{visibility:hidden}
 .plev{list-style:none;margin:10px 0 0;padding:0;font:13px "Geist Mono",ui-monospace,monospace}
@@ -966,6 +978,38 @@ html.mxplaying.mxmini{overflow:auto!important}
     return `<div class="podium"><div class="pgrid" aria-hidden="true"></div><div class="pcap" aria-hidden="true">${PCAP[game] || "ΔE · Δt ≥ ħ/2"}</div>${step(1)}${step(0)}${step(2)}</div>` + (rows.length > 3 ? `<ol class="plev" start="4">${rows.slice(3).map((r, k) =>
       `<li class="${r.me ? "me" : ""}"><span class="pn">n=${k + 4}</span><span class="pnm2">${esc(r.name)}${r.mx ? " " + MU : ""}</span><span class="pbar"><i style="width:${Math.max(4, 100 * r.score / top)}%"></i></span><span class="psc">${F(r.score)}</span></li>`).join("")}</ol>` : "");
   }
+  // Podio in pixel 3D: visto di fronte e un po' dall'alto, con le facce superiori che vanno verso il centro. Si disegna una volta e di nuovo solo se cambia la larghezza
+  const B4P = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + .5) / 16 - .5);
+  function podium3(box) {
+    const G3 = window.MX_GUI3, pod = box.querySelector(".podium"); if (!G3 || !pod) return;
+    pod.classList.add("p3d"); const cv = document.createElement("canvas"); cv.className = "pcv"; cv.setAttribute("aria-hidden", "true"); pod.querySelector(".pgrid").after(cv);
+    const Q = 2, DP = 8, COL = ["#f2b632", "#b4b9cc", "#d8733c"]; let last = 0;
+    const paint = () => {
+      const W = Math.floor((pod.clientWidth - 24) / Q); if (W < 60 || W === last) return; last = W;
+      const st = [1, 2, 3].map(n => pod.querySelector(".p" + n)), hs = st.map(e => { const t = e.querySelector(".ptile"); return t ? Math.round(t.offsetHeight / Q) : 0; }), H = hs[0] + DP + 2; cv.width = W; cv.height = H; cv.style.width = W * Q + "px"; cv.style.height = H * Q + "px";
+      const x = cv.getContext("2d", { willReadFrequently: true }), im = x.createImageData(W, H), d = new Uint32Array(im.data.buffer), INK = 0xff1e0c14, ME = 0xff337aee, mid = W / 2;
+      const blk = i => {
+        const e = st[i]; if (e.classList.contains("empty")) return; const a = Math.round(e.offsetLeft / Q) - 6, b = i === 2 ? W : Math.round((e.offsetLeft + e.offsetWidth) / Q) - 6, w = b - a, y0 = H - hs[i], P = G3.ramp(COL[i]), me = e.classList.contains("me") ? ME : INK, sy = e.querySelector(".psym").textContent, fs = i ? 22 : 28;
+        const put = (X, y, v) => { d[y * W + X] = P[Math.max(0, Math.min(5, Math.round(v + B4P[(y & 3) << 2 | X & 3] * .9)))]; };
+        // faccia superiore: si stringe verso il punto di fuga al centro
+        for (let k = 0; k <= DP; k++) { const s = 1 - k * .012, l = Math.round(mid + (a - mid) * s), r = Math.round(mid + (b - mid) * s), y = y0 - k; if (y < 0) continue; for (let X = Math.max(0, l); X < Math.min(W, r); X++) if (k === DP || X === l || X === r - 1) d[y * W + X] = me; else put(X, y, 4.7 - k * .13 - Math.abs((X - l) / (r - l) - .35) * 1.1); }
+        // lettere in rilievo
+        const t = document.createElement("canvas"); t.width = w; t.height = hs[i]; const c = t.getContext("2d", { willReadFrequently: true }); c.font = `800 ${fs}px "Geist","Segoe UI",system-ui,sans-serif`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(sy, w / 2, hs[i] / 2 - (i ? 1 : 2)); const T = c.getImageData(0, 0, w, hs[i]).data, on = (X, y) => X >= 0 && y >= 0 && X < w && y < hs[i] && T[(y * w + X) * 4 + 3] > 120;
+        for (let y = 0; y < hs[i]; y++) for (let X = 0; X < w; X++) {
+          const Y = y0 + y, j = Y * W + a + X; if (!X || X === w - 1 || !y) { d[j] = y ? me : P[5]; continue; }
+          if (on(X, y)) { d[j] = P[!on(X, y - 1) || !on(X - 1, y) ? 5 : !on(X, y + 1) || !on(X + 1, y) ? 3 : 4]; if (!on(X, y - 1)) d[j] = P[5]; continue; }
+          if (on(X, y - 1) || on(X, y - 2) || on(X - 1, y - 1)) { d[j] = P[0]; continue; } if (on(X, y - 3) || on(X + 1, y) || on(X - 1, y) || on(X, y + 1)) { d[j] = P[1]; continue; }
+          if (y === 1 || X === 1) { d[j] = P[4]; continue; } if (X === w - 2) { d[j] = P[1]; continue; }
+          const g = X + y * .55, u = g / w; let v = 3.35 - y / hs[i] * 1.25 + (u > .3 && u < .46 || u > .52 && u < .57 ? .75 : 0);   // riflesso obliquo del metallo
+          const q = i === 1 ? w - X : i === 2 ? X : 99; if (q < 9) v -= (9 - q) * .17;   // ombra del blocco centrale
+          put(a + X, Y, v);
+        }
+      };
+      blk(1); blk(2); blk(0); x.putImageData(im, 0, 0);
+    };
+    paint(); if (window.ResizeObserver) { const ro = new ResizeObserver(() => cv.isConnected ? paint() : ro.disconnect()); ro.observe(pod); }
+    if (document.fonts && document.fonts.load) document.fonts.load('800 20px "Geist"', "Au").then(() => { last = 0; paint(); }, () => { });
+  }
   let myName = "";
   // el: dove disegnarla; pic(gruppo): il disegno del gioco; me(): il nome di chi guarda, se si conosce già
   window.MX_BOARD = (el, { pic, me } = {}) => {
@@ -985,7 +1029,7 @@ html.mxplaying.mxmini{overflow:auto!important}
       const n = ++seq, out = el.querySelector(".lbpod"), elo = g === "elo" || g === "chesselo";
       el.querySelectorAll("[data-g]").forEach(b => { const on = b.dataset.g === g; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
       el.querySelector(".lbfoot").textContent = (elo ? ELO : B[3]) + " Si vedono i primi 10; la μ indica chi usa MILKeX."; out.innerHTML = none("Classifica in arrivo…");
-      let rows, stored = ""; try { stored = localStorage.getItem(NAMEKEY) || ""; } catch { }
+      let rows; const stored = window.MX_NAME();
       try {
         if (elo) {
           const r = await fetch(SCORES.replace(/scores$/, g === "elo" ? "fight/rank" : "chess/rank"), { cache: "no-store" }); if (!r.ok) throw 0; const j = await r.json(), who = ((me && me()) || myName || stored).toLowerCase();
@@ -996,7 +1040,7 @@ html.mxplaying.mxmini{overflow:auto!important}
         }
       } catch { if (n === seq) { out.innerHTML = none("Classifica non raggiungibile. Controlla la connessione.") + '<button type="button" class="lbr">Riprova</button>'; out.querySelector(".lbr").onclick = () => load(B, g); } return; }
       if (n !== seq) return;   // nel frattempo si è scelto altro
-      out.innerHTML = rows.length ? podium(rows.slice(0, 10), g) : none(elo ? "Ancora nessuna partita online: giocane una per entrare in classifica." : "Ancora nessun punteggio: gioca una partita per entrare in classifica.");
+      out.innerHTML = rows.length ? podium(rows.slice(0, 10), g) : none(elo ? "Ancora nessuna partita online: giocane una per entrare in classifica." : "Ancora nessun punteggio: gioca una partita per entrare in classifica."); podium3(out);
     };
     home();
   };
@@ -1132,19 +1176,12 @@ html.mxplaying.mxmini{overflow:auto!important}
     window.MX_KART_OPEN();
   };
 
-  // MILKeX Games sul computer: la stessa schermata del telefono, con le stesse icone animate (prese da mobile/app.js)
-  let ART = null;
-  async function art() {
-    if (ART) return ART;
-    const [js, cssT] = await Promise.all(["mobile/app.js", "mobile/app.css"].map(f => fetch((window.ROOT || "/") + f).then(r => r.text())));
-    const a = js.indexOf("function cowArt("), b = js.indexOf("function labScreen(");
-    ART = new Function(js.slice(a, b) + "\nreturn { labArt, nightArt, flapArt, sidArt, fightArt, chessArt, muuleArt, survArt, kartArt, svgEl };")();
-    const keep = cssT.split("\n").filter(l => /^(\.gpic|\.glab|\.gflap|\.gsid|\.gfight|\.gchess|\.gmuule|\.gsurv|\.gkart|\.gnight|html\.noanim \.gpic|@media \(prefers-reduced-motion:reduce\)\{\.gpic|@keyframes g)/.test(l) && /\}\s*$/.test(l) && !/::after/.test(l));
-    const st = document.createElement("style"); st.textContent = keep.join("\n").replace(/\.gnight \.gpic\{background:[^}]*\}/, "") + "\n.mxgm .gpic{width:132px;height:132px;border-radius:22px;flex:none}.mxgm .gpic svg{border-radius:22px}"; document.head.append(st);
-    return ART;
-  }
+  // MILKeX Games sul computer: le stesse immagini del telefono (milk-home3d.js). Se non arrivano, il menu si apre lo stesso
+  const gamePic = cls => { const d = document.createElement("div"); d.className = "gpic"; for (const src of (window.MX_HOMEART || {})[cls] || []) { const i = new Image(); i.src = src; i.alt = ""; i.draggable = false; d.append(i); } return d; };
   const gcss = document.createElement("style");
   gcss.textContent = `
+.mxgm .gpic{position:relative;overflow:hidden;width:132px;height:132px;border-radius:8px;flex:none}.mxgm .gpic img{position:absolute;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated;pointer-events:none}
+.mxgm .gpic img+img{animation:gHop 2.4s steps(4) infinite alternate}@keyframes gHop{from{transform:translateY(2%)}to{transform:translateY(-2%)}}html.noanim .mxgm .gpic *,html.mxeco .mxgm .gpic *{animation:none!important}@media (prefers-reduced-motion:reduce){.mxgm .gpic *{animation:none!important}}
 .mxgm{position:fixed;inset:0;z-index:8300;display:grid;place-items:center;padding:24px;box-sizing:border-box;background:rgba(20,14,32,.42);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);animation:mxcIn .2s ease}
 .mxgm .w{width:min(980px,100%);max-height:100%;overflow:auto;box-sizing:border-box;padding:26px 28px 28px;border-radius:28px;background:#fffcf6;color:#1d1726;border:1px solid rgba(42,34,54,.12);box-shadow:0 30px 80px -30px rgba(20,10,40,.6);
   background-image:linear-gradient(rgba(42,34,54,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(42,34,54,.05) 1px,transparent 1px);background-size:22px 22px}
@@ -1173,30 +1210,30 @@ html.mxplaying.mxmini{overflow:auto!important}
   document.head.append(gcss);
   window.MX_GAMES_OPEN = async () => {
     if (document.querySelector(".mxgm")) return;
-    const A = await art().catch(() => null); if (!A) { window.MX_FLAPPY && window.MX_FLAPPY(true); return; }
+    if (!window.MX_HOMEART) await load("milk-home3d.js").catch(() => { }); if (document.querySelector(".mxgm")) return;
     const d = document.createElement("div"); d.className = "mxgm";
     d.innerHTML = `<div class="w" role="dialog" aria-label="MILKeX Games"><div class="hd"><div><h2>MIL<span class="lxk">K</span><span class="lxe">e</span>X Games</h2><small>giochi di fisica per le pause · <i>t</i><sub>pausa</sub> ≈ 5 min</small></div>
       <button class="tp" type="button">Classifiche</button><button class="x" type="button" aria-label="Chiudi">×</button></div><div class="g"></div><div class="bd" hidden></div><div class="ec"></div><div class="ft">Esc per chiudere · anche sul telefono, da MILKeX Games</div></div>`;
     const dk = dark(), close = () => { d.remove(); removeEventListener("keydown", esc); }, esc = e => { if (e.key === "Escape") close(); };
     const games = [
-      ["glab", "laboratorio", "Mimì e Mumù nel mondo della fisica", dk ? "Mumù fluttua nello spazio: prendila e lanciala, la gravità delle galassie la attira. Col tema chiaro trovi Mimì." : "Mimì è qui in home: lanciala, prova la pietra di uranio, la scatola e lo scanner a raggi X. Col tema scuro trovi Mumù.", A.labArt(), true, () => { }],
-      ["gnight", "minigioco", "Nightmare before the exam", "La notte prima dell'esame i concetti che fanno paura attaccano Mumù nella sua navicella. Difendila ed entra in classifica.", A.nightArt(), "ship", () => { if (box.hidden) { mini = false; btn.click(); } }],
-      ["gflap", "minigioco", "Quantum Mimì", "Mimì vola tra le barriere di potenziale: prendi la ψ e le attraversa per effetto tunnel. Attenta agli alieni.", A.flapArt(), "mimi", () => window.MX_FLAPPY(true)],
-      ["gsid", "incrementale", "Sidereus Muuuuncius", "La storia della scienza dalla preistoria a oggi: intuizioni, studiosi e scoperte, con le domande da indovinare.", A.sidArt(), "sid", () => window.MX_SIDEREUS()],
-      ["gfight", "picchiaduro", "Muurtal Kombat", "Otto mucche scienziate sul ring: pugni, calci, combo e mosse speciali, dalla bomba atomica di Muppenheimer alle mele di Muuton.", A.fightArt(), "", () => window.MX_FIGHT()],
-      ["gchess", "scacchi", "Muu-Chess", "Scacchi con le leggi della fisica: effetto tunnel, entanglement, pezzi in sovrapposizione. Contro otto bot, online o in due.", A.chessArt(), "", () => window.MX_CHESS()],
-      ["gmuule", "rompicapo", "Muulecole", "Rompicapo a combinazioni con atomi, beute e pianeti: 144 livelli in 12 mondi, fra prismi, uranio, entanglement e gravità che gira.", A.muuleArt(), "", () => window.MX_MUULE()],
-      ["gsurv", "sparatutto", "Muurvivor", "Di notte i concetti di matematica escono dalle lavagne: resisti alle ondate con armi prese dai laboratori. Da soli o in due online.", A.survArt(), "", () => window.MX_SURV()],
-      ["gkart", "corsa", "Mumù Kart", "Dieci mucche, dieci veicoli da laboratorio e piste dalle due fenditure al buco nero. Coppe, prove a tempo e gare online fino a 10.", A.kartArt(), "", () => window.MX_KART()]];
-    for (const [cls, sub, title, text, svg, cows, go] of games) {
+      ["glab", "laboratorio", "Mimì e Mumù nel mondo della fisica", dk ? "Mumù fluttua nello spazio: prendila e lanciala, la gravità delle galassie la attira. Col tema chiaro trovi Mimì." : "Mimì è qui in home: lanciala, prova la pietra di uranio, la scatola e lo scanner a raggi X. Col tema scuro trovi Mumù.", () => { }],
+      ["gnight", "minigioco", "Nightmare before the exam", "La notte prima dell'esame i concetti che fanno paura attaccano Mumù nella sua navicella. Difendila ed entra in classifica.", () => { if (box.hidden) { mini = false; btn.click(); } }],
+      ["gflap", "minigioco", "Quantum Mimì", "Mimì vola tra le barriere di potenziale: prendi la ψ e le attraversa per effetto tunnel. Attenta agli alieni.", () => window.MX_FLAPPY(true)],
+      ["gsid", "incrementale", "Sidereus Muuuuncius", "La storia della scienza dalla preistoria a oggi: intuizioni, studiosi e scoperte, con le domande da indovinare.", () => window.MX_SIDEREUS()],
+      ["gfight", "picchiaduro", "Muurtal Kombat", "Otto mucche scienziate sul ring: pugni, calci, combo e mosse speciali, dalla bomba atomica di Muppenheimer alle mele di Muuton.", () => window.MX_FIGHT()],
+      ["gchess", "scacchi", "Muu-Chess", "Scacchi con le leggi della fisica: effetto tunnel, entanglement, pezzi in sovrapposizione. Contro otto bot, online o in due.", () => window.MX_CHESS()],
+      ["gmuule", "rompicapo", "Muulecole", "Rompicapo a combinazioni con atomi, beute e pianeti: 144 livelli in 12 mondi, fra prismi, uranio, entanglement e gravità che gira.", () => window.MX_MUULE()],
+      ["gsurv", "sparatutto", "Muurvivor", "Di notte i concetti di matematica escono dalle lavagne: resisti alle ondate con armi prese dai laboratori. Da soli o in due online.", () => window.MX_SURV()],
+      ["gkart", "corsa", "Mumù Kart", "Dieci mucche, dieci veicoli da laboratorio e piste dalle due fenditure al buco nero. Coppe, prove a tempo e gare online fino a 10.", () => window.MX_KART()]];
+    for (const [cls, sub, title, text, go] of games) {
       const b = document.createElement("button"); b.type = "button"; b.className = "gcard " + cls;
-      b.append(A.svgEl(svg, cows)); b.insertAdjacentHTML("beforeend", `<div class="gtx"><small>${sub}</small><b>${title}</b><p>${text}</p></div>`);
+      b.append(gamePic(cls)); b.insertAdjacentHTML("beforeend", `<div class="gtx"><small>${sub}</small><b>${title}</b><p>${text}</p></div>`);
       b.onclick = () => { close(); go(); }; d.querySelector(".g").append(b);
     }
     d.querySelector(".ec").append(ecoRow());
     const tp = d.querySelector(".tp"), bd = d.querySelector(".bd"), gg = d.querySelector(".g");
     tp.onclick = () => { const on = bd.hidden; bd.hidden = !on; gg.hidden = on; tp.textContent = on ? "Torna ai giochi" : "Classifiche"; d.querySelector(".w").scrollTop = 0;
-      if (on) window.MX_BOARD(bd, { pic: c => { const x = games.find(q => q[0] === c); return A.svgEl(x[4], x[5]); } }); };
+      if (on) window.MX_BOARD(bd, { pic: gamePic }); };
     d.onclick = e => { if (e.target === d || e.target.closest(".x")) close(); };
     addEventListener("keydown", esc); document.body.append(d); d.querySelector(".gcard").focus();
   };

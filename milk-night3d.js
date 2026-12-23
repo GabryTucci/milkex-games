@@ -98,5 +98,38 @@
     }, 1);
     blit(c, f, x, y, z, g); const s = max(1, round(R * 1.3)), n = (o.score >> 0) & 255; c.fillStyle = "#ffb070"; f.L.forEach(([a, b], i) => { if (n >> (7 - i) & 1) c.fillRect(round((x + (round(a) - (s >> 1)) * z) * g) / g, round((y + (round(b) - (s >> 1)) * z) * g) / g, s * z, s * z); });
   }
-  window.MX_NIGHT3 = { alien, ship, clear: () => { C.clear(); LAST.clear(); } };
+  /* Lo scudo del formulario: una sfera di vetro a piastre esagonali che racchiude la navicella, con i simboli incisi e la faccia di dietro che si
+     intravede. Di ogni fotogramma si calcola una volta sola quale piastra c'è in ogni pixel; poi basta colorarle, e finché non succede niente si riusa l'immagine.
+     o: { a: ms da quando si è acceso, z: ms che restano, hit: [angolo, ms dall'urto], back: solo la metà dietro la navicella } */
+  const SH = { n: 24, map: new Map(), img: new Map() }, SIGN = ["∫", "π", "Σ", "∂", "ψ", "ħ", "∇", "Δ", "λ", "Ω"], BY4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  const u32 = (r, g, b, a) => ((a << 24) | (b << 16) | (g << 8) | r) >>> 0;
+  // centri delle piastre: i vertici di un icosaedro suddiviso, che danno esagoni e dodici pentagoni; si ripete ogni quinto di giro
+  const HEX = (() => { const P = [[0, 1, 0]], y = 1 / sqrt(5), r = 2 * y; for (let i = 0; i < 5; i++) P.push([r * cos(i * TAU / 5), y, r * sin(i * TAU / 5)]); for (let i = 0; i < 5; i++) P.push([r * cos((i + .5) * TAU / 5), -y, r * sin((i + .5) * TAU / 5)]); P.push([0, -1, 0]);
+    const o = new Map(), F = 3, d = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; for (let i = 0; i < 12; i++) for (let j = i + 1; j < 12; j++) for (let k = j + 1; k < 12; k++) { if (d(P[i], P[j]) < .4 || d(P[j], P[k]) < .4 || d(P[i], P[k]) < .4) continue; for (let a = 0; a <= F; a++) for (let b = 0; a + b <= F; b++) { const c = F - a - b, v = [0, 1, 2].map(q => (P[i][q] * a + P[j][q] * b + P[k][q] * c) / F), l = Math.hypot(...v), w = v.map(q => q / l); o.set(w.map(q => (q + 9).toFixed(3)).join(), w); } }
+    // stessa lettera sulle piastre che si scambiano di posto ruotando di un quinto di giro
+    const L = [...o.values()], S = [], nm = v => { let a = Math.atan2(v[2], v[0]) / (TAU / 5); a = ((a % 1) + 1.001) % 1; return v[1].toFixed(2) + a.toFixed(1); }; return L.map(v => { const k = nm(v); let i = S.indexOf(k); if (i < 0) i = S.push(k) - 1; return { v, g: i % 2 ? SIGN[(i >> 1) % SIGN.length] : "", r: (i * 37 % 64) / 64 }; }); })();
+  // due pixel accanto stanno sulla stessa piastra o su due vicine: basta confrontare quelle
+  const ALL = HEX.map((_, i) => i), NEAR = HEX.map(h => ALL.filter(i => { const v = HEX[i].v; return v[0] * h.v[0] + v[1] * h.v[1] + v[2] * h.v[2] > .72; }));
+  function shMap(R, ph) {
+    const key = R + "," + ph; let m = SH.map.get(key); if (m) return m; const n = R * 2 + 1, a = ph / SH.n * TAU / 5, T = .42, ca = cos(a), sa = sin(a), ct = cos(T), st = sin(T), id = [new Uint8Array(n * n), new Uint8Array(n * n)], kd = [new Uint8Array(n * n), new Uint8Array(n * n)];
+    // piastre già girate: y verso il basso come sullo schermo
+    const V = HEX.map(h => { const x = h.v[0] * ca - h.v[2] * sa, z = h.v[0] * sa + h.v[2] * ca, y = -h.v[1]; return [x, y * ct + z * st, -y * st + z * ct]; });
+    for (let Y = 0; Y < n; Y++) for (let X = 0, was = [-1, -1]; X < n; X++) { const x = (X - R) / R, y = (Y - R) / R, q = 1 - x * x - y * y; if (q < 0) continue; const z0 = sqrt(q), p = Y * n + X;
+      for (let s = 0; s < 2; s++) { const z = s ? -z0 : z0; let b = -2, c = -2, bi = 0; const L = was[s] < 0 ? ALL : NEAR[was[s]]; for (let j = 0; j < L.length; j++) { const i = L[j], v = V[i], e = v[0] * x + v[1] * y + v[2] * z; if (e > b) { c = b; b = e; bi = i; } else if (e > c) c = e; } was[s] = bi;
+        id[s][p] = bi + 1; let k = b - c < .55 / R ? 1 : b - c < 1.15 / R ? 2 : 0; if (!k && !s && HEX[bi].g && V[bi][2] > .3 && V[bi][2] < .86) { const v = V[bi], l = Math.hypot(v[0], v[2]) || 1, u1 = (x * v[2] - z * v[0]) / l, v1 = (y - v[1] * b) / max(.4, l); if (mask(HEX[bi].g)(.5 + u1 * 2.7, .5 + v1 * 2.7)) k = 3; } kd[s][p] = k; } }
+    m = { n, V, id, kd }; SH.map.set(key, m); return m;
+  }
+  function shImg(R, ph, s, o) {
+    const live = o.a < 520 || o.z < 1300 || o.hit && o.hit[1] < 460, key = R + "," + ph + "," + s; if (!live && SH.img.has(key)) return SH.img.get(key);
+    const m = shMap(R, ph), n = m.n, c = live ? SH.tmp && SH.tmp[s] && SH.tmp[s].width === n ? SH.tmp[s] : ((SH.tmp = SH.tmp || [])[s] = mk(n, n)) : mk(n, n), x = c.getContext("2d", { willReadFrequently: live }), im = x.createImageData(n, n), d = new Uint32Array(im.data.buffer);
+    // stato di ogni piastra: 0 spenta, poi quanto è accesa
+    const N = m.V.length, on = new Uint8Array(N + 1), hot = new Float32Array(N + 1), lt = new Float32Array(N + 1); for (let i = 0; i < N; i++) { const v = m.V[i], r = HEX[i].r, born = (v[1] + 1) / 2 * 330 + r * 90; on[i + 1] = o.a > born && !(o.z < 420 && o.z < (1 - r) * 420) && !(o.z < 1300 && r < .3 && (o.z / 110 | 0) % 2) ? 1 : 0; let h = max(0, 1 - (o.a - born) / 170); if (o.hit && o.hit[1] < 460) { const w = Math.acos(max(-1, min(1, cos(o.hit[0]) * v[0] + sin(o.hit[0]) * v[1]))), e = o.hit[1] / 460; h = max(h, (1 - e) * max(0, 1 - abs(w - e * 1.7) * 2.2), (1 - e * 2) * (w < .5 ? 1 : 0)); } hot[i + 1] = h; lt[i + 1] = max(0, -.5 * v[0] - .66 * v[1] + .56 * v[2]); }
+    const I = m.id[s], K = m.kd[s]; for (let Y = 0, p = 0; Y < n; Y++) for (let X = 0; X < n; X++, p++) { const i = I[p]; if (!i || !on[i]) continue; const k = K[p], h = hot[i], dt = (BY4[(Y & 3) << 2 | X & 3] + .5) / 16, qx = (X - R) / R, qy = (Y - R) / R, e = qx * qx + qy * qy;
+      if (s) { if (k === 1) d[p] = u32(96, 122, 214, 120); continue; }
+      if (e > (1 - 1.6 / R) ** 2) { d[p] = u32(227, 236, 255, 235); continue; } if (h > dt * .9 + .08) { d[p] = u32(255, 255, 255, k ? 250 : 190); continue; }
+      const l = lt[i] + e * .35; if (k === 1) d[p] = l > .72 ? u32(240, 246, 255, 235) : u32(148, 178, 255, 205); else if (k === 3) d[p] = u32(255, 214, 160, 225); else if (k === 2) d[p] = u32(48, 66, 160, 84); else d[p] = l + dt * .3 > .98 ? u32(226, 238, 255, 96) : l + dt * .3 > .7 ? u32(168, 196, 255, 48) : u32(96, 128, 230, 26); }
+    x.putImageData(im, 0, 0); if (!live) SH.img.set(key, c); return c;
+  }
+  function shield(c, x, y, r, t, o) { const [g, z] = S4(c), R = round(r / z), ph = floor(t / 105) % SH.n, k = o.a < 260 ? .86 + .14 * (o.a / 260) + sin(o.a / 260 * PI) * .06 : 1, im = shImg(R, ph, o.back ? 1 : 0, o); blit(c, { c: im, ax: im.width / 2, ay: im.height / 2 }, x, y, z * k, g); }
+  window.MX_NIGHT3 = { alien, ship, shield, clear: () => { SH.map.clear(); SH.img.clear(); C.clear(); LAST.clear(); } };
 })();

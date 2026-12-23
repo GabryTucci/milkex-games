@@ -92,6 +92,7 @@ html.mxflappy .gamebtn{display:none!important}
   let G = null, raf = 0;
   const POSE = { p: 0, walk: 0, crouch: 0, lie: 0, graze: 0, chew: 0, closed: 0, moo: 0, air: -1, tilt: 0 };
   function newGame() {
+    TN.t0 = TN.end = TN.k = 0;
     G = { y: H * .45, vy: 0, x: Math.max(96, W * .28), walls: [], aliens: [], psi: [], muu: [], mu: 0, score: 0, last: 0, over: false, started: false,
       tunnel: 0, fogK: 0, boost: null, tilt: 0, air: -.5, boom: [], nextWall: 0, nextAlien: 0, nextPsi: 0, deadT: 0, flapT: -1e9, scroll: 0, trail: [],
       dots: makeDots() };
@@ -133,7 +134,55 @@ html.mxflappy .gamebtn{display:none!important}
       const n = bgc.createRadialGradient(x, y, 0, x, y, 8); n.addColorStop(0, pal.orb + ".7)"); n.addColorStop(1, pal.orb + "0)"); bgc.fillStyle = n; bgc.beginPath(); bgc.arc(x, y, 8, 0, 6.283); bgc.fill();
     }
   }
+  /* ---------- dentro la barriera: durante l'effetto tunnel lo sfondo diventa un tunnel di pannelli in pixel 3D ----------
+     Si apre come un'onda che parte da Mimì e, nell'ultimo secondo, si richiude su di lei: quando sparisce l'effetto è finito.
+     È disegnato con pochi pixel grandi: posizione, distanza e ombra di ogni pixel si calcolano una volta sola, poi cambia solo il colore.
+     Quando copre tutto il campo normale non si disegna, quindi non costa più dello sfondo di sempre. */
+  const TN = { c: document.createElement("canvas"), key: "", t0: 0, end: 0, at: -1e9, full: false };
+  const TB4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], hex32 = s => (0xff000000 | parseInt(s.slice(5, 7), 16) << 16 | parseInt(s.slice(3, 5), 16) << 8 | parseInt(s.slice(1, 3), 16)) >>> 0;
+  const TRAMP = { dark: [["#05030d", "#0c0620", "#160b36", "#241254", "#371d7c", "#5230ac", "#7a52dc", "#ab88ff", "#e6d8ff"], ["#12060c", "#260c14", "#44161c", "#6e2820", "#a3421f", "#d9692e", "#ff9a5c", "#ffc890", "#fff0d8"]],
+    light: [["#a797dc", "#b8a9e6", "#c7bbee", "#d4caf4", "#dfd8f8", "#e9e4fb", "#f2eefd", "#ffffff", "#8a68dc"], ["#e0a184", "#eab296", "#f1c2a8", "#f6d0ba", "#f9dccb", "#fce7da", "#fdf0e8", "#ffffff", "#e0703a"]] };
+  function tunnelMap() {
+    const q = Math.max(3, Math.round(Math.min(W, H) / 170)) + (LITE ? 1 : 0), w = Math.ceil(W / q), h = Math.ceil(H / q), key = [w, h, q, dark()].join(); if (TN.key === key) return; TN.key = key;
+    TN.q = q; TN.w = w; TN.h = h; TN.c.width = w; TN.c.height = h; TN.x = TN.c.getContext("2d"); TN.im = TN.x.createImageData(w, h); TN.d = new Uint32Array(TN.im.data.buffer); TN.z = new Float32Array(w * h); TN.s = new Float32Array(w * h); TN.f = new Uint8Array(w * h); TN.e = new Float32Array(w * h); TN.wd = new Float32Array(w * h);
+    TN.ramp = TRAMP[dark() ? "dark" : "light"].map(r => Uint32Array.from(r, hex32));
+    const vx = w * .64, vy = h * .46, R = Math.min(w * .8, h) * .5;
+    for (let Y = 0, i = 0; Y < h; Y++) for (let X = 0; X < w; X++, i++) {
+      const dx = X + .5 - vx, dy = Y + .5 - vy, f = Math.floor(Math.atan2(dy, dx) / (Math.PI / 4) + .5) & 7, a = f * Math.PI / 4, m = Math.max(.01, dx * Math.cos(a) + dy * Math.sin(a)), u = (dy * Math.cos(a) - dx * Math.sin(a)) / m / .4142, z = R / m * 3;
+      // luce dall'alto a sinistra: le otto pareti hanno ombre diverse, e lontano si fa buio
+      TN.z[i] = z; TN.wd[i] = Math.min(.42, z * z * .006 + .035); TN.f[i] = f | (u > 0 ? 8 : 0); TN.e[i] = (1 - Math.abs(u)) * m; TN.s[i] = 3.1 + 1.25 * (Math.cos(a) * .55 + Math.sin(a) * .8) - Math.max(0, z - 5) * .16 + (TB4[(Y & 3) << 2 | X & 3] - 7.5) / 16;
+    }
+    TN.vx = vx; TN.vy = vy; TN.R = R;
+  }
+  // r: raggio scoperto intorno a Mimì, in pixel della pagina; Infinity = tutto
+  function drawTunnel(t, r) {
+    tunnelMap(); const { w, h, q, z: Z, s: S, f: F, e: E, wd: WD, d, R } = TN, all = r === Infinity;
+    if (t - TN.at > (LITE ? 60 : all ? 38 : 0) || t < TN.at) { TN.at = t;
+      const go = t * .0042, k0 = Math.floor(go), fr = go - k0, [A, B] = TN.ramp, cx = (G.x + 2 * CS) / q, cy = (G.y - 24 * CS) / q, rr = r / q, r2 = rr * rr, band = Math.min(Math.max(4, h * .07), rr * .4), ri = Math.max(0, rr - band) ** 2, core = R * .13, white = dark() ? 0xffffffff : B[8], hot = dark() ? B[6] : A[8], beat = Math.sin(t * .006) * .8, WV = TN.wv || (TN.wv = new Float32Array(256)); for (let i = 0; i < 256; i++) WV[i] = Math.max(0, Math.sin(i * .055 - t * .005)) ** 6 * 1.6;   // un'onda di luce che corre lungo il tunnel
+      for (let Y = 0, i = 0; Y < h; Y++) { const yy = (Y - cy) * (Y - cy); for (let X = 0; X < w; X++, i++) {
+        let g = 0; if (!all) { g = (X - cx) * (X - cx) + yy; if (g > r2) { d[i] = 0; continue; } if (g > ri) { const e = (rr - Math.sqrt(g)) / band; if (e < .3) { d[i] = white; continue; } if (e < .55) { d[i] = hot; continue; } if (e < TB4[(Y & 3) << 2 | X & 3] / 16 * .45 + .55) { d[i] = B[6]; continue; } } }
+        const z = Z[i]; if (z > 23) { d[i] = z > 23 + 5 + beat * 3 ? white : dark() ? A[8] : B[4]; continue; }
+        const p = z + fr, n = Math.floor(p), v = p - n, j = (n + k0) & 1023, f = F[i], face = f & 7, on = ((face + j) & 7) === 0 && !(j & 8) || ((face - j * 3 + 64) & 15) === 5;
+        let l = S[i] + (j + (f >> 3) & 1 ? .35 : -.2) + (on ? 1.9 : 0) + WV[z * 10 | 0];
+        // bordi dei pannelli: chiari dove prendono luce, scuri nella fuga
+        const wd = WD[i]; if (v < wd) l += 1.5; else if (v > 1 - wd) l -= 1.4; if (E[i] < .8) l -= 1.2;
+        d[i] = (on ? B : A)[l < 0 ? 0 : l > 7 ? 7 : l | 0];
+      } }
+      TN.x.putImageData(TN.im, 0, 0);
+    }
+    c.imageSmoothingEnabled = false; c.drawImage(TN.c, 0, 0, w * q, h * q); c.imageSmoothingEnabled = true;
+  }
+  // quanto è aperto il tunnel in questo istante: 0 niente, Infinity tutto lo schermo
+  function tunnelR(t) {
+    const far = Math.hypot(Math.max(G.x, W - G.x), Math.max(G.y, H - G.y)) * 1.12, left = G.over ? 0 : G.tunnel - t;
+    if (left > 0) { if (!TN.t0) TN.t0 = t; TN.end = 0; const a = Math.min(1, (t - TN.t0) / 620), b = Math.min(1, left / 950), k = Math.min(1 - (1 - a) ** 3, b * b * (3 - 2 * b)); TN.k = k; return k >= 1 ? Infinity : Math.max(26 * CS, far * k); }
+    if (TN.t0) { if (!TN.end) { TN.end = t; TN.k0 = TN.k; } const u = (t - TN.end) / 320; if (u >= 1) { TN.t0 = TN.end = TN.k = 0; return 0; } TN.k = TN.k0 * (1 - u) ** 2; return Math.max(26 * CS * (1 - u), far * TN.k); }
+    return 0;
+  }
   function drawField(t) {
+    const r = tunnelR(t); if (r !== Infinity) drawPlain(t); if (r > 0) drawTunnel(t, r);
+  }
+  function drawPlain(t) {
     const pal = P();
     c.drawImage(bg, 0, 0, W, H);
     // griglia in prospettiva che scorre: il "pavimento" del campo
@@ -227,7 +276,7 @@ html.mxflappy .gamebtn{display:none!important}
       G.trail.push([cx, cy, t]); while (G.trail.length && t - G.trail[0][2] > 380) G.trail.shift();
     } else if (!G.started) { G.y = H * .45 + Math.sin(t * .004) * 10; }
     else if (G.over) { G.vy += .0016 * dt; G.y = Math.min(H - 4, G.y + G.vy * dt); }
-    for (const w of G.walls) drawWall(w, t);
+    c.globalAlpha = 1; for (const w of G.walls) drawWall(w, t, 1 - .45 * (TN.k || 0));   // nel tunnel le barriere diventano quasi trasparenti: si possono attraversare
     for (const p of G.psi) drawPsi(p, t);
     if (KX) for (const p of G.muu) KX.coin(c, p.x, p.y + Math.sin(t * .003 + p.ph) * 3, 12, t + p.ph);
     for (const a of G.aliens) { c.globalAlpha = a.w ? .35 : 1; drawAlien(a, t); c.globalAlpha = 1; }
@@ -249,14 +298,14 @@ html.mxflappy .gamebtn{display:none!important}
   }
 
   // barriera di potenziale: campo di energia traslucido con onde stazionarie e bordi luminosi
-  function drawWall(w, t) {
+  function drawWall(w, t, op = 1) {
     const pal = P(), [r, g, b] = pal.wall, [pr, pg, pb] = pal.plasma;
     for (const [y0, y1, cap, dir] of [[-20, w.top, w.top, -1], [w.bot, H + 20, w.bot, 1]]) {
       if (y1 <= y0) continue;
       c.save();
       const body = c.createLinearGradient(w.x, 0, w.x + w.w, 0);
       body.addColorStop(0, `rgba(${r},${g},${b},${dark() ? .55 : .42})`); body.addColorStop(.5, `rgba(${r},${g},${b},${dark() ? .25 : .18})`); body.addColorStop(1, `rgba(${r},${g},${b},${dark() ? .55 : .42})`);
-      c.fillStyle = body; c.beginPath(); c.roundRect(w.x, y0, w.w, y1 - y0, 6); c.fill();
+      c.globalAlpha = op; c.fillStyle = body; c.beginPath(); c.roundRect(w.x, y0, w.w, y1 - y0, 6); c.fill();
       c.beginPath(); c.rect(w.x, y0, w.w, y1 - y0); c.clip();
       // onde stazionarie dentro la barriera (la funzione d'onda che decade)
       c.lineWidth = 1.2;

@@ -208,10 +208,14 @@
     const TX = floorTex(id, o.back ? o.f : null); if (!FC || FC.width !== w || FC.height !== h) { FC = PX.mk(w, h); FM = FC.getContext("2d", { willReadFrequently: true }).createImageData(w, h); } const d = new Uint32Array(FM.data.buffer), M = F3.camera(v), q = 1 / (v.s * v.s);
     // l'inversa di una rotazione è la trasposta: così si va dai pixel al mondo
     const inv = (a2, b, c) => [(M[0] * a2 + M[4] * b + M[8] * c) * q, (M[1] * a2 + M[5] * b + M[9] * c) * q, (M[2] * a2 + M[6] * b + M[10] * c) * q], E = inv(v.cx - M[3], v.cy - M[7], D - M[11]), ax = inv(1, 0, 0), ay = inv(0, 1, 0), az = inv(0, 0, -D), lim = f[3] > .1 ? f[3] * 1.03 : (v.dist * cp + far) / v.dist;
-    if (E[1] > -1) return; let top = h, i = 0;
-    for (let Y = 0; Y < h; Y++) for (let X = 0; X < w; X++, i++) {
-      const dx = X + .5 - v.cx, dy = Y + .5 - v.cy, ry = ax[1] * dx + ay[1] * dy + az[1], r = -E[1] / ry; if (ry <= 0 || r > lim) { d[i] = 0; continue; } if (Y < top) top = Y;
-      const u = (E[0] + r * (ax[0] * dx + ay[0] * dy + az[0]) + o.base) * .64, v2 = (E[2] + r * (ax[2] * dx + ay[2] * dy + az[2])) * .64, fog = max(0, r / lim * 4.2 - 2.2), l = fog + B4[(Y & 3) << 2 | X & 3]; d[i] = TX[l > 4 ? 4 : l < 0 ? 0 : l | 0][(floor(v2) & 127) << 7 | floor(u) & 127]; }
+    if (E[1] > -1) return; let top = h;
+    // si vede terra solo dove il raggio scende abbastanza (sy >= lo): il cielo si salta a righe intere, e senza inclinazione distanza e foschia valgono per tutta la riga
+    const lo = -E[1] / lim, flat = abs(ax[1]) < 1e-9, F4 = [0, 0, 0, 0];
+    for (let Y = 0; Y < h; Y++) { const dy = Y + .5 - v.cy, r0 = ay[1] * dy + az[1], ra = r0 + ax[1] * (.5 - v.cx), rb = r0 + ax[1] * (w - .5 - v.cx), row = Y * w; if (max(ra, rb) < lo) { if (Y > top) d.fill(0, row, row + w); continue; } if (Y < top) top = Y;
+      const bu = ay[0] * dy + az[0], bw = ay[2] * dy + az[2], b4 = (Y & 3) << 2;
+      if (flat) { const r = -E[1] / r0, fog = max(0, r / lim * 4.2 - 2.2); for (let q2 = 0; q2 < 4; q2++) { const l = fog + B4[b4 | q2]; F4[q2] = TX[l > 4 ? 4 : l < 0 ? 0 : l | 0]; }
+        const du = r * ax[0] * .64, dv = r * ax[2] * .64, u0 = (E[0] + r * (bu + ax[0] * (.5 - v.cx)) + o.base) * .64, w0 = (E[2] + r * (bw + ax[2] * (.5 - v.cx))) * .64; for (let X = 0; X < w; X++) d[row + X] = F4[X & 3][(floor(w0 + dv * X) & 127) << 7 | floor(u0 + du * X) & 127]; }
+      else for (let X = 0; X < w; X++) { const dx = X + .5 - v.cx, ry = r0 + ax[1] * dx; if (ry < lo) { d[row + X] = 0; continue; } const r = -E[1] / ry, l = max(0, r / lim * 4.2 - 2.2) + B4[b4 | X & 3]; d[row + X] = TX[l > 4 ? 4 : l < 0 ? 0 : l | 0][(floor((E[2] + r * (bw + ax[2] * dx)) * .64) & 127) << 7 | floor((E[0] + r * (bu + ax[0] * dx) + o.base) * .64) & 127]; } }
     if (top < h) { FC.getContext("2d").putImageData(FM, 0, 0, 0, top, w, h - top); x.drawImage(FC, 0, top, w, h - top, 0, top, w, h - top); }
   }
   // prepara l'arena prima che serva, mentre si legge la schermata dell'incontro

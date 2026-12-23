@@ -406,14 +406,14 @@ async function feedbackSheet() {
   const seg = h("div", { class: "seg" }, kinds.map(([k, l]) => h("button", { class: k === kind ? "on" : "", onclick: e => { kind = k; seg.querySelectorAll("button").forEach(b => b.classList.toggle("on", b === e.currentTarget)); } }, l)));
   const ta = h("textarea", { class: "field", rows: "5", placeholder: "Cosa non va, o cosa vorresti in MILKeX?" });
   const v = await sheet("Invia un feedback", h("div", {}, seg, ta,
-    h("p", {}, window.MX_GAMES ? "Arriva direttamente allo sviluppatore di MILKeX. Se hai scelto un nome per la classifica, lo vede anche lui."
+    h("p", {}, window.MX_GAMES ? "Arriva direttamente allo sviluppatore di MILKeX. Insieme al messaggio vede il nome con cui compari nei giochi."
       : "Arriva allo sviluppatore come segnalazione privata su GitHub, con il tuo nome utente GitHub.")),
     [{ label: "Invia", value: "go" }, { label: "Annulla", ghost: true }]);
   if (v !== "go") return;
   const text = ta.value.trim();
   if (text.length < 5) { toast("Scrivi qualche parola in più nel feedback"); return feedbackSheet(); }
   if (window.MX_GAMES) {   // MILKeX Games: niente account GitHub, passa dal Worker
-    let name = ""; try { name = localStorage.getItem("milkex.games.name") || ""; } catch { }
+    const name = window.MX_NAME ? window.MX_NAME() : "";
     try {
       const r = await fetch(AUTH_URL + "/feedback", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind, text, name }) });
       const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || "invio non riuscito");
@@ -1323,11 +1323,12 @@ async function start() {
 // giochi della mucca: solo nell'elenco dei progetti (non mentre si legge un PDF)
 window.MX_PLAYGROUND = () => !!(current && current.classList.contains("lab"));
 window.MX_GH_TOKEN = () => token();
+window.MX_GH_LOGIN = () => (token() && (store.get(MEK) || {}).login) || "";   // il nome nei giochi di chi ha fatto l'accesso
 // accesso scaduto o revocato su GitHub: il dispositivo si scollega invece di dire «collegato» per sempre
 window.MX_GH_EXPIRED = () => { store.set(TK, null); store.set(MEK, null); };
 async function checkToken() {
   if (!token() || !navigator.onLine) return;
-  try { await gh("/user"); }
+  try { const me = await gh("/user"); store.set(MEK, { login: me.login, name: me.name || me.login, avatar: me.avatar_url }); }
   catch (e) { if (e.auth) { toast(e.message, 6000); if (!window.MX_GAMES) start(); } }
 }
 
@@ -1391,11 +1392,12 @@ function simsButton() {
 function trophyButton() {   // coppa (il percorso è qui dentro: la schermata dei giochi può nascere prima che il resto del file sia letto)
   return h("button", { class: "round", "aria-label": "Classifica", title: "Classifica", onclick: () => leaderboardSheet() }, icSvg("M8 4h8v3a4 4 0 0 1-8 0zM8 5H5a3 3 0 0 0 3 4M16 5h3a3 3 0 0 1-3 4M12 11v4M9 20h6M10 15h4l1 5H9z"));
 }
+// immagine di un gioco (milk-home3d.js): la stessa nell'elenco dei giochi e nelle classifiche
+function gamePic(cls) { return h("div", { class: "gpic" }, ...((window.MX_HOMEART || {})[cls] || []).map(src => h("img", { src, alt: "", draggable: "false" }))); }
 async function leaderboardSheet() {   // la schermata vera è MX_BOARD, in milk-game.js
   const box = h("div", {});
   if (!window.MX_BOARD) { toast("Classifica non disponibile"); return; }
-  const ART = { gnight: [nightArt, "ship"], gflap: [flapArt, "mimi"], gsid: [sidArt, "sid"], gfight: [fightArt, ""], gchess: [chessArt, ""], gmuule: [muuleArt, ""], gsurv: [survArt, ""], gkart: [kartArt, ""] };
-  window.MX_BOARD(box, { pic: g => svgEl(ART[g][0](), ART[g][1]), me: () => (token() && (store.get(MEK) || {}).login) || "" });
+  window.MX_BOARD(box, { pic: gamePic, me: () => (token() && (store.get(MEK) || {}).login) || "" });
   const v = await sheet("Classifiche", box, [{ label: "Segnala un nome", value: "rep", ghost: true }, { label: "Chiudi", ghost: true }]);
   if (v === "rep") reportSheet([...box.querySelectorAll(".pwho b, .pnm2")].map(x => x.firstChild ? x.firstChild.textContent.trim() : "").filter(Boolean));
 }
@@ -1445,10 +1447,10 @@ async function gamesSettings() {
   let cur = ""; try { cur = localStorage.getItem("milkex.games.name") || ""; } catch { }
   const inp = h("input", { class: "field", maxlength: "18", placeholder: "Il tuo nome per la classifica", value: cur, autocomplete: "nickname" });
   // account di MILKeX: facoltativo, serve solo a ritrovare gli stessi progressi del computer e del telefono
-  const me = token() && store.get(MEK);
+  const me = token() && (store.get(MEK) || { login: "" });
   const acct = h("div", { class: "gacct" },
     h("b", {}, "Utente di MILKeX?"),
-    me ? h("p", {}, `Sei collegato come @${me.login}: Sidereus, Quantum Mimì, Nightmare, Muu-Chess e Muulecole hanno gli stessi progressi di MILKeX sul computer e sul telefono, e in classifica compari col tuo account.`)
+    me ? h("p", {}, `Sei collegato${me.login ? " come @" + me.login : ""}: Sidereus, Quantum Mimì, Nightmare, Muu-Chess e Muulecole hanno gli stessi progressi di MILKeX sul computer e sul telefono.`)
        : h("p", {}, "Se hai accesso a MILKeX, entra con GitHub per ritrovare qui gli stessi progressi del computer e del telefono. Per giocare non serve."),
     me ? h("button", { class: "cta ghost", type: "button", onclick: () => { store.set(TK, null); store.set(MEK, null); toast("Account scollegato: i progressi restano su questo dispositivo"); document.querySelector(".sheet-back")?.click(); } }, "Scollega l'account")
        : h("button", { class: "cta ghbtn", type: "button", onclick: () => { location.href = AUTH_URL + "/login?r=" + encodeURIComponent(location.origin + location.pathname); } }, "Accedi con GitHub"),
@@ -1457,9 +1459,9 @@ async function gamesSettings() {
     h("p", {}, "Progressi e impostazioni stanno su questo dispositivo; in rete ci sono solo soprannome, punteggi e, con l'account, i salvataggi. ", h("a", { href: "privacy.html" }, "Privacy, cookie e regole")),
     h("div", { class: "pvb" }, h("button", { class: "cta ghost", type: "button", onclick: saveMyData }, "Scarica i miei dati"), h("button", { class: "cta ghost", type: "button", onclick: () => wipeMyData() }, "Cancella i miei dati")));
   const v = await sheet("Impostazioni", h("div", {},
-    h("p", {}, "Il nome con cui compari nelle classifiche e nelle partite online, insieme agli utenti di MILKeX (quelli con la μ). Lo vedono tutti: meglio un soprannome che il tuo nome vero."), inp, fxControl(), acct, mydata),
-    [{ label: "Salva", value: "ok" }, { label: "Chiudi", ghost: true }]);
-  if (v !== "ok") return;
+    me ? h("p", {}, "Nelle classifiche e nelle partite online compari con il nome del tuo account GitHub", me.login ? h("b", {}, " @" + me.login) : "", ". Lo prendono da soli tutti i giochi e da qui non si cambia.") : h("p", {}, "Il nome con cui compari nelle classifiche e nelle partite online, insieme agli utenti di MILKeX (quelli con la μ). Lo vedono tutti: meglio un soprannome che il tuo nome vero."), me ? null : inp, fxControl(), acct, mydata),
+    me ? [{ label: "Chiudi", ghost: true }] : [{ label: "Salva", value: "ok" }, { label: "Chiudi", ghost: true }]);
+  if (v !== "ok" || me) return;
   const n = inp.value.trim();
   if (n.length < 2) { try { localStorage.removeItem("milkex.games.name"); } catch { } toast("Nome tolto: te lo chiederò alla prossima partita"); return; }
   if (cur.length >= 2 && n !== cur && window.MX_RENAME) {   // la riga in classifica prende il nuovo nome
@@ -1471,7 +1473,7 @@ async function gamesSettings() {
 }
 function gamesScreen() {
   // immagini in pixel 3D (milk-home3d.js): sfondo e, dove c'è, personaggio in primo piano; superfici e titoli sono in milk-gui3d.js
-  const card = (cls, title, sub, text, onclick) => h("button", { class: "gcard " + cls, onclick }, h("div", { class: "gpic" }, ...((window.MX_HOMEART || {})[cls] || []).map(src => h("img", { src, alt: "", draggable: "false" }))), h("div", { class: "gtx" }, h("small", {}, sub), h("b", {}, title), h("p", {}, typeof text === "function" ? text() : text)));
+  const card = (cls, title, sub, text, onclick) => h("button", { class: "gcard " + cls, onclick }, gamePic(cls), h("div", { class: "gtx" }, h("small", {}, sub), h("b", {}, title), h("p", {}, typeof text === "function" ? text() : text)));
   const dark = () => document.documentElement.dataset.theme === "dark";
   // MILKeX Games: la schermata dei giochi è la home (logo, tema, impostazioni); in MILKeX Mobile si torna indietro
   const bar = window.MX_GAMES

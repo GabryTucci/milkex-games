@@ -478,18 +478,7 @@ html.mxeco .mxch .rg,html.mxeco .mxch svg.ov .w{animation:none!important}html.no
     // il nero ha un alone chiaro: si legge anche sulle case scure
     return `<svg viewBox="0 0 100 100" aria-hidden="true">${W ? W + o.replace(/ (fill|stroke|stroke-width|stroke-linejoin|stroke-linecap)="[^"]*"/g, "").replace(/<text.*?<\/text>/g, "") + "</g>" : ""}${o}</svg>`;
   };
-  // pezzi in pixel 3D: il disegno diventa pixel e prende rilievo (MX_GUI3.puff); il nero ha un filo chiaro intorno. Finché non è pronto si vede il disegno
-  const SOLID = new Map(); let PSVG;
-  function solid(svg, c) {
-    const old = SOLID.get(svg); if (old) return old; const G3 = window.MX_GUI3; if (!G3) return svg; const N = 60, id = "p" + SOLID.size, tag = svg.replace("<svg ", `<svg data-pz="${id}" `); SOLID.set(svg, tag);
-    const im = new Image(); im.onload = () => {
-      const v = document.createElement("canvas"); v.width = v.height = N; const x = v.getContext("2d", { willReadFrequently: true }); x.drawImage(im, 1, 1, N - 2, N - 2); G3.puff(v, 7);
-      if (c) { const d = x.getImageData(0, 0, N, N), D = d.data, on = new Uint8Array(N * N); for (let i = 0; i < on.length; i++) on[i] = D[i * 4 + 3] ? 1 : 0; for (let i = 0; i < on.length; i++) if (!on[i] && (i % N && on[i - 1] || i % N < N - 1 && on[i + 1] || on[i - N] || on[i + N])) { D[i * 4] = 201; D[i * 4 + 1] = 184; D[i * 4 + 2] = 244; D[i * 4 + 3] = 255; } x.putImageData(d, 0, 0); }
-      const g = `<image href="${v.toDataURL()}" width="100" height="100"/>`, full = `<svg viewBox="0 0 100 100" aria-hidden="true">${g}</svg>`; SOLID.set(svg, full); PSVG = PSVG.map(L => L.map(s => s === tag ? full : s)); document.querySelectorAll(`[data-pz="${id}"]`).forEach(e => { e.innerHTML = g; });
-    };
-    im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg.replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" ').replace(/<g fill="none" stroke="#e9defc"[^>]*>.*?<\/g>/, "")); return tag;
-  }
-  const mkP = () => [0, 1].map(c => [1, 2, 3, 4, 5, 6].map(p => solid(PIECE(p, c, kv("pezzi") || COL0), c))); PSVG = mkP(); const pic = v => PSVG[v < 0 ? 1 : 0][Math.abs(v) - 1];
+  const mkP = () => [0, 1].map(c => [1, 2, 3, 4, 5, 6].map(p => PIECE(p, c, kv("pezzi") || COL0))); let PSVG = mkP(); const pic = v => PSVG[v < 0 ? 1 : 0][Math.abs(v) - 1];
   const LET = ["", "", "C", "A", "T", "D", "R"], NOME = ["", "pedone", "cavallo", "alfiere", "torre", "donna", "re"];
 
   // ------------------------------------------------------------------ abilità
@@ -893,7 +882,7 @@ html.mxeco .mxch .rg,html.mxeco .mxch svg.ov .w{animation:none!important}html.no
   const NET = (() => {
     let ws = null, role = null, key = "", me = "", opp = null, mine = "", inLobby = false, awayF = false, pend = null, asking = null, askT = 0, list = [], quick = false, trying = 0, gone = 0, wait = 0, beat = 0;
     const URLW = () => (window.MX_SCORES_URL || "https://milkex-auth.gabrieletucci05.workers.dev/scores").replace(/scores$/, "chess/ws").replace(/^http/, "ws");
-    const name = () => { try { return localStorage.getItem(window.MX_NAME_KEY || "milkex.games.name") || ""; } catch { return ""; } };
+    const name = () => { try { return window.MX_NAME ? window.MX_NAME() : localStorage.getItem(window.MX_NAME_KEY || "milkex.games.name") || ""; } catch { return ""; } };
     const tok = async () => { try { if (window.MX_GH_TOKEN) return window.MX_GH_TOKEN() || ""; } catch { } if (window.MX_GAMES) return ""; try { const r = await fetch("/api/fighttoken"); if (r.ok) return (await r.json()).tok || ""; } catch { } return ""; };
     const out = o => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); };
     const who = x => `${esc(x.name)}${x.mx ? '<i class="mxu"> μ</i>' : ""}`;

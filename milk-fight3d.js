@@ -61,12 +61,15 @@
     const i00 = A * q, i01 = (c * h - b * i) * q, i02 = (b * f - c * e) * q, i10 = B * q, i11 = (a * i - c * g) * q, i12 = (c * d - a * f) * q, i20 = Cc * q, i21 = (b * g - a * h) * q, i22 = (a * e - b * d) * q;
     const ex = hypot(a, b, c), ey = hypot(d, e, f), x0 = max(0, floor(C[0] - ex)), x1 = min(W - 1, ceil(C[0] + ex)), y0 = max(0, floor(C[1] - ey)), y1 = min(H - 1, ceil(C[1] + ey)); if (x0 > x1 || y0 > y1) return;
     const aa = i02 * i02 + i12 * i12 + i22 * i22; let hit = 0;
-    for (let Y = y0; Y <= y1; Y++) { const dy = Y + .5 - C[1];
-      for (let X = x0, p = Y * W + x0; X <= x1; X++, p++) {
+    // su ogni riga si visita solo il tratto coperto: il discriminante è una parabola in dx, e i suoi zeri sono i bordi
+    const al = i00 * i02 + i10 * i12 + i20 * i22, be = i01 * i02 + i11 * i12 + i21 * i22, qa = al * al - aa * (i00 * i00 + i10 * i10 + i20 * i20), qb = al * be - aa * (i00 * i01 + i10 * i11 + i20 * i21), qc = be * be - aa * (i01 * i01 + i11 * i11 + i21 * i21);
+    for (let Y = y0; Y <= y1; Y++) { const dy = Y + .5 - C[1]; let xa = x0, xb = x1;
+      if (qa < -1e-12) { const k = qb * qb * dy * dy - qa * (qc * dy * dy + aa); if (k < 0) continue; const s = sqrt(k) / -qa, m0 = C[0] - .5 - qb * dy / qa; xa = max(x0, ceil(m0 - s - .01)); xb = min(x1, floor(m0 + s + .01)); }
+      for (let X = xa, p = Y * W + xa; X <= xb; X++, p++) {
         const dx = X + .5 - C[0], u0 = i00 * dx + i01 * dy, v0 = i10 * dx + i11 * dy, w0 = i20 * dx + i21 * dy, bb = u0 * i02 + v0 * i12 + w0 * i22, D = bb * bb - aa * (u0 * u0 + v0 * v0 + w0 * w0 - 1);
         if (D < 0) continue; const zz = (-bb + sqrt(D)) / aa, Z = zz + C[2]; if (Z <= ZB[p]) continue;
         const u = u0 + zz * i02, v = v0 + zz * i12, w = w0 + zz * i22; let mm = m; if (paint) { const k = paint(u, v, w); if (k < 0) continue; if (k) mm = k; }
-        const nx = i00 * u + i10 * v + i20 * w, ny = i01 * u + i11 * v + i21 * w, nz = i02 * u + i12 * v + i22 * w, L = 1 / hypot(nx, ny, nz); put(p, Z, mm, nx * L, ny * L, nz * L); hit = 1; } }
+        const nx = i00 * u + i10 * v + i20 * w, ny = i01 * u + i11 * v + i21 * w, nz = i02 * u + i12 * v + i22 * w, L = 1 / sqrt(nx * nx + ny * ny + nz * nz); put(p, Z, mm, nx * L, ny * L, nz * L); hit = 1; } }
     if (hit) { if (x0 < bx0) bx0 = x0; if (x1 > bx1) bx1 = x1; if (y0 < by0) by0 = y0; if (y1 > by1) by1 = y1; }
   }
   // capsula che si stringe: da a (raggio ra) a b (raggio rb), punti già in pixel; paint(t) lungo l'asse
@@ -89,12 +92,16 @@
     if (!two && (PD ? away(a) && away(b) && away(c) : a[5] < 0 && b[5] < 0 && c[5] < 0)) return;
     const ar = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]); if (abs(ar) < 1e-6) return; const q = 1 / ar;
     const x0 = max(0, floor(min(a[0], b[0], c[0]))), x1 = min(W - 1, ceil(max(a[0], b[0], c[0]))), y0 = max(0, floor(min(a[1], b[1], c[1]))), y1 = min(H - 1, ceil(max(a[1], b[1], c[1]))); if (x0 > x1 || y0 > y1) return; let hit = 0;
-    for (let Y = y0; Y <= y1; Y++) for (let X = x0, p = Y * W + x0; X <= x1; X++, p++) {
+    // anche qui solo il tratto dentro il triangolo: le tre coordinate sono rette in X
+    const g1 = (c[1] - a[1]) * q, g2 = (a[1] - b[1]) * q, g0 = -g1 - g2;
+    for (let Y = y0; Y <= y1; Y++) { const v = Y + .5 - a[1], u0 = .5 - a[0], h1 = u0 * g1 - v * (c[0] - a[0]) * q, h2 = u0 * g2 + v * (b[0] - a[0]) * q, h0 = 1 - h1 - h2; let xa = x0, xb = x1;
+      if (g0 > 1e-9) xa = max(xa, ceil((-.002 - h0) / g0)); else if (g0 < -1e-9) xb = min(xb, floor((-.002 - h0) / g0)); if (g1 > 1e-9) xa = max(xa, ceil((-.002 - h1) / g1)); else if (g1 < -1e-9) xb = min(xb, floor((-.002 - h1) / g1)); if (g2 > 1e-9) xa = max(xa, ceil((-.002 - h2) / g2)); else if (g2 < -1e-9) xb = min(xb, floor((-.002 - h2) / g2));
+      for (let X = xa, p = Y * W + xa; X <= xb; X++, p++) {
       const x = X + .5, y = Y + .5, l1 = ((x - a[0]) * (c[1] - a[1]) - (y - a[1]) * (c[0] - a[0])) * q, l2 = ((b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0])) * q, l0 = 1 - l1 - l2; if (l0 < -.001 || l1 < -.001 || l2 < -.001) continue;
       const Z = l0 * a[2] + l1 * b[2] + l2 * c[2]; if (Z <= ZB[p]) continue; let mm = m;
       if (paint) { const k = paint(l0 * a[6] + l1 * b[6] + l2 * c[6], l0 * a[7] + l1 * b[7] + l2 * c[7]); if (k < 0) continue; if (k) mm = k; }
-      let nx = l0 * a[3] + l1 * b[3] + l2 * c[3], ny = l0 * a[4] + l1 * b[4] + l2 * c[4], nz = l0 * a[5] + l1 * b[5] + l2 * c[5]; const L = 1 / (hypot(nx, ny, nz) || 1); nx *= L; ny *= L; nz *= L;
-      if (nz < 0) { if (!two) nz = 0; else { nx = -nx * .4 - .3; ny = .75; nz = -nz * .3; } } put(p, Z, mm, nx, ny, nz); hit = 1; }
+      let nx = l0 * a[3] + l1 * b[3] + l2 * c[3], ny = l0 * a[4] + l1 * b[4] + l2 * c[4], nz = l0 * a[5] + l1 * b[5] + l2 * c[5]; const L = 1 / (sqrt(nx * nx + ny * ny + nz * nz) || 1); nx *= L; ny *= L; nz *= L;
+      if (nz < 0) { if (!two) nz = 0; else { nx = -nx * .4 - .3; ny = .75; nz = -nz * .3; } } put(p, Z, mm, nx, ny, nz); hit = 1; } }
     if (hit) { if (x0 < bx0) bx0 = x0; if (x1 > bx1) bx1 = x1; if (y0 < by0) by0 = y0; if (y1 > by1) by1 = y1; }
   }
   // superficie tornita: anelli [y, centro x, raggio avanti, raggio di lato, centro z], angolo 0 = davanti; paint(angolo, y)

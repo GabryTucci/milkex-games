@@ -1242,7 +1242,7 @@ html.mxfight .gamebtn{display:none!important}
   // e manda lo stato all'altra 30 volte al secondo; l'altra («guest») manda solo i tasti e ridisegna quello che riceve.
   const NET = (() => {
     let ws = null, role = null, snap = null, lastSend = 0, waitT = 0, myCh = null, pend = null, me = "";
-    const name = () => { try { return localStorage.getItem(window.MX_NAME_KEY || "milkex.games.name") || ""; } catch { return ""; } };
+    const name = () => { try { return window.MX_NAME ? window.MX_NAME() : localStorage.getItem(window.MX_NAME_KEY || "milkex.games.name") || ""; } catch { return ""; } };
     const pid = () => (window.MX_PID ? window.MX_PID() : "");
     // account GitHub (se c'è): telefono e MILKeX Games ce l'hanno nella pagina, il computer lo chiede al suo server
     const ghTok = async () => {

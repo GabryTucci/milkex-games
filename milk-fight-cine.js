@@ -291,8 +291,8 @@
     const dur = (cine, F) => { const d = def(cine, F); return d ? d.dur - from(cine, d) : 0; };
     function draw(ctx, cine, F, now, snd) {
       const d = def(cine, F); if (!d) return; const t = now - cine.t0 + from(cine, d), cv = ctx.canvas, key = cine.k + cine.i + cine.l + cine.t0 + cv.width + "x" + cv.height;
-      // come al cinema: 30 fotogrammi al secondo, meno se il dispositivo fatica, così non si scalda
-      const step = min(83, max(K.lite ? 41 : 32, cost * 1.7)); if (seen && seen.key === key && t >= seen.t && t - seen.t < step - 3) return; prev = seen && seen.key === key ? seen.t : cine.br ? t - 1 : -1; seen = { key, t };
+      // come al cinema: 24 fotogrammi al secondo, 15 su telefono e risparmio energetico, meno se il dispositivo fatica, così non si scalda
+      const step = min(90, max(K.lite ? 50 : 41, cost * 2)); if (seen && seen.key === key && t >= seen.t && (K.lite ? t - seen.t < step - 3 : floor(t / step) === floor(seen.t / step))) return; prev = seen && seen.key === key ? seen.t : cine.br ? t - 1 : -1; seen = { key, t };
       const t1 = performance.now(), f = F[cine.l[cine.i]]; g = ctx; g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false; px = K.PX; w = cv.width; h = cv.height; bar = round(h * .1); dir = f.dir; base = f.x; T = t; live = snd; txts = []; sz = max(1, (h * (K.tall ? .5 : 1)) / 240);
       const act = q => ({ ch: K.dress(q), look: K.look(q.ch.id) }); A = act(f); B = cine.k === "fin" ? act(F[cine.v]) : null; d.run(t);
       if (dir < 0) { if (tmp.width !== w || tmp.height !== h) { tmp.width = w; tmp.height = h; } const x = tmp.getContext("2d"); x.drawImage(cv, 0, 0); g.setTransform(-1, 0, 0, 1, w, 0); g.drawImage(tmp, 0, 0); g.setTransform(1, 0, 0, 1, 0, 0); }
