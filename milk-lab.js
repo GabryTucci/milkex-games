@@ -28,8 +28,6 @@
   const LAST = "milkex.games.last", ultimo = () => { const v = js(LAST); return v && by(v.id); };
   let aperto = "";
   function apri(g) { aperto = g.id; try { localStorage.setItem(LAST, JSON.stringify({ id: g.id, t: Date.now() })); } catch { } g.go(); }
-  // una partita a scacchi sospesa si riprende senza passare dal menu
-  function riprendi() { apri(by("chess")); const t = Date.now(); (function cerca() { const b = document.querySelector('.mxch:not([hidden]) .cho [data-g="r"]'); if (b) b.click(); else if (Date.now() - t < 6000) setTimeout(cerca, 60); })(); }
 
   // ------------------------------------------------------------------ misure
   // larghezza e altezza di ogni oggetto, in unità. grande: stanza e menu; alta: la figura piccola delle classifiche
@@ -222,10 +220,10 @@
   function casa(box, o = {}) {
     const scena = el("div", { class: "lab-scena" }), piede = el("div", { class: "lab-piede" }, o.eco !== false && eco(), o.piede && o.piede()), str = el("div", { class: "lab-striscia" }); let ora = "", mossi = 0;
     box.replaceChildren(scena, piede); box.after(str);
-    // una partita a scacchi sospesa non nasconde l'ultimo gioco aperto: ognuno ha il suo tasto, coi nomi corti perché ci stiano
-    const CORTO = { mondi: "Muultiverso", night: "Nightmare", sid: "Sidereus" }, striscia = () => { const ch = by("chess"), m = ch.sospesa(), u = ultimo(), due = m && u && u !== ch, s = due ? 0 : m, g = s ? ch : u, b = el("div", { class: "lab-testo" });
-      if (g) b.append(el("span", {}, s ? "Partita sospesa alla mossa " + s + "." : "L'ultimo gioco che hai aperto."), " Oppure ", tocco() ? "tocca" : "premi", " un oggetto della stanza."); else b.append(tocco() ? "Tocca un oggetto della stanza: ognuno è un gioco." : "Premi un oggetto della stanza: ognuno è un gioco.");
-      str.classList.toggle("vuota", !g); str.replaceChildren(...[g && el("button", { type: "button", class: "lab-btn pri", onclick: () => { if (s) { if (o.prima) o.prima(); riprendi(); } else vola(g, scena.querySelector(`[data-id="${g.id}"]`), o.prima); } }, s ? "Riprendi " + g.n : g.id === "lab" ? "Entra nel mondo della fisica" : (g.iniziata && g.iniziata() ? "Continua " : "Gioca a ") + (due && CORTO[g.id] || g.n)), due && el("button", { type: "button", class: "lab-btn alt", onclick: () => { if (o.prima) o.prima(); riprendi(); } }, "Riprendi ", el("span", { style: "white-space:nowrap" }, ch.n)), b, o.guida].filter(Boolean)); };
+    // solo l'ultimo gioco aperto: quello che è rimasto in sospeso si riprende dal menu del gioco
+    const striscia = () => { const g = ultimo(), b = el("div", { class: "lab-testo" });
+      if (g) b.append("L'ultimo gioco che hai aperto. Oppure ", tocco() ? "tocca" : "premi", " un oggetto della stanza."); else b.append(tocco() ? "Tocca un oggetto della stanza: ognuno è un gioco." : "Premi un oggetto della stanza: ognuno è un gioco.");
+      str.classList.toggle("vuota", !g); str.replaceChildren(...[g && el("button", { type: "button", class: "lab-btn pri", onclick: () => vola(g, scena.querySelector(`[data-id="${g.id}"]`), o.prima) }, g.id === "lab" ? "Entra nel mondo della fisica" : (g.iniziata && g.iniziata() ? "Continua " : "Gioca a ") + g.n), b, o.guida].filter(Boolean)); };
     const monta = forza => {
       if (volo && !forza) return; const w = box.clientWidth, h = box.clientHeight; if (!w || !h) return; const largo = innerWidth >= 1000 && innerHeight >= 500; if (largo !== (piede.parentNode === str)) { largo ? str.append(piede) : box.append(piede); }
       const chi = () => [w, h, scuro(), rivale(), by("chess").sospesa() > 0].join(); if (!forza && chi() === ora) return; let S = scegli(w, h, mossi || 56);

@@ -1779,7 +1779,7 @@ if (window.visualViewport) {
   MXTour.define("m-games", "Giochi", [
     { t: "Giochi", d: "I giochi per le pause dallo studio: monete, casse e classifiche in ognuno. Muurtal Kombat, Muu-Chess, Muurvivor e Mumù Kart si giocano anche online." },
     { el: ".s-games .lab-scena", t: "Il laboratorio", d: "Ogni oggetto è un gioco: toccalo e si apre. Che cosa si fa e i tuoi record li trovi nel menu di ciascuno." },
-    { el: ".s-games .lab-striscia", t: "L'ultimo gioco", d: "Riapre l'ultimo gioco. Una partita a scacchi lasciata a metà riprende dalla stessa mossa." },
+    { el: ".s-games .lab-striscia", t: "L'ultimo gioco", d: "Riapre l'ultimo gioco. Una partita a scacchi lasciata a metà si riprende dal menu di Muu-Chess." },
   ], { when: on("s-games"), intro: window.MX_GAMES ? "La schermata iniziale di MILKeX Games." : "La sezione dei giochi di MILKeX Mobile." });
   MXTour.define("m-lab", "Laboratorio", [
     { t: "Il laboratorio della mucca", d: "Prendi la mucca con un dito e lanciala. Gli strumenti sono in basso a destra." },
