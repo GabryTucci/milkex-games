@@ -1451,6 +1451,7 @@ async function start() {
     if (t || le) history.replaceState(null, "", location.pathname);
     stack.push(gamesScreen); show(gamesScreen()); history.replaceState({ d: 1 }, ""); privacyNote();
     if (le) toast(decodeURIComponent(le[1]), 3600);
+    codeLink();
     if (t) {
       store.set(TK, decodeURIComponent(t[1]));
       try { const me = await loadMe(); toast(`Collegato come @${me.login}: i progressi dei giochi sono gli stessi di MILKeX`, 4200); window.MX_SYNC && window.MX_SYNC(); }
@@ -1592,19 +1593,66 @@ async function reportSheet(names) {
     toast(!own ? "Segnalazione inviata, grazie" : v === "free" ? "Nome sbloccato" : `Nome bloccato, righe tolte: ${j.gone || 0}`, 3500);
   } catch (e) { toast("Non riuscito: " + e.message, 4500); }
 }
+// MILKeX Games: codice personale, per ritrovare i progressi su un altro dispositivo senza account (MX_CODE, in milk-game.js)
+let qrLib = null;
+const loadQr = () => qrLib = qrLib || new Promise((ok, ko) => { const s = document.createElement("script"); s.src = window.ROOT + "vendor/qrcode/qrcode.min.js"; s.onload = ok; s.onerror = () => { qrLib = null; ko(); }; document.head.append(s); });
+function codeBox(dopo) {
+  const box = h("div", { class: "gacct" }), draw = () => { const on = window.MX_CODE && window.MX_CODE.get();
+    box.replaceChildren(h("b", {}, "Continua su un altro dispositivo"),
+      h("p", {}, on ? "Questo dispositivo è collegato al tuo codice: i progressi restano uguali su tutti quelli che lo usano." : "Crea un codice e usalo sul telefono, sul tablet o su un altro computer: i progressi si uniscono. Senza account."),
+      h("div", { class: "pvb" }, on ? h("button", { class: "cta ghost", type: "button", onclick: () => codeSheet().then(draw) }, "Mostra il codice") : [
+        h("button", { class: "cta ghost", type: "button", onclick: async e => { const b = e.currentTarget; b.disabled = true; b.textContent = "Un momento…"; try { await window.MX_CODE.nuovo(); draw(); await codeSheet(); } catch (x) { toast("Codice non creato: " + (x instanceof TypeError ? "rete non raggiungibile" : x.message), 4200); } draw(); } }, "Crea il codice"),
+        h("button", { class: "cta ghost", type: "button", onclick: () => codeAsk().then(() => { draw(); dopo(); }) }, "Ho già un codice")])); };
+  draw(); return box;
+}
+async function codeSheet() {
+  const c = window.MX_CODE.get(); if (!c) return;
+  const url = location.origin + location.pathname + "#c=" + c, qr = h("div", { class: "cqr", role: "img", "aria-label": "Codice QR per collegare un altro dispositivo" });
+  loadQr().then(() => { const q = qrcode(0, "M"); q.addData(url); q.make(); qr.innerHTML = q.createSvgTag({ cellSize: 4, margin: 4, scalable: true }); }).catch(() => qr.remove());
+  const copia = h("button", { class: "cta ghost", type: "button", onclick: async () => { try { await navigator.clipboard.writeText(window.MX_CODE.mostra(c)); toast("Codice copiato"); } catch { toast("Copia non riuscita: tieni premuto sul codice"); } } }, "Copia il codice");
+  const v = await sheet("Il tuo codice", h("div", { class: "cbox" }, qr, h("div", { class: "ccod" }, window.MX_CODE.mostra(c)),
+    h("p", {}, "Inquadra il QR con l'altro dispositivo, oppure scrivi lì il codice: Impostazioni, «Ho già un codice». Se apri i giochi dall'icona sulla schermata Home dell'iPhone, scrivilo a mano."),
+    h("p", {}, "Tienilo per te: chi ce l'ha vede e cambia i tuoi progressi. Conservane una copia, perché senza codice e senza dispositivi non si recuperano."), copia, syncBox()),
+    [{ label: "Cambia codice", value: "new", ghost: true }, { label: "Scollega questo dispositivo", value: "out", ghost: true }, { label: "Chiudi", ghost: true }]);
+  if (v === "out") { await window.MX_CODE.togli(); toast("Dispositivo scollegato: i progressi restano anche qui", 3600); }
+  if (v !== "new" || !await sheet("Cambiare codice?", "Il codice di adesso smette di valere. Gli altri dispositivi tengono i progressi, ma vanno collegati di nuovo con il codice nuovo.", [{ label: "Cambia codice", value: true }, { label: "Annulla", ghost: true }])) return;
+  try { await window.MX_CODE.cambia(); } catch (e) { toast("Codice non cambiato: " + (e instanceof TypeError ? "rete non raggiungibile" : e.message), 4200); }
+  return codeSheet();
+}
+async function codeAsk(val = "") {
+  const inp = h("input", { class: "field", maxlength: "24", placeholder: "XXXX-XXXX-XXXX-XXXX", value: val, autocomplete: "off", autocapitalize: "characters", spellcheck: "false", "aria-label": "Codice" });
+  if (await sheet("Ho già un codice", h("div", {}, inp, h("p", {}, "Lo trovi sull'altro dispositivo, in Impostazioni. I progressi dei due dispositivi si uniscono.")), [{ label: "Collega", value: "ok" }, { label: "Annulla", ghost: true }]) !== "ok") return;
+  const c = window.MX_CODE.pulisci(inp.value); if (!c) { toast("Il codice ha 16 caratteri fra lettere e numeri: controllalo", 3600); return codeAsk(inp.value); }
+  if (!await codeJoin(c)) return codeAsk(inp.value);
+}
+async function codeJoin(c) {
+  try { await window.MX_CODE.unisci(c); toast("Collegato: i progressi sono uniti", 3600); return true; }
+  catch (e) { toast("Non collegato: " + (e instanceof TypeError ? "rete non raggiungibile" : e.message), 4200); return false; }
+}
+// aperto dal QR: si chiede sempre conferma, perché un collegamento può arrivare anche da altri
+async function codeLink() {
+  const m = location.hash.match(/[#&]c=([^&]+)/); if (!m) return;
+  history.replaceState(history.state, "", location.pathname);
+  for (let i = 0; !window.MX_CODE && i < 100; i++) await new Promise(r => setTimeout(r, 50));
+  const c = window.MX_CODE && window.MX_CODE.pulisci(m[1]); if (!c) return toast("Il codice nel collegamento non è valido", 3600);
+  if (token()) return toast("Qui sei già collegato con GitHub: il codice non serve", 4200);
+  const ora = window.MX_CODE.get(); if (ora === c) return toast("Questo dispositivo è già collegato", 3000);
+  if (await sheet("Collegare questo dispositivo?", "I progressi di questo dispositivo si uniscono a quelli del codice. Fallo solo se il codice è tuo." + (ora ? " Prende il posto del codice usato finora qui." : ""), [{ label: "Collega", value: "ok" }, { label: "Annulla", ghost: true }]) === "ok") codeJoin(c);
+}
+if (window.MX_GAMES) { addEventListener("hashchange", codeLink); addEventListener("mxcodeout", () => toast("Il codice è stato cambiato su un altro dispositivo: qui i progressi restano, ma va collegato di nuovo", 6000)); }
 // MILKeX Games: copia e cancellazione dei propri dati (diritti degli articoli 15, 17 e 20 del GDPR)
 const myKeys = () => { const k = []; try { for (let i = 0; i < localStorage.length; i++) { const n = localStorage.key(i); if (/^milkex\./.test(n) || /^mx\.(gtoken|gme|theme|fx|privacy)/.test(n)) k.push(n); } } catch { } return k; };
 function saveMyData() {
-  const o = {}; for (const k of myKeys()) if (!/token/.test(k)) o[k] = localStorage.getItem(k);   // la chiave di GitHub non va in un file
+  const o = {}; for (const k of myKeys()) if (!/token|games\.code/.test(k)) o[k] = localStorage.getItem(k);   // la chiave di GitHub e il codice personale non vanno in un file
   const a = h("a", { href: URL.createObjectURL(new Blob([JSON.stringify({ sito: "MILKeX Games", creato: new Date().toISOString(), dati: o }, null, 2)], { type: "application/json" })), download: "milkex-games-dati.json" }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
 async function wipeMyData() {
   const v = await sheet("Cancellare tutto?", "Spariscono record, casse, monete e progressi da questo dispositivo, le tue righe nelle classifiche e i salvataggi in rete. Non si può annullare.", [{ label: "Cancella tutto", value: "ok" }, { label: "Annulla", ghost: true }]);
   if (v !== "ok") return;
   let pid = ""; try { pid = localStorage.getItem("milkex.games.pid") || ""; } catch { }
-  const nothing = !pid && !token();
+  const code = window.MX_CODE ? window.MX_CODE.get() : "", nothing = !pid && !token() && !code;
   if (!nothing) try {
-    const r = await fetch(AUTH_URL + "/forget", { method: "POST", headers: { "Content-Type": "application/json", ...(token() ? { Authorization: "Bearer " + token() } : {}) }, body: JSON.stringify({ pid }) }), j = await r.json().catch(() => ({}));
+    const r = await fetch(AUTH_URL + "/forget", { method: "POST", headers: { "Content-Type": "application/json", ...(token() ? { Authorization: "Bearer " + token() } : {}) }, body: JSON.stringify({ pid, code }) }), j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j.error || "server non raggiungibile");
   } catch (e) { toast("Non ho cancellato niente: " + (e.message || "server non raggiungibile"), 4200); return; }
   for (const k of myKeys()) try { localStorage.removeItem(k); } catch { }
@@ -1625,24 +1673,26 @@ async function gamesSettings() {
   const me = token() && (store.get(MEK) || { login: "" });
   const acct = h("div", { class: "gacct" },
     h("b", {}, "Utente di MILKeX?"),
-    me ? h("p", {}, `Sei collegato${me.login ? " come @" + me.login : ""}: Sidereus, Quantum Mimì, Nightmare, Muu-Chess e Muulecole hanno gli stessi progressi di MILKeX sul computer e sul telefono.`)
+    me ? h("p", {}, `Sei collegato${me.login ? " come @" + me.login : ""}: i giochi hanno gli stessi progressi di MILKeX sul computer e sul telefono.`)
        : h("p", {}, "Se hai accesso a MILKeX, entra con GitHub per ritrovare qui gli stessi progressi del computer e del telefono. Per giocare non serve."),
     me ? h("button", { class: "cta ghost", type: "button", onclick: () => { store.set(TK, null); store.set(MEK, null); toast("Account scollegato: i progressi restano su questo dispositivo"); document.querySelector(".sheet-back")?.click(); } }, "Scollega l'account")
        : h("button", { class: "cta ghbtn", type: "button", onclick: () => { location.href = AUTH_URL + "/login?r=" + encodeURIComponent(location.origin + location.pathname); } }, "Accedi con GitHub"),
     me ? syncBox() : null);
   const mydata = h("div", { class: "gacct" }, h("b", {}, "I tuoi dati"),
-    h("p", {}, "Progressi e impostazioni stanno su questo dispositivo; in rete ci sono solo soprannome, punteggi e, con l'account, i salvataggi. ", h("a", { href: "privacy.html" }, "Privacy, cookie e regole")),
+    h("p", {}, "Progressi e impostazioni stanno su questo dispositivo; in rete ci sono solo soprannome, punteggi e, con il codice o l'account, i salvataggi. ", h("a", { href: "privacy.html" }, "Privacy, cookie e regole")),
     h("div", { class: "pvb" }, h("button", { class: "cta ghost", type: "button", onclick: saveMyData }, "Scarica i miei dati"), h("button", { class: "cta ghost", type: "button", onclick: () => wipeMyData() }, "Cancella i miei dati")));
+  const nomeB = h("div", {}, inp), F = !me && window.MX_NAME_FIELD && window.MX_NAME_FIELD(inp, cur);
   const v = await sheet("Impostazioni", h("div", {}, ecoBox(),
-    me ? h("p", {}, "Nelle classifiche e nelle partite online compari con il nome del tuo account GitHub", me.login ? h("b", {}, " @" + me.login) : "", ". Lo prendono da soli tutti i giochi e da qui non si cambia.") : h("p", {}, "Il nome con cui compari nelle classifiche e nelle partite online, insieme agli utenti di MILKeX (quelli con la μ). Lo vedono tutti: meglio un soprannome che il tuo nome vero."), me ? null : inp, acct, mydata),
+    me ? h("p", {}, "Nelle classifiche e nelle partite online compari con il nome del tuo account GitHub", me.login ? h("b", {}, " @" + me.login) : "", ". Lo prendono da soli tutti i giochi e da qui non si cambia.") : h("p", {}, "Il nome con cui compari nelle classifiche e nelle partite online, insieme agli utenti di MILKeX (quelli con la μ). Lo vedono tutti: meglio un soprannome che il tuo nome vero."), me ? null : nomeB, me ? null : codeBox(() => { let n = ""; try { n = localStorage.getItem("milkex.games.name") || ""; } catch { } if (inp.value === cur) inp.value = n; cur = n; if (F) F.dico(""); }), acct, mydata),
     me ? [{ label: "Chiudi", ghost: true }] : [{ label: "Salva", value: "ok" }, { label: "Chiudi", ghost: true }]);
   if (v !== "ok" || me) return;
   const n = inp.value.trim();
-  if (n.length < 2) { try { localStorage.removeItem("milkex.games.name"); } catch { } toast("Nome tolto: te lo chiederò alla prossima partita"); return; }
+  if (n.length < 2) { try { localStorage.removeItem("milkex.games.name"); } catch { } if (cur) window.MX_NAME_FREE?.(); toast("Nome tolto: te lo chiederò alla prossima partita"); return; }
   if (cur.length >= 2 && n !== cur && window.MX_RENAME) {   // la riga in classifica prende il nuovo nome
     try { await window.MX_RENAME(cur, n); }
     catch (e) { toast("Nome non cambiato: " + (e.message || "classifica non raggiungibile"), 3600); return; }
   }
+  else if (n !== cur && window.MX_NAME_CLAIM) { const e = await window.MX_NAME_CLAIM(n); if (e) return toast("Nome non salvato: " + e, 4200); }
   try { localStorage.setItem("milkex.games.name", n); } catch { }
   toast(n === cur ? "Nome salvato" : "Nome salvato, anche in classifica");
 }

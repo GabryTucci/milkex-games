@@ -922,7 +922,7 @@ html.mxeco .mxch .rg,html.mxeco .mxch svg.ov .w{animation:none!important}html.no
     function quit() { inLobby = false; clearTimeout(trying); if (ws) { const w = ws; ws = null; try { if (w.readyState === 1) w.send('{"t":"quit"}'); w.close(); } catch { } } role = null; key = ""; awayF = false; pend = null; }
     function askName(then) {
       pagina(`<h2>Come ti chiami?</h2><p>È il nome che vede chi gioca contro di te e che compare in classifica.</p><div class="mxname"><div><input maxlength="18" placeholder="es. Marco" autocomplete="nickname" aria-label="Il tuo nome"><button type="button">Entra</button></div></div>`, `<button class="lab-btn" type="button" id="nBk">Indietro</button>`, () => ONLINE);
-      const inp = over.querySelector("input"), ok = () => { const v = inp.value.trim(); if (v.length < 2) return inp.focus(); try { localStorage.setItem(window.MX_NAME_KEY || "milkex.games.name", v); } catch { } then(); };
+      const inp = over.querySelector("input"), F = window.MX_NAME_FIELD(inp), ok = async () => { if (await F.salva()) then(); };
       over.querySelector(".mxname button").onclick = ok; inp.addEventListener("keydown", e => { e.stopPropagation(); if (e.key === "Enter") ok(); }); $("#nBk").onclick = () => setup("net"); setTimeout(() => inp.focus(), 50);
     }
     async function find() {

@@ -64,9 +64,9 @@
 
 /* ---------- l'ultimo gioco e i comandi che si usano di rado */
 .lab-striscia{flex:none;display:flex;align-items:center;gap:var(--s-2) var(--s-4);min-height:60px;padding:var(--s-2) calc(var(--pag) + env(safe-area-inset-right)) calc(var(--bot,0px) + var(--s-2)) calc(var(--pag) + env(safe-area-inset-left));border-top:1px solid var(--line-2);background:var(--cream)}
-.lab-striscia .lab-btn.pri{order:9}.lab-striscia :is(.lab-ic,.lab-guida>#mxhelp){order:10;border:1px solid var(--line-2)}.lab-piede:empty{display:none}.lab-testo{flex:1;min-width:0;color:var(--ink-2);line-height:1.4}
+.lab-striscia .lab-btn.pri{order:9}.lab-striscia .lab-btn.alt{order:8}.lab-striscia :is(.lab-ic,.lab-guida>#mxhelp){order:10;border:1px solid var(--line-2)}.lab-piede:empty{display:none}.lab-testo{flex:1;min-width:0;color:var(--ink-2);line-height:1.4}
 .lab-piede{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-1) var(--s-5);padding:var(--s-2) var(--pag) var(--s-4)}.lab-striscia .lab-piede{flex:none;flex-wrap:nowrap;padding:0}
-@media (max-width:699px) and (min-height:500px){.lab-striscia .lab-btn.pri{flex:1}.lab-striscia:not(.vuota) .lab-testo{display:none}.lab-striscia.vuota{min-height:44px;text-align:center}}
+@media (max-width:699px) and (min-height:500px){.lab-striscia .lab-btn:is(.pri,.alt){flex:1;min-width:0;padding-inline:var(--s-2);white-space:normal;line-height:1.2;text-align:center;justify-content:center}.lab-striscia .lab-btn.alt{display:block}.lab-striscia:not(.vuota) .lab-testo{display:none}.lab-striscia.vuota{min-height:44px;text-align:center}}
 @media (min-width:1000px) and (max-width:1239px){.lab-striscia:not(.vuota) .lab-testo{visibility:hidden}}
 /* telefono in orizzontale: la striscia sta nella barra in alto, così sotto ci stanno tutti e due i piani */
 @media (max-height:499px) and (min-width:560px){

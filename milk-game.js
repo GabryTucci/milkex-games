@@ -750,6 +750,22 @@ html.mxplaying.mxmini{overflow:auto!important}
     const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || "classifica non raggiungibile");
     return j;
   };
+  // il soprannome è unico in tutti i giochi. Senza rete si tiene lo stesso: il controllo lo rifà il server al primo punteggio
+  const nameCall = async (name, solo) => {
+    let r, j; try { r = await fetch(SCORES.replace(/scores$/, "name"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, pid: mxPid(), solo: solo ? 1 : undefined }) }); j = await r.json(); } catch { return ""; }
+    return r.status === 409 || r.status === 400 ? j.error || "questo nome non si può usare" : "";
+  };
+  window.MX_NAME_FREE = () => nameCall(""); window.MX_NAME_CLAIM = n => nameCall(n);
+  // campo del soprannome: dice subito se il nome è preso. salva(): true se il nome è stato preso e salvato
+  window.MX_NAME_FIELD = (inp, cur = "") => {
+    const p = document.createElement("p"), dico = s => { p.textContent = s ? s[0].toUpperCase() + s.slice(1) + "." : ""; p.hidden = !s; inp.setAttribute("aria-invalid", !!s); }; p.className = "mxnerr"; p.setAttribute("role", "status"); p.style.cssText = "margin:6px 0 0;color:var(--danger-text)"; dico("");
+    const w = inp.closest(".mxname"); if (w) inp.parentNode.after(p); else inp.after(p); let t = 0, n = 0, busy = false;
+    inp.addEventListener("input", () => { clearTimeout(t); dico(""); const v = inp.value.trim(), q = ++n; if (v.length > 1 && v !== cur) t = setTimeout(async () => { const e = await nameCall(v, 1); if (q === n) dico(e); }, 450); });
+    return { dico, salva: async () => {
+      const v = inp.value.trim(); if (v.length < 2) { inp.focus(); return false; } if (busy) return false; busy = true; clearTimeout(t); n++;
+      const e = await nameCall(v); busy = false; if (!inp.isConnected) return false; if (e) { dico(e); inp.focus(); return false; }
+      try { localStorage.setItem(NAMEKEY, v); } catch { } return true; } };
+  };
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   // MILKeX Games: orario firmato dal server all'apertura, rimandato con il punteggio (il server scarta quelli impossibili)
   let ticket = "";
@@ -762,7 +778,7 @@ html.mxplaying.mxmini{overflow:auto!important}
       if (window.MX_GH_TOKEN && window.MX_GH_TOKEN()) hd.Authorization = "Bearer " + window.MX_GH_TOKEN();   // su MILKeX Games solo chi ha fatto l'accesso
       const r = score ? await fetch(SCORES, { method: "POST", headers: hd, body: JSON.stringify({ game, score, name, pid: window.MX_GAMES ? mxPid() : undefined, ticket: ticket || undefined }) }) : await fetch(SCORES + "?game=" + game);
       const j = await r.json(); if (r.status === 401 && j.expired && window.MX_GH_EXPIRED) window.MX_GH_EXPIRED();
-      if (!r.ok) throw new Error(j.error || "");
+      if (!r.ok) throw Object.assign(new Error(j.error || ""), { preso: !!j.preso });
       return { me: (j.me && j.me.name) || name || "", top: j.top.map(x => ({ login: x.name, score: x.score, milkex: x.milkex })) };
     }
     // MILKeX sul computer: passa dal server, che firma con l'account GitHub dell'utente
@@ -771,16 +787,48 @@ html.mxplaying.mxmini{overflow:auto!important}
     return j;
   }
   // ---------- progressi in comune: chi ha accesso a MILKeX ritrova le stesse partite sul computer, sul telefono e su MILKeX Games.
-  // Chi gioca su MILKeX Games senza account non cambia niente: i progressi restano sul dispositivo.
+  // Chi gioca su MILKeX Games senza account può creare un codice personale (MX_CODE, più sotto); senza codice i progressi restano sul dispositivo.
   const SAVES = SCORES.replace(/scores$/, "saves"), SYNC_KEYS = ["milkex.sidereus", "milkex.flappy", "milkex.invaders", "milkex.chess", "milkex.muule", "milkex.mondi", "milkex.surv", "milkex.surv2", "milkex.surv.w", "milkex.kart", "milkex.kart.best", "milkex.chest"];
   const ghTok = () => (window.MX_GH_TOKEN && window.MX_GH_TOKEN()) || "";
-  const syncable = () => !!ghTok() || (!window.MX_GH_TOKEN && !window.MX_GAMES);   // sul computer passa dal server di MILKeX
-  async function syncCall(body) {
+  const CODEKEY = "milkex.games.code", NSYNC = "milkex.games.nsync", lsg = k => { try { return localStorage.getItem(k) || ""; } catch { return ""; } }, lss = (k, v) => { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch { } };
+  const myCode = () => window.MX_GAMES && !ghTok() ? lsg(CODEKEY) : "";
+  const syncable = () => !!ghTok() || !!myCode() || (!window.MX_GH_TOKEN && !window.MX_GAMES);   // sul computer passa dal server di MILKeX
+  async function syncCall(body, cod = myCode()) {
     const tok = ghTok(), hd = body ? { "Content-Type": "application/json" } : {};
-    if (tok) hd.Authorization = "Bearer " + tok;
-    const r = await fetch(tok ? SAVES : "/api/gamesave", { method: body ? "POST" : "GET", headers: hd, body: body ? JSON.stringify(body) : undefined, cache: "no-store" });
-    const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || "salvataggi non raggiungibili");
+    if (tok) hd.Authorization = "Bearer " + tok; else if (cod) hd.Authorization = "Code " + cod;
+    const r = await fetch(tok || cod ? SAVES : "/api/gamesave", { method: body ? "POST" : "GET", headers: hd, body: body ? JSON.stringify(body) : undefined, cache: "no-store" });
+    const j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(!tok && cod && r.status === 401 ? "il server non è ancora aggiornato, riprova più tardi" : j.error || "salvataggi non raggiungibili"), { gone: !!j.gone });
     return j;
+  }
+  // ---------- codice personale: gli stessi progressi su più dispositivi, senza account. Chi ha il codice vede e cambia i progressi.
+  // Il soprannome viaggia col codice (con il codice del dispositivo, che dimostra di chi è la riga in classifica): lo prende solo chi non ne ha già uno.
+  const ALF = "0123456789ABCDEFGHJKMNPQRSTVWXYZ", io = () => ({ name: lsg(NAMEKEY), pid: mxPid() });
+  const locali = () => { const o = {}; for (const k of SYNC_KEYS) { const v = lsg(k); if (v) o[k] = v; } return o; };
+  const crea = async () => { const c = Array.from(crypto.getRandomValues(new Uint8Array(16)), x => ALF[x & 31]).join(""); await syncCall({ saves: locali(), io: io(), nuovo: 1 }, c); return c; };
+  window.MX_CODE = {
+    get: myCode,
+    pulisci: s => { const c = String(s || "").toUpperCase().replace(/[^0-9A-Z]/g, "").replace(/O/g, "0").replace(/[IL]/g, "1"); return c.length === 16 && [...c].every(x => ALF.includes(x)) ? c : ""; },
+    mostra: c => c.replace(/(.{4})(?=.)/g, "$1-"),
+    nuovo: async () => { const c = await crea(); lss(CODEKEY, c); lss(NSYNC, lsg(NAMEKEY)); window.MX_SYNC_STATE = { at: Date.now(), err: "" }; return c; },
+    unisci: async c => {
+      const j = await syncCall(null, c), R = j.io || {};
+      if (syncing) await syncing;
+      if (!lsg(NAMEKEY) && R.pid) { lss("milkex.games.pid", R.pid); lss(NAMEKEY, R.name); }
+      lss(CODEKEY, c); lss(NSYNC, lsg(NAMEKEY));
+      if (!await window.MX_SYNC()) throw new Error(window.MX_SYNC_STATE.err);
+    },
+    cambia: async () => {   // il codice vecchio smette di valere: se non si riesce a cancellarlo si torna indietro
+      if (syncing) await syncing; await window.MX_SYNC(); const old = myCode(); if (!old) throw new Error("il codice non vale più"); const c = await crea();
+      try { await syncCall({ cancella: 1 }, old); } catch (e) { syncCall({ cancella: 1 }, c).catch(() => { }); throw e; }
+      lss(CODEKEY, c); return c;
+    },
+    togli: async () => { await window.MX_SYNC(); lss(CODEKEY, ""); lss(NSYNC, ""); }
+  };
+  // il nome cambiato qui va agli altri dispositivi, quello cambiato altrove arriva qui; chi ha un'altra riga in classifica tiene la sua
+  function nomi(R) {
+    const me = io(); if (!R || R.pid !== me.pid) return null;
+    if (me.name !== lsg(NSYNC)) return me.name !== R.name ? me : null;
+    if (R.name !== me.name) lss(NAMEKEY, R.name); return null;
   }
   const sidOf = v => { try { const s = JSON.parse(v); return s && s.v === 1 ? s : null; } catch { return null; } };
   // Sidereus: due salvataggi della stessa partita (stesso «Ricomincia da zero») si fondono invece di scartarne uno.
@@ -850,7 +898,7 @@ html.mxplaying.mxmini{overflow:auto!important}
   };
   async function run() {
     try {
-      await chest(); const rem = (await syncCall()).saves || {}, out = {}; let push = false;
+      const cod = myCode(); await chest(); const j0 = await syncCall(null, cod), rem = j0.saves || {}, out = {}, nm = cod ? nomi(j0.io) : null; let push = !!nm;
       const sidOpen = window.MX_SIDEREUS_ISOPEN && window.MX_SIDEREUS_ISOPEN();
       if (sidOpen && window.MX_SIDEREUS_SAVE) window.MX_SIDEREUS_SAVE();   // a gioco aperto la partita in memoria può essere più avanti di quella salvata
       for (const k of SYNC_KEYS) {
@@ -863,10 +911,15 @@ html.mxplaying.mxmini{overflow:auto!important}
         }
         out[k] = v; if (v !== rem[k]) push = true;
       }
-      if (push) await syncCall({ saves: out });
+      if (push) await syncCall(nm ? { saves: out, io: nm } : { saves: out }, cod);
+      if (cod) lss(NSYNC, nm ? nm.name : j0.io && j0.io.pid === mxPid() ? j0.io.name : lsg(NAMEKEY));
       window.MX_SYNC_STATE = { at: Date.now(), err: "" };
       return true;
-    } catch (e) { window.MX_SYNC_STATE.err = e.message || "rete non raggiungibile"; return false; }
+    } catch (e) {
+      window.MX_SYNC_STATE.err = e instanceof TypeError ? "rete non raggiungibile" : e.message || "rete non raggiungibile";
+      if (e.gone && myCode()) { lss(CODEKEY, ""); lss(NSYNC, ""); dispatchEvent(new Event("mxcodeout")); }   // codice cambiato o cancellato da un altro dispositivo
+      return false;
+    }
   }
   // all'avvio, ogni due minuti e quando si lascia la pagina
   setTimeout(() => window.MX_SYNC(), 1500);
@@ -884,24 +937,24 @@ html.mxplaying.mxmini{overflow:auto!important}
   window.MX_SCORE_UI = async (el, game, score) => {
     if (!el) return;
     const name = window.MX_NAME() || null;
-    if (window.MX_GAMES && score && !name && !ghTok()) {   // MILKeX Games senza account: la prima volta si sceglie il nome
+    const chiedi = msg => {   // MILKeX Games senza account: la prima volta si sceglie il nome, e se intanto l'ha preso un altro si sceglie di nuovo
       const box = document.createElement("div"); box.className = "mxname";
       box.innerHTML = `<label>Il tuo nome per la classifica</label><div><input maxlength="18" placeholder="es. Marco" autocomplete="nickname"><button type="button">Entra</button></div><small>Lo vedono tutti i giocatori. Puoi cambiarlo dalle impostazioni dei giochi.</small>`;
       el.replaceWith(box);
-      const inp = box.querySelector("input"), go = async () => {
-        const v = inp.value.trim(); if (v.length < 2) { inp.focus(); return; }
-        try { localStorage.setItem(NAMEKEY, v); } catch { }
+      const inp = box.querySelector("input"), F = window.MX_NAME_FIELD(inp), go = async () => {
+        if (!await F.salva()) return;
         const ol = document.createElement("ol"); ol.className = el.className; ol.id = el.id; if (el.dataset.style) ol.dataset.style = el.dataset.style; ol.innerHTML = "<li>classifica in arrivo…</li>"; box.replaceWith(ol);
         window.MX_SCORE_UI(ol, game, score);
       };
       box.querySelector("button").onclick = e => { e.stopPropagation(); go(); };
       inp.addEventListener("keydown", e => { e.stopPropagation(); if (e.key === "Enter") go(); });
       inp.addEventListener("pointerdown", e => e.stopPropagation());
+      if (msg) { inp.value = name; F.dico(msg); }
       setTimeout(() => inp.focus(), 50);
-      return;
-    }
+    };
+    if (window.MX_GAMES && score && !name && !ghTok()) return chiedi();
     try { const j = await scoreCall(game, score, name); if (el.isConnected) (el.dataset.style === "q" ? window.MX_DRAW_TOP_Q : drawTop)(el, j); }
-    catch (e) { if (el.isConnected) el.outerHTML = `<small>Classifica non disponibile${e && e.message ? " (" + esc(e.message) + ")" : ""}.</small>`; }
+    catch (e) { if (e.preso && window.MX_GAMES && !ghTok() && el.isConnected) return chiedi("questo nome è già usato da un'altra persona: scegline un altro"); if (el.isConnected) el.outerHTML = `<small>Classifica non disponibile${e && e.message ? " (" + esc(e.message) + ")" : ""}.</small>`; }
   };
   const LBCSS = `
 .lbbox{--lin:var(--line-2,rgba(128,118,150,.3));--sec:var(--ink-3,var(--mut));--vio:var(--purple,#7a4fd0);--sof:var(--purple-soft,rgba(122,79,208,.12))}

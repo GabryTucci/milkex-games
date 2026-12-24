@@ -1284,8 +1284,8 @@ if (TOUCH) { const m = mine(), due = spK() === "2", k = due ? "s2" : "s1", r = M
     function quit() { if (ws) { const w = ws; ws = null; try { w.close(); } catch { } } role = null; snap = null; }
     // il nome con cui si compare: lo stesso della classifica dei giochi; la prima volta si sceglie
     function askName(then, come) {
-      const go = () => { const v = i.value.trim(); if (v.length < 2) return i.focus(); try { localStorage.setItem(window.MX_NAME_KEY || "milkex.games.name", v); } catch { } then(); };
-      const i = foglio({ t: "Come ti chiami?", dietro: () => scelta(come), html: `<p>Il nome che vede chi gioca contro di te e che compare in classifica. Meglio un soprannome che il tuo nome vero.</p><p><input class="ftin" maxlength="18" placeholder="es. Mucca di Fermi" autocomplete="nickname" aria-label="Soprannome"></p>`, tasti: [{ n: "Entra", pri: 1, k: "ok", go }] }).querySelector("input");
+      const go = async () => { if (await F.salva()) then(); };
+      const i = foglio({ t: "Come ti chiami?", dietro: () => scelta(come), html: `<p>Il nome che vede chi gioca contro di te e che compare in classifica. Meglio un soprannome che il tuo nome vero.</p><p><input class="ftin" maxlength="18" placeholder="es. Mucca di Fermi" autocomplete="nickname" aria-label="Soprannome"></p>`, tasti: [{ n: "Entra", pri: 1, k: "ok", go }] }).querySelector("input"), F = window.MX_NAME_FIELD(i);
       i.addEventListener("keydown", e => { if (e.key === "Enter") { e.stopPropagation(); go(); } }); i.focus();
     }
     async function find(ch) {
