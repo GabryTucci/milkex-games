@@ -924,7 +924,7 @@ html.mxfight .gamebtn{display:none!important}
   function background(t) { AR.draw(bg, stageId(), arenaO(view()), t); }
   function arenaO(o) {
     const av = kv("arena"); if (av) {   // arena della collezione: cielo dipinto una volta sola e pavimento nei suoi colori
-      const k = [cv.width, cv.height, av.k, av.c].join(); if (k !== arK) { arK = k; arC = arC || PXL.mk(8, 8); arC.width = cv.width; arC.height = cv.height; const c = arC.getContext("2d", { willReadFrequently: true }); KX.sky(c, cv.width, cv.height, av, 9); PXL.post(c, cv.width, cv.height); }
+      const k = [cv.width, cv.height, av.k, av.c].join(); if (k !== arK) { arK = k; arC = arC || PXL.mk(8, 8); arC.width = cv.width; arC.height = cv.height; const c = arC.getContext("2d", { willReadFrequently: true }); KX.sky(c, cv.width, cv.height, av, 1); }
       o.back = arC; o.f = av.f; }
     return o;
   }

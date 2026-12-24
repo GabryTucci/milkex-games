@@ -1421,7 +1421,7 @@ html.mxsid .gamebtn{display:none!important}
 .sid .sd-stats b{display:block;font:400 22px "Latin Modern",Georgia,serif;font-variant-numeric:tabular-nums}
 .sid .sd-stats span{font:500 10.5px "Geist Mono",ui-monospace,monospace;color:var(--mut)}
 /* finestre */
-.sid .sd-modal{position:absolute;inset:0;z-index:6;display:grid;place-items:center;padding:16px;background:rgba(20,12,36,.42);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.sid .sd-modal{position:absolute;inset:0;z-index:6;display:grid;place-items:center;padding:calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));background:rgba(20,12,36,.42);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 .sid .sd-modal>div{position:relative;width:min(520px,100%);max-height:100%;overflow:auto;box-sizing:border-box;padding:28px 26px 22px;border-radius:26px;background:var(--paper);border:1px solid var(--line);
   box-shadow:0 30px 80px -30px rgba(10,5,30,.6);animation:sdIn .35s cubic-bezier(.2,.8,.2,1)}
 .sid .sd-modal>div::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:var(--grad)}
@@ -1540,7 +1540,7 @@ html.mxsid .gamebtn{display:none!important}
 .sid.gm-on>:not(.gm){visibility:hidden}
 :root:not(#_#_) .sid .sd-modal .sd-btn[data-a=no]{background:var(--g-pan)!important;color:var(--g-tx)!important;border:1px solid var(--g-line)!important;box-shadow:none!important}
 :root:not(#_#_) .sid .sd-modal .sd-acts{flex-wrap:wrap}:root:not(#_#_) .sid .sd-modal .sd-acts .sd-btn{white-space:nowrap}
-@media (max-height:499px){.sid .sd-modal{padding:8px}:root:not(#_#_) .sid .sd-modal>div{width:min(680px,100%);padding:16px 20px}.sid .sd-modal .ph:not(.in){height:64px;min-height:0;aspect-ratio:auto}}
+@media (max-height:499px){.sid .sd-modal{padding:calc(8px + env(safe-area-inset-top)) 8px 8px}:root:not(#_#_) .sid .sd-modal>div{width:min(680px,100%);padding:16px 20px}.sid .sd-modal .ph:not(.in){height:64px;min-height:0;aspect-ratio:auto}}
 .sid .sd-tut .hole{position:fixed;border-radius:20px;box-shadow:0 0 0 9999px rgba(14,9,26,.55);outline:2px solid var(--acc);outline-offset:2px;transition:all .35s cubic-bezier(.2,.8,.2,1);pointer-events:none}
 .sid .sd-tut .tb{position:fixed;box-sizing:border-box;width:340px;padding:18px 18px 14px;border-radius:20px;background:var(--paper);color:var(--ink);border:1px solid var(--line);box-shadow:0 24px 60px -24px rgba(10,5,30,.6);animation:sdIn .3s cubic-bezier(.2,.8,.2,1);transition:left .35s,top .35s;
   background-image:linear-gradient(color-mix(in srgb,var(--mut) 9%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--mut) 9%,transparent) 1px,transparent 1px);background-size:18px 18px}
@@ -1618,7 +1618,7 @@ html.mxsid .gamebtn{display:none!important}
 .sid .sd-fig .ph{position:relative;border-radius:16px;overflow:hidden;background:color-mix(in srgb,var(--mut) 12%,transparent);aspect-ratio:16/10;display:grid;place-items:center}
 .sid .sd-fig .ph::before{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,color-mix(in srgb,var(--ink) 7%,transparent) 50%,transparent 70%);background-size:220% 100%;animation:sdShim 1.3s linear infinite}
 .sid .sd-fig .ph.in::before{display:none}
-.sid .sd-fig img{width:100%;height:100%;object-fit:contain;display:block;opacity:0;transition:opacity .35s}
+.sid .sd-fig img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;opacity:0;transition:opacity .35s}
 .sid .sd-fig .ph.in img{opacity:1}
 .sid .sd-commons{position:relative;z-index:1;border:0;background:none;color:var(--ink);font:inherit;font-weight:500;padding:14px 20px;min-height:44px;cursor:pointer;display:grid;gap:2px}.sid .sd-commons small{font-weight:400;color:var(--mut)}.sid .sd-fig .ph:has(.sd-commons)::before{display:none}
 @keyframes sdShim{from{background-position:120% 0}to{background-position:-120% 0}}

@@ -120,6 +120,7 @@ html.mxplaying.mxmini{overflow:auto!important}
 .mxhud{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:center;padding:14px 22px;color:#efeaf8;
   font-family:"Geist Mono",ui-monospace,monospace;font-size:14px;pointer-events:none}
 .mxhud{padding-top:calc(14px + env(safe-area-inset-top))!important}
+@supports (-webkit-touch-callout:none){@media (display-mode:standalone){.mxgame.mxmd,.mxgame.sid{bottom:auto;height:max(100%,100vh)}}}   /* iPad come app: il gioco arriva fino in fondo allo schermo */
 @media (display-mode:standalone){.mxhud{padding-top:max(36px,calc(14px + env(safe-area-inset-top)))!important}}   /* iPad/iPhone come app: sotto la barra di stato */
 .mxhud{display:grid!important;grid-template-columns:1fr auto 1fr;pointer-events:none;padding-bottom:10px!important;
   background:linear-gradient(180deg,rgba(11,8,20,.92),rgba(11,8,20,.72));border-bottom:1px solid rgba(239,234,248,.08);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
@@ -676,9 +677,142 @@ html.mxplaying.mxmini{overflow:auto!important}
     ["La velocità del suono in aria è circa 340 m/s.", true, "A temperatura ambiente."],
     ["Un elettronvolt è più grande di un joule.", false, "1 eV ≈ 1,6·10⁻¹⁹ J."],
     ["Il calore passa spontaneamente da un corpo freddo a uno caldo.", false, "Va dal caldo al freddo (secondo principio della termodinamica)."],
+    ["La costante di Planck lega energia e frequenza di un fotone.", true, "E = hf."],
+    ["Un fotone ha massa a riposo nulla.", true, "Per questo nel vuoto viaggia sempre a c."],
+    ["Il principio di indeterminazione riguarda posizione e quantità di moto.", true, "Δx·Δp ≥ ħ/2."],
+    ["Il principio di indeterminazione dipende solo da strumenti poco precisi.", false, "Vale anche con strumenti perfetti: è una proprietà della natura."],
+    ["L'effetto tunnel permette a una particella di superare una barriera più alta della sua energia.", true, "La funzione d'onda non si annulla dentro la barriera."],
+    ["Più una barriera è spessa, più l'effetto tunnel è probabile.", false, "La probabilità cala in modo circa esponenziale con lo spessore."],
+    ["Gli elettroni possono fare interferenza come le onde.", true, "Si vede nell'esperimento della doppia fenditura."],
+    ["Due elettroni di un atomo possono avere tutti i numeri quantici uguali.", false, "Lo vieta il principio di esclusione di Pauli."],
+    ["Lo spin dell'elettrone vale 1/2.", true, "In unità di ħ: è un fermione."],
+    ["I fotoni sono fermioni.", false, "Sono bosoni: hanno spin 1."],
+    ["Il gatto di Schrödinger fu un esperimento eseguito davvero.", false, "Era un esperimento mentale, del 1935."],
+    ["L'entanglement permette di mandare messaggi più veloci della luce.", false, "Le misure sono correlate, ma non trasmettono informazione."],
+    ["Il modulo quadro della funzione d'onda dà una densità di probabilità.", true, "È la regola di Born."],
+    ["L'energia minima di un oscillatore armonico quantistico è zero.", false, "È ħω/2: l'energia di punto zero."],
+    ["Einstein ebbe il Nobel per la teoria della relatività.", false, "Lo ebbe per l'effetto fotoelettrico."],
+    ["Nell'effetto fotoelettrico più luce rossa basta sempre a estrarre elettroni.", false, "Conta la frequenza: sotto la soglia non ne esce nessuno."],
+    ["La lunghezza d'onda di de Broglie diminuisce se la quantità di moto cresce.", true, "λ = h/p."],
+    ["I livelli energetici dell'atomo di idrogeno sono discreti.", true, "Eₙ ≈ −13,6 eV/n²."],
+    ["L'energia di ionizzazione dell'idrogeno è circa 13,6 eV.", true, "Dallo stato fondamentale."],
+    ["Un qubit può trovarsi in una sovrapposizione di 0 e 1.", true, "Quando lo misuri ottieni 0 oppure 1."],
+    ["L'antiparticella dell'elettrone è il positrone.", true, "Stessa massa, carica opposta."],
+    ["Un protone è formato da tre quark di valenza.", true, "Due up e un down."],
+    ["Anche l'elettrone è formato da quark.", false, "È un leptone, per quanto sappiamo elementare."],
+    ["Il bosone di Higgs fu osservato al CERN nel 2012.", true, "Dagli esperimenti ATLAS e CMS."],
+    ["I neutrini hanno carica elettrica negativa.", false, "Sono neutri, come dice il nome."],
+    ["L'elio superfluido scorre senza viscosità.", true, "L'elio-4 lo diventa sotto circa 2,17 K."],
+    ["In un superconduttore la resistenza elettrica in corrente continua è nulla.", true, "Sotto la temperatura critica."],
+    ["La luce ultravioletta ha più energia per fotone di quella infrarossa.", true, "Ha frequenza maggiore."],
+    ["I raggi X sono onde sonore ad alta frequenza.", false, "Sono onde elettromagnetiche."],
+    ["Le onde radio viaggiano alla velocità della luce.", true, "Sono onde elettromagnetiche anche loro."],
+    ["Nel vetro la luce viaggia più veloce che nel vuoto.", false, "È più lenta: circa 200 000 km/s."],
+    ["Il suono è più veloce nell'acqua che nell'aria.", true, "Circa 1500 m/s contro 340 m/s."],
+    ["Il suono nell'aria è un'onda longitudinale.", true, "L'aria oscilla nella direzione di propagazione."],
+    ["La frequenza si misura in hertz.", true, "1 Hz = 1 oscillazione al secondo."],
+    ["Il periodo è l'inverso della frequenza.", true, "T = 1/f."],
+    ["Raddoppiando la velocità raddoppia l'energia cinetica.", false, "Quadruplica: E = ½mv²."],
+    ["La quantità di moto di un sistema isolato si conserva.", true, "Vale anche negli urti anelastici."],
+    ["In un urto perfettamente anelastico l'energia cinetica si conserva.", false, "Una parte diventa calore e deformazione."],
+    ["Massa e peso sono la stessa cosa.", false, "Il peso è una forza: P = mg."],
+    ["La pressione si misura in pascal.", true, "1 Pa = 1 N/m²."],
+    ["La pressione di un liquido aumenta con la profondità.", true, "p = p₀ + ρgh."],
+    ["A pari volume immerso, un oggetto più pesante riceve più spinta di Archimede.", false, "La spinta dipende dal fluido spostato, non dal peso dell'oggetto."],
+    ["Il periodo di un pendolo semplice dipende dalla massa appesa.", false, "Per piccole oscillazioni T = 2π√(L/g)."],
+    ["Un pendolo più lungo oscilla più lentamente.", true, "Il periodo cresce come √L."],
+    ["Il lavoro si misura in joule.", true, "Come l'energia."],
+    ["Una forza perpendicolare allo spostamento non compie lavoro.", true, "cos 90° = 0."],
+    ["In orbita sulla Stazione Spaziale la gravità è nulla.", false, "È circa il 90% di quella al suolo: si galleggia perché si è in caduta libera."],
+    ["L'entropia di un sistema isolato non diminuisce.", true, "È il secondo principio della termodinamica."],
+    ["Un motore termico può convertire in lavoro tutto il calore assorbito in un ciclo.", false, "Lo vieta il secondo principio."],
+    ["In un gas ideale la temperatura misura l'energia cinetica media delle molecole.", true, "È proporzionale a kT."],
+    ["A temperatura costante, dimezzando il volume di un gas ideale la pressione raddoppia.", true, "È la legge di Boyle."],
+    ["L'acqua bolle a temperatura più bassa in alta montagna.", true, "La pressione atmosferica è minore."],
+    ["Mentre l'acqua bolle la sua temperatura continua a salire.", false, "A pressione costante resta ferma: il calore serve al passaggio di stato."],
+    ["0 kelvin corrispondono a circa −273,15 °C.", true, "È lo zero assoluto."],
+    ["Due cariche dello stesso segno si attraggono.", false, "Si respingono."],
+    ["La forza di Coulomb diminuisce col quadrato della distanza.", true, "Come la gravità."],
+    ["Due resistenze in serie si sommano.", true, "R = R₁ + R₂."],
+    ["Due resistenze uguali in parallelo danno una resistenza doppia.", false, "Danno la metà."],
+    ["Tagliando a metà una calamita si ottengono un polo nord e un polo sud isolati.", false, "Si ottengono due calamite, ognuna con due poli."],
+    ["Un campo magnetico può cambiare la direzione di una carica in moto.", true, "Con la forza di Lorentz."],
+    ["La potenza elettrica è tensione per corrente.", true, "P = VI."],
+    ["Un campo magnetico variabile può generare corrente in una spira.", true, "È l'induzione di Faraday."],
+    ["Per la relatività un orologio in moto risulta rallentato.", true, "È la dilatazione dei tempi."],
+    ["Un oggetto con massa può raggiungere la velocità della luce.", false, "Servirebbe energia infinita."],
+    ["Gli orologi vicino a una grande massa vanno più lenti.", true, "I satelliti GPS ne devono tenere conto."],
+    ["Le onde gravitazionali sono state rivelate per la prima volta nel 2015.", true, "Dagli interferometri LIGO."],
+    ["La luce può essere deviata dalla gravità.", true, "Fu osservato durante l'eclissi del 1919."],
+    ["Venere è il pianeta più caldo del Sistema solare.", true, "Più di Mercurio, per l'effetto serra."],
+    ["Saturno è l'unico pianeta con gli anelli.", false, "Li hanno anche Giove, Urano e Nettuno."],
+    ["Le stagioni dipendono dalla distanza fra Terra e Sole.", false, "Dipendono dall'inclinazione dell'asse terrestre."],
+    ["Dalla Terra vediamo sempre circa la stessa faccia della Luna.", true, "Ruota su sé stessa nello stesso tempo in cui ci gira attorno."],
+    ["Le fasi lunari sono causate dall'ombra della Terra.", false, "Dipendono da quanta parte illuminata vediamo; l'ombra causa le eclissi."],
+    ["L'eclissi di Sole avviene con la Luna nuova.", true, "La Luna passa fra la Terra e il Sole."],
+    ["Le stelle blu sono più fredde di quelle rosse.", false, "È il contrario."],
+    ["Il Sole produce energia per fissione nucleare.", false, "Per fusione dell'idrogeno in elio."],
+    ["Il Sole diventerà un buco nero.", false, "Ha troppo poca massa: finirà come nana bianca."],
+    ["L'universo ha circa 13,8 miliardi di anni.", true, "Lo si ricava anche dalla radiazione cosmica di fondo."],
+    ["La nostra galassia si chiama Andromeda.", false, "È la Via Lattea; Andromeda è una galassia vicina."],
+    ["La stella più vicina al Sole è Proxima Centauri.", true, "È a circa 4,2 anni luce."],
+    ["Marte ha due lune.", true, "Fobos e Deimos."],
+    ["Le maree sono dovute soprattutto alla Luna.", true, "Contribuisce anche il Sole."],
+    ["Un isotopo si distingue per il numero di neutroni.", true, "Il numero di protoni è lo stesso."],
+    ["Il carbonio-14 si usa per datare reperti di milioni di anni.", false, "Arriva a circa 50 000 anni: si dimezza in 5730."],
+    ["L'elemento più abbondante nell'universo è l'idrogeno.", true, "Circa tre quarti della materia ordinaria, in massa."],
+    ["Il simbolo del sodio è So.", false, "È Na, dal latino natrium."],
+    ["Il simbolo del potassio è K.", true, "Dal latino kalium."],
+    ["I gas nobili reagiscono facilmente.", false, "Hanno il guscio esterno completo."],
+    ["L'elio è un gas nobile.", true, "È il più leggero del gruppo."],
+    ["Una mole contiene circa 6,022·10²³ particelle.", true, "È il numero di Avogadro."],
+    ["Un catalizzatore si consuma nella reazione.", false, "La accelera e alla fine si ritrova."],
+    ["Nei legami covalenti gli atomi condividono elettroni.", true, "Nei legami ionici invece si trasferiscono."],
+    ["L'ossidazione è una perdita di elettroni.", true, "La riduzione è un acquisto."],
+    ["Un pH 3 è dieci volte più acido di un pH 4.", true, "La scala del pH è logaritmica."],
+    ["L'ozono è formato da tre atomi di ossigeno.", true, "O₃."],
+    ["La molecola di metano contiene quattro atomi di carbonio.", false, "È CH₄: un carbonio e quattro idrogeni."],
+    ["Il bronzo è un elemento chimico.", false, "È una lega di rame e stagno."],
+    ["In una reazione chimica la massa totale si conserva.", true, "È la legge di Lavoisier."],
+    ["Il ghiaccio secco è acqua molto fredda.", false, "È anidride carbonica solida."],
+    ["La derivata di sin x è cos x.", true, "E quella di cos x è −sin x."],
+    ["La derivata di eˣ è x·eˣ⁻¹.", false, "È ancora eˣ."],
+    ["La derivata di una costante è zero.", true, "Non cambia mai."],
+    ["L'integrale definito di una funzione può essere negativo.", true, "Se l'area sotto l'asse prevale."],
+    ["Ogni funzione continua è derivabile.", false, "|x| è continua ma in 0 non è derivabile."],
+    ["Ogni funzione derivabile è continua.", true, "La derivabilità implica la continuità."],
+    ["La serie armonica 1 + 1/2 + 1/3 + … converge.", false, "Diverge, anche se molto lentamente."],
+    ["La somma 1/2 + 1/4 + 1/8 + … vale 1.", true, "È una serie geometrica."],
+    ["Per ogni x reale sin²x + cos²x = 1.", true, "È la relazione fondamentale."],
+    ["Il quadrato dell'unità immaginaria i vale −1.", true, "È la sua definizione."],
+    ["log(a + b) è uguale a log a + log b.", false, "È log(a·b) che vale log a + log b."],
+    ["Il prodotto di matrici è sempre commutativo.", false, "In generale AB è diverso da BA."],
+    ["Una matrice con determinante zero non è invertibile.", true, "È una matrice singolare."],
+    ["Il prodotto scalare di due vettori perpendicolari è zero.", true, "cos 90° = 0."],
+    ["2 è l'unico numero primo pari.", true, "Tutti gli altri pari sono divisibili per 2."],
+    ["Esistono infiniti numeri primi.", true, "Lo dimostrò già Euclide."],
+    ["51 è un numero primo.", false, "51 = 3 × 17."],
+    ["Qualsiasi numero diverso da zero elevato a 0 fa 1.", true, "Perché aⁿ/aⁿ = 1."],
+    ["Un esagono ha sei lati.", true, "E sei angoli, per un totale di 720°."],
+    ["Il teorema di Pitagora vale per tutti i triangoli.", false, "Solo per quelli rettangoli."],
+    ["Se una moneta equilibrata dà testa 5 volte, al lancio dopo è più probabile croce.", false, "I lanci sono indipendenti: resta 1/2."],
+    ["In 23 persone è più probabile che no trovarne due nate lo stesso giorno.", true, "La probabilità è circa del 50,7%."],
+    ["Gli antibiotici curano le infezioni da virus.", false, "Agiscono sui batteri."],
+    ["I globuli rossi trasportano l'ossigeno.", true, "Grazie all'emoglobina."],
+    ["Gli esseri umani hanno di solito 46 cromosomi.", true, "23 coppie."],
+    ["I mitocondri producono gran parte dell'ATP della cellula.", true, "Con la respirazione cellulare."],
+    ["Usiamo solo il 10% del nostro cervello.", false, "È un mito: lo usiamo tutto."],
+    ["I ragni sono insetti.", false, "Sono aracnidi: hanno otto zampe."],
+    ["Nel DNA l'adenina si accoppia con la timina.", true, "E la guanina con la citosina."],
+    ["Le balene sono pesci.", false, "Sono mammiferi."],
+    ["I diamanti si formano di solito dal carbone fossile.", false, "Nascono da altro carbonio, a grande profondità nel mantello."],
+    ["Il nucleo interno della Terra è solido.", true, "Quello esterno è liquido."],
   ];
-  let quizOrder = [];
-  const nextQuiz = () => { if (!quizOrder.length) quizOrder = QUIZ.map((_, i) => i).sort(() => Math.random() - .5); return QUIZ[quizOrder.pop()]; };
+  // si pescano senza ripetizioni, e il giro continua anche nelle partite dei giorni dopo: le già viste restano segnate nel browser
+  const VISTE = "milkex.quiz.viste";
+  const nextQuiz = () => { let v = []; try { v = JSON.parse(localStorage.getItem(VISTE) || "[]"); } catch { } if (!Array.isArray(v)) v = [];
+    let L = QUIZ.map((_, i) => i).filter(i => !v.includes(i)); if (!L.length) { v = v.slice(-20); L = QUIZ.map((_, i) => i).filter(i => !v.includes(i)); }
+    const n = L[Math.random() * L.length | 0]; v.push(n); try { localStorage.setItem(VISTE, JSON.stringify(v)); } catch { } return QUIZ[n]; };
   // host: il pannello in cui mostrarla. Prima si sceglie: rispondere a una domanda (7 secondi) o ricominciare da zero.
   // done(true): risposta giusta, si riprende · done(false): sbagliata o tempo scaduto · done("restart"): nuova partita
   const QUIZ_SECONDS = 7;
@@ -734,6 +868,12 @@ html.mxplaying.mxmini{overflow:auto!important}
       el.querySelectorAll("[data-a]").forEach(b => { b.addEventListener("pointerdown", stop); b.onclick = e => { stop(e); answer(b); }; });
     }
   };
+  // iPhone e iPad: quando si gira il dispositivo l'avviso «resize» può arrivare prima che la pagina abbia la misura nuova, e un gioco resterebbe
+  // con quella vecchia. Una sonda grande come lo schermo ripete l'avviso quando la misura cambia davvero
+  if (window.ResizeObserver && matchMedia("(pointer:coarse)").matches) {
+    const s = document.createElement("div"); s.style.cssText = "position:fixed;inset:0;visibility:hidden;pointer-events:none;z-index:-1"; s.setAttribute("aria-hidden", "true"); let v = "", t = 0;
+    const put = () => { if (!document.body) return setTimeout(put, 50); document.body.append(s); new ResizeObserver(() => { const n = s.clientWidth + "x" + s.clientHeight; if (v && n !== v) { clearTimeout(t); t = setTimeout(() => dispatchEvent(new Event("resize")), 60); } v = n; }).observe(s); }; put();
+  }
   // ---------- classifica unica dei giochi (MILKeX, MILKeX Mobile, MILKeX Games) ----------
   // Sta nel Worker di Cloudflare. Chi usa MILKeX compare con il suo account GitHub (verificato, con la μ accanto);
   // su MILKeX Games si gioca senza account e si sceglie un nome la prima volta.
@@ -1145,7 +1285,7 @@ html.mxplaying.mxmini{overflow:auto!important}
   // Quantum Mimì: si carica la prima volta che serve, insieme al disegno di Mimì se la pagina non ce l'ha
   const load = src => new Promise((ok, ko) => { const s = document.createElement("script"); s.src = BASE + src; s.onload = ok; s.onerror = ko; document.body.append(s); });
   // monete, casse e collezione di tutti i giochi: servono anche a Nightmare e al laboratorio, quindi si caricano subito
-  let chestP = null; const chest = () => window.MX_CHEST ? Promise.resolve() : chestP || (chestP = Promise.all([window.MX_PX || load("milk-pixel.js")]).then(() => window.MX_BOX3D || load("milk-box3d.js")).then(() => load("milk-chest.js")).catch(() => { chestP = null; }));
+  let chestP = null; const chest = () => window.MX_CHEST ? Promise.resolve() : chestP || (chestP = Promise.all([window.MX_PX || load("milk-pixel.js")]).then(() => window.MX_BOX3D || load("milk-box3d.js")).then(() => window.MX_CIELI || load("milk-cieli.js")).then(() => load("milk-chest.js")).catch(() => { chestP = null; }));
   chest().then(() => { if (!KX()) return; KX().art.night = (c, it, s) => { if (it.s !== "nave") return; c.fillStyle = "#0b0814"; c.fillRect(0, 0, s, s); c.translate(s / 2, s * .56); c.scale(1.25, 1.25); drawShip(1200, c, 0, 0, 170, it.v); return true; }; });
   // il laboratorio (milk-lab.js) disegna i menu dei giochi
   const lab = () => Promise.all([css1("milk-lab.css"), window.MX_LAB || load("milk-lab.js")]);
