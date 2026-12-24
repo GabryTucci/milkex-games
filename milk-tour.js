@@ -154,9 +154,11 @@ html.noanim #mxtour-hole,html.noanim #mxtour-card{transition:none}`;
     if (document.getElementById("mxhelp")) return;
     const b = el("button"); b.id = "mxhelp"; b.type = "button";
     b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="var(--mxt-ac)" stroke-width="1.8"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1.9-1.1 1.8M12 16.6v.2" fill="none" stroke="var(--mxt-ac)" stroke-width="1.8" stroke-linecap="round"/></svg>';
-    document.body.classList.add("mxh");
     b.title = "Guida: come funziona questa schermata"; b.setAttribute("aria-label", "Guida");
-    b.onclick = guide; document.body.append(b);
+    b.onclick = guide;
+    // nell'editor ogni angolo ha dei comandi: la guida sta nella barra in alto, così non ne copre nessuno
+    const set = document.querySelector("#tb > #setBtn"), slot = document.getElementById("helpSlot");   // helpSlot: posto riservato nella barra degli strumenti AI
+    if (slot) slot.append(b); else if (set) { b.className = "tbtn"; set.before(b); } else { document.body.classList.add("mxh"); document.body.append(b); }
   }
 
   window.MXTour = {

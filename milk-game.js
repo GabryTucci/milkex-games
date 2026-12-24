@@ -70,28 +70,24 @@ html.mxplaying #offline{display:none!important}
 .mxgame{position:fixed;inset:0;z-index:8000;background:#0b0814;touch-action:none;cursor:crosshair}
 .mxgame[hidden]{display:none}
 /* domanda vero/falso della seconda possibilità */
-.mxquiz{text-align:center;max-width:440px;margin:0 auto}
-.mxquiz .k{font:500 11px "Geist Mono",ui-monospace,monospace;letter-spacing:.16em;text-transform:uppercase;color:#ff6f7a}
-.mxquiz h3{font-family:"MX Fraktur","Old English Text MT",serif;font-weight:400;font-size:38px;margin:4px 0 6px;color:#f3e7d8}
-.mxquiz .q{font:italic 19px/1.45 "Latin Modern","CMU Serif",Georgia,serif;color:#efeaf8!important;margin:6px 0 16px!important}
+/* titolo e domanda in Latin Modern, come nei quiz di MILKeX; tasti ed esito (viola giusto, rosso sbagliato) sono in milk-gui3d.js, da cui vengono anche i colori --g-* */
+.mxquiz{text-align:center;width:400px;max-width:min(100%,calc(100vw - 72px));box-sizing:border-box;margin:0 auto;font:400 14px/1.5 "Geist",system-ui,sans-serif}
+.mxquiz .k{font-size:14px;color:var(--g-mut)}
+.mxquiz h3{font:400 28px/1.2 "Latin Modern","CMU Serif",Georgia,serif;margin:4px 0 12px;color:var(--g-tx)}
+.mxquiz .q{font:400 20px/1.4 "Latin Modern","CMU Serif",Georgia,serif!important;color:var(--g-tx)!important;margin:0 0 24px!important;text-wrap:pretty}
+.mxquiz .q.t{font:400 16px/1.5 "Geist",system-ui,sans-serif!important;color:var(--g-2)!important}
 .mxquiz .b{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:stretch}
-.mxquiz .b button{flex:1 1 140px;max-width:220px;min-height:48px;display:inline-flex;align-items:center;justify-content:center;text-align:center;line-height:1.15!important;padding:10px 18px!important;font-size:18px!important}
+.mxquiz .b button{flex:1 1 140px;max-width:220px;min-height:48px;display:inline-flex;align-items:center;justify-content:center;text-align:center;line-height:1.15!important;margin:0!important;padding:8px 16px!important;font-size:16px!important}
 .mxdim{background:rgba(8,5,18,.66);pointer-events:auto!important;animation:mxDimIn .35s ease both}
 .mxfl .mxdim{background:rgba(20,14,40,.5)}
 @keyframes mxDimIn{from{background:rgba(8,5,18,0)}}   /* niente sfocatura: a tutto schermo sopra una tela è la cosa più pesante per il telefono */
-.mxquiz .b button.alt{background:transparent!important;color:#efeaf8!important;border:1px solid rgba(239,234,248,.35)!important}
-.mxquiz .tm{position:relative;height:6px;border-radius:3px;background:rgba(239,234,248,.12);margin:0 auto 16px;max-width:320px}
-.mxquiz .tm i{position:absolute;left:0;top:0;bottom:0;width:100%;border-radius:3px;background:#f2914f}
-.mxquiz .tm span{position:absolute;right:-30px;top:-8px;font:600 14px "Geist Mono",ui-monospace,monospace;color:#f2914f}
-.mxquiz .tm.hurry i{background:#ff5a6e}.mxquiz .tm.hurry span{color:#ff5a6e;animation:mxBlink .5s steps(2) infinite}
-.mxquiz .b button.yes{background:#3fae6a!important;color:#fff!important;border-color:transparent!important}
-.mxquiz .b button.no{background:#c8243c!important;color:#fff!important;border-color:transparent!important}
-.mxquiz .r{font:15px/1.45 "Latin Modern",serif;margin:14px 0 0!important;color:#d9cfe8!important}
-.mxquiz .r b{font-weight:600}
-.mxfl .mxquiz .k{color:var(--q-vio)}.mxfl .mxquiz h3{font-family:"Latin Modern",serif;color:var(--q-ink);font-size:34px}
-.mxfl .mxquiz .q{color:var(--q-ink)!important}.mxfl .mxquiz .r{color:var(--q-mut)!important}
-.mxfl .mxquiz .b button.alt{color:var(--q-ink)!important;border-color:var(--q-line)!important}
-.mxfl .mxquiz .tm{background:var(--q-line)}
+.mxquiz .tm{display:flex;align-items:center;gap:12px;margin:0 auto 24px;max-width:320px}   /* una tacca al secondo */
+.mxquiz .tm div{flex:1;height:10px;background:var(--g-fil);-webkit-mask:repeating-linear-gradient(90deg,#000 0 calc(100%/7 - 3px),transparent 0 calc(100%/7));mask:repeating-linear-gradient(90deg,#000 0 calc(100%/7 - 3px),transparent 0 calc(100%/7))}
+.mxquiz .tm i{display:block;height:100%;width:100%;background:var(--g-go)}
+.mxquiz .tm span{flex:none;min-width:2ch;font:500 16px "Geist Mono",ui-monospace,monospace;text-align:right;color:var(--g-tx)}
+.mxquiz .tm.hurry i{background:var(--g-bad)}.mxquiz .tm.hurry span{color:var(--g-bad)}
+.mxquiz .r{font:400 14px/1.5 "Geist",system-ui,sans-serif!important;margin:16px 0 0!important;color:var(--g-2)!important;text-wrap:pretty}
+.mxquiz .r b{font-weight:500;color:var(--g-tx)}
 #mxchoose{position:fixed;inset:0;z-index:8300;display:grid;place-items:center;background:rgba(29,23,38,.35);padding:16px;box-sizing:border-box;animation:mxcIn .2s ease}
 @keyframes mxcIn{from{opacity:0}}
 #mxchoose .mxc{width:min(440px,100%);background:#fffcf6;border:1px solid rgba(42,34,54,.12);border-radius:22px;padding:22px;box-shadow:0 24px 60px -20px rgba(42,34,54,.5);
@@ -394,7 +390,7 @@ html.mxplaying.mxmini{overflow:auto!important}
   function newGame() {
     G = { ship: { x: W / 2, w: 46 }, shots: [], bombs: [], aliens: [], score: 0, lives: kab("doppio") ? 4 : 3, maxL: kab("doppio") ? 4 : 3, muu: 0, wave: 0, dir: 1, speed: .03, last: 0, cool: 0,
       keys: {}, ptr: null, over: false, boom: [], drops: [], fx: {}, stars: Array.from({ length: LOW ? 70 : 160 }, () => [Math.random() * W, Math.random() * H, Math.random() * 1.3 + .2]) };
-    nextWave(); if (kab("ripasso")) G.fx.form = performance.now() + 5000;
+    viaMenu(); nextWave(); if (kab("ripasso")) G.fx.form = performance.now() + 5000;
     over.innerHTML = ""; hud();
   }
   function nextWave() {
@@ -701,7 +697,7 @@ html.mxplaying.mxmini{overflow:auto!important}
     const stop = e => e.stopPropagation();
     const el = document.createElement("div"); el.className = "mxquiz";
     el.innerHTML = `<div class="k">Eliminato</div><h3>Seconda possibilità</h3>
-      <p class="q">Rispondi a una domanda vero/falso di scienze in ${QUIZ_SECONDS} secondi: se indovini riprendi da dove eri.</p>
+      <p class="q t">Rispondi a una domanda vero/falso di scienze in ${QUIZ_SECONDS} secondi: se indovini riprendi da dove eri.</p>
       <div class="b"><button type="button" data-c="quiz">Rispondi</button><button type="button" data-c="restart" class="alt">Ricomincia da zero</button></div>`;
     host.replaceChildren(el);
     const back = host.parentElement; if (back) back.classList.add("mxdim");   // sfondo oscurato e sfocato: risalta la finestra
@@ -712,8 +708,8 @@ html.mxplaying.mxmini{overflow:auto!important}
     function ask() {
       const [q, ok, why] = nextQuiz();
       el.innerHTML = `<div class="k">Seconda possibilità</div><h3>Vero o falso?</h3><p class="q">${q}</p>
-        <div class="tm"><i></i><span>${QUIZ_SECONDS}</span></div>
-        <div class="b"><button type="button" data-a="1">Vero</button><button type="button" data-a="0" class="alt">Falso</button></div><p class="r" hidden></p>`;
+        <div class="tm"><div><i></i></div><span>${QUIZ_SECONDS}</span></div>
+        <div class="b"><button type="button" data-a="1">Vero</button><button type="button" data-a="0">Falso</button></div><p class="r" hidden></p>`;
       const bar = el.querySelector(".tm i"), num = el.querySelector(".tm span"), t0 = performance.now();
       let answered = false;
       const tick = () => {   // conto alla rovescia: la barra si svuota in 7 secondi
@@ -776,7 +772,7 @@ html.mxplaying.mxmini{overflow:auto!important}
   }
   // ---------- progressi in comune: chi ha accesso a MILKeX ritrova le stesse partite sul computer, sul telefono e su MILKeX Games.
   // Chi gioca su MILKeX Games senza account non cambia niente: i progressi restano sul dispositivo.
-  const SAVES = SCORES.replace(/scores$/, "saves"), SYNC_KEYS = ["milkex.sidereus", "milkex.flappy", "milkex.invaders", "milkex.chess", "milkex.muule", "milkex.surv", "milkex.surv2", "milkex.surv.w", "milkex.kart", "milkex.kart.best", "milkex.chest"];
+  const SAVES = SCORES.replace(/scores$/, "saves"), SYNC_KEYS = ["milkex.sidereus", "milkex.flappy", "milkex.invaders", "milkex.chess", "milkex.muule", "milkex.mondi", "milkex.surv", "milkex.surv2", "milkex.surv.w", "milkex.kart", "milkex.kart.best", "milkex.chest"];
   const ghTok = () => (window.MX_GH_TOKEN && window.MX_GH_TOKEN()) || "";
   const syncable = () => !!ghTok() || (!window.MX_GH_TOKEN && !window.MX_GAMES);   // sul computer passa dal server di MILKeX
   async function syncCall(body) {
@@ -820,6 +816,12 @@ html.mxplaying.mxmini{overflow:auto!important}
       const J = s => { try { const v = JSON.parse(s); return v && v.v === 1 ? v : null; } catch { return null; } }, A = J(a), B = J(b); if (!B) return a; if (!A) return b;
       const M = { ...((B.at || 0) > (A.at || 0) ? B : A), l: {} };
       for (const i of Object.keys({ ...A.l, ...B.l }).sort((x, y) => x - y)) { const x = A.l[i] || [0, 0], y = B.l[i] || [0, 0]; M.l[i] = [Math.max(x[0], y[0]), Math.max(x[1], y[1])]; }
+      return JSON.stringify(M);
+    }
+    if (k === "milkex.mondi") {   // Muultiverso: per ogni livello restano tutti gli appunti e i muuoni presi e il tempo più basso
+      const J = s => { try { const v = JSON.parse(s); return v && v.v === 1 ? v : null; } catch { return null; } }, A = J(a), B = J(b); if (!B) return a; if (!A) return b;
+      const M = { ...((B.at || 0) > (A.at || 0) ? B : A), l: {}, st: { ...A.st, ...B.st } };
+      for (const i of Object.keys({ ...A.l, ...B.l }).sort((x, y) => x - y)) { const N = q => q ? q.length < 4 ? [q[0], 0, q[2] || 0, 0, 0] : q : [0, 0, 0, 0, 0], x = N(A.l[i]), y = N(B.l[i]); M.l[i] = [x[0] | y[0], x[1] && y[1] ? Math.min(x[1], y[1]) : x[1] || y[1], x[2] | y[2], x[3] | y[3], Math.max(x[4] || 0, y[4] || 0)]; }
       return JSON.stringify(M);
     }
     if (k === "milkex.chess") {   // Muu-Chess: vale l'Elo di chi ha giocato più partite, il record è il più alto
@@ -902,61 +904,45 @@ html.mxplaying.mxmini{overflow:auto!important}
     catch (e) { if (el.isConnected) el.outerHTML = `<small>Classifica non disponibile${e && e.message ? " (" + esc(e.message) + ")" : ""}.</small>`; }
   };
   const LBCSS = `
-.lbbox .mxu{color:#a184ec;font-style:italic;font-family:"Latin Modern",serif}
-.lbask{margin:0 0 10px!important}
-.lbg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.lbbox button{font:inherit;color:var(--ink);cursor:pointer;border:1px solid var(--line);background:var(--glass)}
-.lbc{display:flex;align-items:center;gap:10px;min-height:68px;padding:8px;border-radius:8px;text-align:left}
-.lbc b{font-weight:500;font-size:14.5px;line-height:1.2;min-width:0;overflow-wrap:break-word}
-.lbbox .gpic{width:50px!important;height:50px!important;border-radius:6px!important;flex:none}.lbbox .gpic svg{border-radius:6px!important}.lbbox .gpic *{animation-play-state:paused!important}
-.lbc:hover,.lbk:hover,.lbr:hover{border-color:#db6a2c}.lbc:active{transform:scale(.98)}.lbbox button:focus-visible{outline:2px solid #db6a2c;outline-offset:2px}
-.lbh{display:flex;align-items:center;gap:10px;margin:0 0 12px}.lbh .gpic{width:36px!important;height:36px!important}.lbh>b{font-weight:500;font-size:16px;min-width:0}
-.lbk{display:flex;align-items:center;gap:4px;min-height:40px;padding:0 12px 0 8px;border-radius:8px;font-size:14px!important}
-.lbs{display:flex;gap:8px;margin:0 0 10px}.lbs button{flex:1;min-height:40px;border-radius:8px;font-size:14px}
-.lbs button.on{border-color:#db6a2c;color:var(--peach);font-weight:600}
-.lbpod{min-height:180px}.lbnone{padding:56px 12px 12px;text-align:center;color:var(--mut)}.lbr{display:block;margin:0 auto;min-height:40px;padding:0 16px;border-radius:8px}
-@media (min-width:600px){.lbg{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}}
-@media (max-width:359px){.lbc{gap:8px}.lbc b{font-size:13px}.lbc .gpic{width:38px!important;height:38px!important}}
-/* podio della classifica: caselle della tavola periodica Au/Ag/Cu su carta millimetrata, gli altri come livelli n=4…10 */
-.lbpod{margin:0 0 8px}
-.podium{position:relative;display:grid;grid-template-columns:1fr 1.12fr 1fr;align-items:end;gap:8px;padding:34px 8px 0;border-radius:14px;overflow:hidden;border:1px solid var(--line);
-  background:var(--glass)}
-.pgrid{position:absolute;inset:0;pointer-events:none;opacity:.55;
-  background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:12px 12px;
-  -webkit-mask-image:linear-gradient(transparent,#000 40%);mask-image:linear-gradient(transparent,#000 40%)}
-.pcap{position:absolute;top:8px;left:0;right:0;text-align:center;font:italic 13px "Latin Modern",Cambria,serif;color:var(--mut);opacity:.8}
-.pstep{position:relative;display:flex;flex-direction:column;align-items:center;min-width:0}
-.pwho{display:flex;align-items:baseline;gap:3px;max-width:100%;font-size:13px;color:var(--ink)}
-.pwho b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pwho.me b{color:var(--peach)}
-.pscore{white-space:nowrap;font:500 13px "Geist Mono",ui-monospace,monospace;color:var(--mut);margin:2px 0 6px;font-variant-numeric:tabular-nums}
-.lbbox .pscore small{display:inline;margin:0;font-size:10px;opacity:.7}
-.ptile{position:relative;width:100%;border-radius:10px 10px 0 0;display:flex;flex-direction:column;align-items:center;justify-content:center;
-  font-family:"Geist Mono",ui-monospace,monospace;color:#1d1726;box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -12px 18px rgba(0,0,0,.12)}
-.p1 .ptile{height:132px;background:linear-gradient(160deg,#ffe9a6,#f3c552 45%,#c9902a)}
-.p2 .ptile{height:104px;background:linear-gradient(160deg,#f4f4f8,#c9cbd6 50%,#9a9db0)}
-.p3 .ptile{height:84px;background:linear-gradient(160deg,#ffcfaa,#e08a55 50%,#a65a2d)}
-.pz{position:absolute;top:6px;left:8px;font-size:11px;font-weight:600}
-.pA{position:absolute;top:6px;right:8px;font-size:9px;opacity:.7}
-.psym{font:600 34px/1 "Latin Modern",Cambria,serif;letter-spacing:.5px}
-.p1 .psym{font-size:42px}
-.pnm{font-size:10px;margin-top:2px;opacity:.8}
-/* podio in pixel 3D: tre blocchi di metallo in una sola immagine ferma (podium3), le scritte piccole restano nitide */
-.podium.p3d{gap:0;padding:34px 12px 0;border-radius:4px}.p3d .pcv{position:absolute;left:12px;bottom:0;image-rendering:pixelated;pointer-events:none}
-.p3d .ptile{background:none!important;box-shadow:none;border-radius:0;margin-top:18px;outline:0!important}.p3d .psym{visibility:hidden}.p3d .pwho{padding:0 4px;box-sizing:border-box}
-.p3d .pz,.p3d .pA,.p3d .pnm{opacity:1;font-weight:600}.p3d .pnm{position:absolute;left:0;right:0;bottom:8px;margin:0;text-align:center;font-size:11px}.p3d .p3 .ptile{height:92px}.p3d .p2 .ptile{height:110px}.p3d .p1 .ptile{height:136px}.p3d .pz{top:9px;left:11px}.p3d .pA{top:9px;right:11px}.p3d .p1{z-index:1}
-.pstep.me .ptile{outline:2px solid var(--peach);outline-offset:2px}
+.lbbox{--lin:var(--line-2,rgba(128,118,150,.3));--sec:var(--ink-3,var(--mut));--vio:var(--purple,#7a4fd0);--sof:var(--purple-soft,rgba(122,79,208,.12))}
+.lbbox .mxu{color:var(--vio);font-style:italic;font-family:"Latin Modern",serif}
+.lbask{margin:0 0 8px!important}
+.lbg{display:grid;grid-template-columns:minmax(0,1fr)}
+.lbbox button{font:inherit;color:var(--ink);cursor:pointer;border:0;border-radius:0;background:none}
+/* i giochi sono righe divise da un filo, con l'oggetto del laboratorio */
+.lbbox .lbc{display:flex;align-items:center;gap:16px;min-height:60px;padding:6px 8px;border-bottom:1px solid var(--lin);text-align:left}
+.lbc b{flex:1;min-width:0;font-weight:500;font-size:16px;line-height:1.25;overflow-wrap:break-word}.lbc::after{content:"";width:7px;height:7px;margin-right:4px;border:solid var(--sec);border-width:1.5px 1.5px 0 0;transform:rotate(45deg)}
+.lbbox .gpic{display:grid;place-items:end center;width:64px;height:48px;flex:none;border:0;border-radius:0;background:none;box-shadow:none;overflow:hidden}.lbbox .gpic img{position:static;width:auto;height:auto;max-width:100%;max-height:100%;object-fit:contain;image-rendering:auto}
+@media (hover:hover){.lbbox :is(.lbc,.lbk):hover{background:var(--cream-2,var(--glass2))}}.lbbox button:active{background:var(--cream-2,var(--glass2))}.lbbox button:focus-visible{outline:2px solid var(--vio);outline-offset:-2px;border-radius:6px}
+.lbh{display:flex;align-items:center;gap:8px;margin:0 0 12px}.lbh>b{font-weight:600;font-size:16px;min-width:0}
+.lbbox .lbk{display:flex;align-items:center;gap:4px;min-height:44px;padding:0 12px 0 4px;border-radius:8px;font-size:14px;color:var(--ink-2,var(--mut))}
+.lbs{display:flex;margin:0 0 12px;border:1px solid var(--lin);border-radius:8px;overflow:hidden}.lbbox .lbs button{flex:1;min-height:44px;font-size:14px}.lbs button+button{border-left:1px solid var(--lin)!important}
+.lbbox .lbs button.on{background:var(--sof);box-shadow:inset 0 -3px 0 var(--vio);font-weight:500}
+.lbnone{padding:56px 12px 12px;text-align:center;color:var(--sec)}.lbbox .lbr{display:block;margin:0 auto;min-height:44px;padding:0 16px;border:1px solid var(--lin);border-radius:8px}
+/* podio: caselle della tavola periodica Au/Ag/Cu in pixel 3D (podium3), gli altri come livelli n=4…10 */
+.lbpod{min-height:180px;margin:0 0 8px}
+.podium{position:relative;display:grid;grid-template-columns:1fr 1.12fr 1fr;align-items:end;padding:36px 12px 0;border-bottom:1px solid var(--lin);overflow:hidden}
+.pcap{position:absolute;top:4px;left:0;right:0;text-align:center;font:italic 14px "Latin Modern",Cambria,serif;color:var(--sec)}
+.podium .pcv{position:absolute;left:12px;bottom:0;image-rendering:pixelated;pointer-events:none}
+.pstep{position:relative;display:flex;flex-direction:column;align-items:center;min-width:0}.p1{z-index:1}
+.pwho{display:flex;align-items:baseline;gap:3px;max-width:100%;box-sizing:border-box;padding:0 4px;font-size:14px;color:var(--ink)}
+.pwho b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pwho.me b{color:var(--vio);font-weight:600}
+.pscore{white-space:nowrap;font:400 13px "Geist Mono",ui-monospace,monospace;color:var(--sec);margin:2px 0 6px;font-variant-numeric:tabular-nums}
+.lbbox .pscore small{display:inline;margin:0;font-size:12px}
+.ptile{position:relative;width:100%;margin-top:18px;font:600 12px "Geist Mono",ui-monospace,monospace;color:#1d1726}
+.p1 .ptile{height:136px}.p2 .ptile{height:110px}.p3 .ptile{height:92px}
+.pz,.pA{position:absolute;top:9px}.pz{left:11px}.pA{right:11px}.psym{visibility:hidden}.pnm{position:absolute;left:0;right:0;bottom:8px;text-align:center}
 .pstep.empty{visibility:hidden}
-.plev{list-style:none;margin:10px 0 0;padding:0;font:13px "Geist Mono",ui-monospace,monospace}
-.plev li{display:grid;grid-template-columns:38px minmax(0,1fr) 56px minmax(52px,max-content);align-items:center;gap:8px;padding:6px 10px;border-radius:9px;color:var(--ink)}
-.plev li:nth-child(odd){background:var(--glass)}
-.plev li.me{background:rgba(219,106,44,.18)}
-.pn{color:var(--mut);font-size:11px}
-.pnm2{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:inherit}
-.pbar{height:4px;border-radius:2px;background:var(--line);overflow:hidden}
-.pbar i{display:block;height:100%;background:var(--grad)}
-.psc{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--mut)}
-.lbfoot{font-size:12px;color:var(--mut)}`;
+.plev{list-style:none;margin:0;padding:0;font:14px "Geist Mono",ui-monospace,monospace}
+.plev li{display:grid;grid-template-columns:36px minmax(0,1fr) 60px minmax(52px,max-content);align-items:center;gap:8px;min-height:40px;padding:0 8px;border-bottom:1px solid var(--lin);color:var(--ink)}
+.plev li.me{background:var(--sof);box-shadow:inset 3px 0 0 var(--vio)}
+.pn{color:var(--sec);font-size:12px}
+.pnm2{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:"Geist",system-ui,sans-serif}
+.pbar{height:8px;background:var(--lin);-webkit-mask:repeating-linear-gradient(90deg,#000 0 4px,transparent 0 6px);mask:repeating-linear-gradient(90deg,#000 0 4px,transparent 0 6px)}
+.pbar i{display:block;height:100%;background:var(--ink-3,var(--mut))}.plev .me .pbar i{background:var(--vio)}
+.psc{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.lbfoot{font-size:12px;line-height:1.5;color:var(--sec)}`;
   // ---------- schermata delle classifiche: prima si sceglie il gioco, poi si vede il podio. La stessa su telefono, sito e computer ----------
   const BOARDS = [   // gruppo grafico, nome, elenchi [chiave, etichetta], che cosa conta
     ["gnight", "Nightmare", [["nightmare"]], "Conta il punteggio migliore di una partita."],
@@ -975,19 +961,19 @@ html.mxplaying.mxmini{overflow:auto!important}
     const E = [["79", "Au", "Oro", "196,97"], ["47", "Ag", "Argento", "107,87"], ["29", "Cu", "Rame", "63,546"]], F = window.MX_FMT_SCORE, top = rows[0].score || 1;
     const step = i => { const r = rows[i], [z, sym, nm, A] = E[i]; if (!r) return `<div class="pstep empty p${i + 1}"></div>`;
       return `<div class="pstep p${i + 1}${r.me ? " me" : ""}"><div class="pwho${r.me ? " me" : ""}"><b>${esc(r.name)}</b>${r.mx ? MU : ""}</div><div class="pscore">${F(r.score)}<small>${/elo|chess/.test(game) ? " Elo" : " pt"}</small></div><div class="ptile"><span class="pz">${z}</span><span class="pA">${A}</span><span class="psym">${sym}</span><span class="pnm">${nm}</span></div></div>`; };
-    return `<div class="podium"><div class="pgrid" aria-hidden="true"></div><div class="pcap" aria-hidden="true">${PCAP[game] || "ΔE · Δt ≥ ħ/2"}</div>${step(1)}${step(0)}${step(2)}</div>` + (rows.length > 3 ? `<ol class="plev" start="4">${rows.slice(3).map((r, k) =>
+    return `<div class="podium"><div class="pcap" aria-hidden="true">${PCAP[game] || "ΔE · Δt ≥ ħ/2"}</div>${step(1)}${step(0)}${step(2)}</div>` + (rows.length > 3 ? `<ol class="plev" start="4">${rows.slice(3).map((r, k) =>
       `<li class="${r.me ? "me" : ""}"><span class="pn">n=${k + 4}</span><span class="pnm2">${esc(r.name)}${r.mx ? " " + MU : ""}</span><span class="pbar"><i style="width:${Math.max(4, 100 * r.score / top)}%"></i></span><span class="psc">${F(r.score)}</span></li>`).join("")}</ol>` : "");
   }
   // Podio in pixel 3D: visto di fronte e un po' dall'alto, con le facce superiori che vanno verso il centro. Si disegna una volta e di nuovo solo se cambia la larghezza
   const B4P = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + .5) / 16 - .5);
   function podium3(box) {
     const G3 = window.MX_GUI3, pod = box.querySelector(".podium"); if (!G3 || !pod) return;
-    pod.classList.add("p3d"); const cv = document.createElement("canvas"); cv.className = "pcv"; cv.setAttribute("aria-hidden", "true"); pod.querySelector(".pgrid").after(cv);
+    const cv = document.createElement("canvas"); cv.className = "pcv"; cv.setAttribute("aria-hidden", "true"); pod.prepend(cv);
     const Q = 2, DP = 8, COL = ["#f2b632", "#b4b9cc", "#d8733c"]; let last = 0;
     const paint = () => {
       const W = Math.floor((pod.clientWidth - 24) / Q); if (W < 60 || W === last) return; last = W;
       const st = [1, 2, 3].map(n => pod.querySelector(".p" + n)), hs = st.map(e => { const t = e.querySelector(".ptile"); return t ? Math.round(t.offsetHeight / Q) : 0; }), H = hs[0] + DP + 2; cv.width = W; cv.height = H; cv.style.width = W * Q + "px"; cv.style.height = H * Q + "px";
-      const x = cv.getContext("2d", { willReadFrequently: true }), im = x.createImageData(W, H), d = new Uint32Array(im.data.buffer), INK = 0xff1e0c14, ME = 0xff337aee, mid = W / 2;
+      const x = cv.getContext("2d", { willReadFrequently: true }), im = x.createImageData(W, H), d = new Uint32Array(im.data.buffer), INK = 0xff1e0c14, ME = 0xffd04f7a, mid = W / 2;
       const blk = i => {
         const e = st[i]; if (e.classList.contains("empty")) return; const a = Math.round(e.offsetLeft / Q) - 6, b = i === 2 ? W : Math.round((e.offsetLeft + e.offsetWidth) / Q) - 6, w = b - a, y0 = H - hs[i], P = G3.ramp(COL[i]), me = e.classList.contains("me") ? ME : INK, sy = e.querySelector(".psym").textContent, fs = i ? 22 : 28;
         const put = (X, y, v) => { d[y * W + X] = P[Math.max(0, Math.min(5, Math.round(v + B4P[(y & 3) << 2 | X & 3] * .9)))]; };
@@ -1082,29 +1068,22 @@ html.mxplaying.mxmini{overflow:auto!important}
       <div class="clock"><b>${hh}</b> <span>· esame alle ${examTime()}</span></div>
       <h2 class="goth">${isRec ? "Nuovo record" : "Bocciato"}</h2>${DRIP}
       <div class="sub">${isRec ? "l'esame forse si passa" : "ci rivediamo al prossimo appello (con l'orale obbligatorio)"}</div>
-      <p><b style="font-family:'Latin Modern',serif;font-size:30px;color:#f2914f;font-weight:400">${G.score}</b> punti · ondata ${G.wave}<br>record personale ${Math.max(best, G.score)}</p>
+      <p><b style="font:700 30px 'Geist Mono',monospace;color:#ffd35c">${G.score}</b> punti · ondata ${G.wave}<br>record personale ${Math.max(best, G.score)}</p>
       <ol id="gTop"><li>classifica in arrivo…</li></ol><button id="gAgain">Gioca ancora</button><small>${mini ? "Premi la casetta in alto a sinistra per chiudere il gioco" : "Premi la casetta in alto a sinistra per tornare alla home"}</small></div>`;
     if (KX()) over.querySelector("#gAgain").before(KX().row("night", KX().earn("night", G.score / 40 + (G.wave - 1) * 4 + G.muu)));
     over.querySelector("#gAgain").onclick = () => { newGame(); };
     window.MX_SCORE_UI(over.querySelector("#gTop"), "nightmare", Math.max(best, G.score));   // sempre il record: anche quelli fatti prima della classifica unica
   }
   const DRIP = `<svg class="drip" viewBox="0 0 300 26" preserveAspectRatio="none"><path d="M0 0H300V4C292 4 290 6 288 12C286 18 282 18 281 12C280 6 276 5 262 5C250 5 247 7 246 16C245 24 239 24 238 16C237 8 232 5 214 5C196 5 194 6 193 9C192 12 188 12 187 9C186 6 180 5 156 5C140 5 137 8 136 20C135 26 129 26 128 20C127 9 122 5 104 5C86 5 83 7 82 11C81 14 77 14 76 11C75 7 70 5 56 5C44 5 41 8 40 14C39 20 33 20 32 14C31 7 26 4 0 4Z" fill="#9e1328"/><path d="M0 0H300V2H0Z" fill="#c8243c"/></svg>`;
-  let clockT = 0;
+  // il menu: l'oggetto del gioco nel laboratorio (milk-lab.js). Senza rete il laboratorio può mancare: allora si gioca subito
+  let menuN = null; const viaMenu = () => { if (menuN) { menuN.via(); menuN = null; } };
   function start() {
-    over.innerHTML = `<div class="mxintro">
-      <i class="ghost" style="left:6%;top:14%;font-size:30px">∮</i><i class="ghost" style="right:8%;top:10%;font-size:26px;animation-delay:-2s">∇×B</i>
-      <i class="ghost" style="left:10%;bottom:18%;font-size:24px;animation-delay:-4s">∂ψ/∂t</i><i class="ghost" style="right:9%;bottom:22%;font-size:28px;animation-delay:-1s">det J</i>
-      <div class="clock"><b id="gClock">--:--</b> <span>· esame alle ${examTime(true)}</span></div>
-      <h2 class="goth">Nightmare</h2>${DRIP}
-      <div class="sub">before the exam</div>
-      <p>La notte prima dell'esame i concetti che fanno paura prendono vita e attaccano Mumù, la mucca astronauta, nella sua navicella.<br>Più vai avanti, più sono veloci, e dalla terza ondata lanciano gaussiane.<br>
-      ← → per muoverti, Spazio per sparare.<br>Con mouse o dito la mucca ti segue e spara da sola.</p><button id="gGo">Inizia</button></div>`;
-    over.querySelector(".mxintro p").insertAdjacentHTML("afterend", `<div class="legend"><div class="lt">Aiuti per l'esame (cadono dagli alieni colpiti)</div>${HELPS.map(h => `<div class="li">${helpSvg(h, 22)}<b style="color:${h.col}">${h.name}</b><span>${h.desc}</span></div>`).join("")}</div>`);
-    over.querySelector("#gGo").onclick = () => { clearInterval(clockT); newGame(); };
-    if (KX()) over.querySelector("#gGo").after(KX().row("night", 0));
-    over.querySelector("small, .mxcr") ? over.querySelector(".mxcr").after(ecoRow()) : over.querySelector("#gGo").after(ecoRow());
-    const tick = () => { const c = over.querySelector("#gClock"); if (!c) return clearInterval(clockT); const d = new Date(); c.textContent = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
-    clearInterval(clockT); clockT = setInterval(tick, 1000); tick();
+    over.innerHTML = ""; if (!window.MX_LAB) return newGame(); const esame = examTime(true), vai = { n: "Inizia", pri: 1, k: "go", go: () => newGame() };
+    menuN = window.MX_LAB.menu(box, { id: "night", t: "Nightmare before the exam", casse: "night", esci: () => btn.click(), tasti: [vai, { n: "Come si gioca", k: "regole", go: () => menuN.foglio({ t: "Come si gioca", tasti: [vai],
+      html: `<p>La notte prima dell'esame i concetti che fanno paura prendono vita e attaccano Mumù, la mucca astronauta, nella sua navicella. Più vai avanti più sono veloci, e dalla terza ondata lanciano gaussiane.</p>
+        <h3>Comandi</h3><p>Con il mouse o con il dito la mucca ti segue e spara da sola. Con la tastiera ti muovi con ← e → e spari con Spazio.</p>
+        <h3>Aiuti per l'esame</h3><p>Cadono dagli alieni colpiti.</p><div class="chp-el mono">${HELPS.map(h => `<div>${helpSvg(h, 28)}<b>${h.name}</b><p>${h.desc[0].toUpperCase() + h.desc.slice(1)}.</p></div>`).join("")}</div>` }) }],
+      testo: () => `L'esame è alle <b>${esame}</b>.`, record: () => rec() ? { t: "Record", v: (+rec()).toLocaleString("it-IT", { useGrouping: "always" }) } : null });
   }
   // MILKeX Mobile: il gioco parte dalla sezione Giochi; il pulsante serve solo per uscire
   if (window.MX_PLAYGROUND) setInterval(() => { btn.style.display = box.hidden ? "none" : ""; }, 400);
@@ -1114,19 +1093,22 @@ html.mxplaying.mxmini{overflow:auto!important}
   const load = src => new Promise((ok, ko) => { const s = document.createElement("script"); s.src = BASE + src; s.onload = ok; s.onerror = ko; document.body.append(s); });
   // monete, casse e collezione di tutti i giochi: servono anche a Nightmare e al laboratorio, quindi si caricano subito
   let chestP = null; const chest = () => window.MX_CHEST ? Promise.resolve() : chestP || (chestP = Promise.all([window.MX_PX || load("milk-pixel.js")]).then(() => window.MX_BOX3D || load("milk-box3d.js")).then(() => load("milk-chest.js")).catch(() => { chestP = null; }));
-  chest().then(() => { if (!KX()) return; KX().art.night = (c, it, s) => { if (it.s !== "nave") return; c.fillStyle = "#0b0814"; c.fillRect(0, 0, s, s); c.translate(s / 2, s * .56); c.scale(1.25, 1.25); drawShip(1200, c, 0, 0, 170, it.v); return true; }; if (!box.hidden && over.querySelector("#gGo") && !over.querySelector(".mxcr")) over.querySelector("#gGo").after(KX().row("night", 0)); });
+  chest().then(() => { if (!KX()) return; KX().art.night = (c, it, s) => { if (it.s !== "nave") return; c.fillStyle = "#0b0814"; c.fillRect(0, 0, s, s); c.translate(s / 2, s * .56); c.scale(1.25, 1.25); drawShip(1200, c, 0, 0, 170, it.v); return true; }; });
+  // il laboratorio (milk-lab.js) disegna i menu dei giochi
+  const lab = () => Promise.all([css1("milk-lab.css"), window.MX_LAB || load("milk-lab.js")]);
   // full: dalla home (schermo intero); senza: nell'attesa, finestra ridotta sopra la pagina
   window.MX_FLAPPY = async full => {
     await chest();
     if (!window.MX_COW) { window.MX_COW_LIB = 1; await load("milk-cow.js").catch(() => { }); }
     if (!window.MX_FLAPPY_OPEN) await load("milk-flappy.js");
-    await synced();
+    await synced(); await lab();
     window.MX_FLAPPY_OPEN(!full && !window.MX_PLAYGROUND);
   };
   window.MX_SIDEREUS = async () => {
     await chest();
     if (!window.MX_COW) { window.MX_COW_LIB = 1; await load("milk-cow.js").catch(() => { }); }   // la mucca è la stessa degli altri giochi
     await synced();
+    await lab();   // il menu comune (milk-lab.js)
     // sfondi in pixel 3D: se il motore non arriva restano quelli disegnati
     for (let i = 0; i < 40 && !window.MX_F3D; i++) await new Promise(r => setTimeout(r, 80));
     if (window.MX_F3D && !window.MX_SID3) await load("milk-sid3d.js").catch(() => { });
@@ -1135,6 +1117,7 @@ html.mxplaying.mxmini{overflow:auto!important}
   };
 
   window.MX_FIGHT = async () => {
+    await lab();
     await chest();
     await synced();
     if (!window.MX_PX) await load("milk-pixel.js");
@@ -1147,6 +1130,7 @@ html.mxplaying.mxmini{overflow:auto!important}
   window.MX_CHESS = async () => {
     await chest();
     await synced();
+    await lab();   // il menu è un tavolo del laboratorio
     if (!window.MX_CHESS_OPEN) await load("milk-chess.js");
     window.MX_CHESS_OPEN();
   };
@@ -1155,11 +1139,21 @@ html.mxplaying.mxmini{overflow:auto!important}
     if (!window.MX_COW) { window.MX_COW_LIB = 1; await load("milk-cow.js").catch(() => { }); }
     await synced();
     if (!window.MX_PX) await load("milk-pixel.js");
-    if (!window.MX_MUULE_OPEN) await load("milk-muule.js");
+    await lab(); if (!window.MX_MUULE_OPEN) await load("milk-muule.js");
     window.MX_MUULE_OPEN();
   };
 
+  window.MX_MONDI = async () => {
+    await chest();
+    if (!window.MX_COW) { window.MX_COW_LIB = 1; await load("milk-cow.js").catch(() => { }); }
+    await synced();
+    if (!window.MX_PX) await load("milk-pixel.js"); if (!window.MX_F3D) await load("milk-fight3d.js"); if (!window.MX_COW3) await load("milk-cow3d.js");
+    await lab(); if (!window.MX_MONDI_SIM) await load("milk-mondi-sim.js"); if (!window.MX_MONDI_L) await load("milk-mondi-livelli.js"); if (!window.MX_MONDI_OPEN) await load("milk-mondi.js");
+    window.MX_MONDI_OPEN();
+  };
+
   window.MX_SURV = async () => {
+    await lab();
     await chest();
     await synced();
     if (!window.MX_PX) await load("milk-pixel.js");
@@ -1168,6 +1162,7 @@ html.mxplaying.mxmini{overflow:auto!important}
   };
 
   window.MX_KART = async () => {
+    await lab();
     await chest();
     await synced();
     if (!window.MX_PX) await load("milk-pixel.js");
@@ -1176,66 +1171,17 @@ html.mxplaying.mxmini{overflow:auto!important}
     window.MX_KART_OPEN();
   };
 
-  // MILKeX Games sul computer: le stesse immagini del telefono (milk-home3d.js). Se non arrivano, il menu si apre lo stesso
-  const gamePic = cls => { const d = document.createElement("div"); d.className = "gpic"; for (const src of (window.MX_HOMEART || {})[cls] || []) { const i = new Image(); i.src = src; i.alt = ""; i.draggable = false; d.append(i); } return d; };
-  const gcss = document.createElement("style");
-  gcss.textContent = `
-.mxgm .gpic{position:relative;overflow:hidden;width:132px;height:132px;border-radius:8px;flex:none}.mxgm .gpic img{position:absolute;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated;pointer-events:none}
-.mxgm .gpic img+img{animation:gHop 2.4s steps(4) infinite alternate}@keyframes gHop{from{transform:translateY(2%)}to{transform:translateY(-2%)}}html.noanim .mxgm .gpic *,html.mxeco .mxgm .gpic *{animation:none!important}@media (prefers-reduced-motion:reduce){.mxgm .gpic *{animation:none!important}}
-.mxgm{position:fixed;inset:0;z-index:8300;display:grid;place-items:center;padding:24px;box-sizing:border-box;background:rgba(20,14,32,.42);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);animation:mxcIn .2s ease}
-.mxgm .w{width:min(980px,100%);max-height:100%;overflow:auto;box-sizing:border-box;padding:26px 28px 28px;border-radius:28px;background:#fffcf6;color:#1d1726;border:1px solid rgba(42,34,54,.12);box-shadow:0 30px 80px -30px rgba(20,10,40,.6);
-  background-image:linear-gradient(rgba(42,34,54,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(42,34,54,.05) 1px,transparent 1px);background-size:22px 22px}
-:root[data-theme="dark"] .mxgm .w{background-color:#171226;color:#efeaf8;border-color:rgba(239,234,248,.12);background-image:linear-gradient(rgba(239,234,248,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(239,234,248,.04) 1px,transparent 1px)}
-.mxgm .hd{display:flex;align-items:center;gap:14px;margin-bottom:20px}
-.mxgm h2{font:400 34px "Latin Modern","CMU Serif",Georgia,serif;margin:0;line-height:1}
-.mxgm h2 .lxk{color:#7a4fd0}.mxgm h2 .lxe{color:#db6a2c;display:inline-block;transform:translateY(.12em);margin:0 -.04em}
-.mxgm .hd small{display:block;font:500 11px "Geist Mono",ui-monospace,monospace;color:#8a7f99;margin-top:6px}
-.mxgm .bd{--ink:#1d1726;--mut:#756b84;--line:rgba(42,34,54,.12);--glass:rgba(255,255,255,.7);--peach:#b4501a;--grad:#db6a2c;max-width:760px;margin:0 auto}
-:root[data-theme="dark"] .mxgm .bd{--ink:#efeaf8;--mut:#9a90b2;--line:rgba(239,234,248,.1);--glass:rgba(255,255,255,.035);--peach:#f2914f}
-.mxgm [hidden]{display:none!important}
-.mxgm .tp{margin-left:auto;height:40px;padding:0 16px;border-radius:8px;border:1px solid rgba(42,34,54,.14);background:none;color:inherit;font:inherit;font-size:14px;cursor:pointer}.mxgm .tp:hover{border-color:#db6a2c}
-:root[data-theme="dark"] .mxgm .tp{border-color:rgba(239,234,248,.14)}
-.mxgm .x{width:40px;height:40px;border-radius:12px;border:1px solid rgba(42,34,54,.14);background:none;color:inherit;font-size:20px;cursor:pointer;display:grid;place-items:center}
-:root[data-theme="dark"] .mxgm .x{border-color:rgba(239,234,248,.14)}
-.mxgm .g{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-.mxgm .gcard{display:flex;gap:16px;align-items:center;text-align:left;padding:14px;border-radius:22px;cursor:pointer;font:inherit;color:inherit;background:rgba(255,255,255,.7);border:1px solid rgba(42,34,54,.12);transition:border-color .15s,transform .15s}
-:root[data-theme="dark"] .mxgm .gcard{background:rgba(255,255,255,.035);border-color:rgba(239,234,248,.1)}
-.mxgm .gcard:hover{border-color:#db6a2c;transform:translateY(-1px)}
-.mxgm .gcard:focus-visible{outline:2px solid #db6a2c;outline-offset:3px}
-.mxgm .gtx small{font:500 10.5px "Geist Mono",ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase;color:#db6a2c}
-.mxgm .gtx b{display:block;font:400 23px "Latin Modern","CMU Serif",Georgia,serif;margin:3px 0 5px}
-.mxgm .gtx p{margin:0;font-size:13.5px;line-height:1.45;color:#8a7f99}
-.mxgm .ft{margin-top:16px;font:500 11px "Geist Mono",ui-monospace,monospace;color:#8a7f99}
-@media (max-width:760px){.mxgm .g{grid-template-columns:1fr}.mxgm .gpic{width:96px!important;height:96px!important}}`;
-  document.head.append(gcss);
+  // MILKeX Games sul computer: lo stesso laboratorio del telefono (milk-lab.js), a tutto schermo
+  const css1 = f => document.querySelector(`link[href*="${f}"]`) ? null : new Promise((ok, no) => { const l = document.createElement("link"); l.rel = "stylesheet"; l.href = BASE + f; l.onload = ok; l.onerror = no; document.head.append(l); });
   window.MX_GAMES_OPEN = async () => {
     if (document.querySelector(".mxgm")) return;
-    if (!window.MX_HOMEART) await load("milk-home3d.js").catch(() => { }); if (document.querySelector(".mxgm")) return;
-    const d = document.createElement("div"); d.className = "mxgm";
-    d.innerHTML = `<div class="w" role="dialog" aria-label="MILKeX Games"><div class="hd"><div><h2>MIL<span class="lxk">K</span><span class="lxe">e</span>X Games</h2><small>giochi di fisica per le pause · <i>t</i><sub>pausa</sub> ≈ 5 min</small></div>
-      <button class="tp" type="button">Classifiche</button><button class="x" type="button" aria-label="Chiudi">×</button></div><div class="g"></div><div class="bd" hidden></div><div class="ec"></div><div class="ft">Esc per chiudere · anche sul telefono, da MILKeX Games</div></div>`;
-    const dk = dark(), close = () => { d.remove(); removeEventListener("keydown", esc); }, esc = e => { if (e.key === "Escape") close(); };
-    const games = [
-      ["glab", "laboratorio", "Mimì e Mumù nel mondo della fisica", dk ? "Mumù fluttua nello spazio: prendila e lanciala, la gravità delle galassie la attira. Col tema chiaro trovi Mimì." : "Mimì è qui in home: lanciala, prova la pietra di uranio, la scatola e lo scanner a raggi X. Col tema scuro trovi Mumù.", () => { }],
-      ["gnight", "minigioco", "Nightmare before the exam", "La notte prima dell'esame i concetti che fanno paura attaccano Mumù nella sua navicella. Difendila ed entra in classifica.", () => { if (box.hidden) { mini = false; btn.click(); } }],
-      ["gflap", "minigioco", "Quantum Mimì", "Mimì vola tra le barriere di potenziale: prendi la ψ e le attraversa per effetto tunnel. Attenta agli alieni.", () => window.MX_FLAPPY(true)],
-      ["gsid", "incrementale", "Sidereus Muuuuncius", "La storia della scienza dalla preistoria a oggi: intuizioni, studiosi e scoperte, con le domande da indovinare.", () => window.MX_SIDEREUS()],
-      ["gfight", "picchiaduro", "Muurtal Kombat", "Otto mucche scienziate sul ring: pugni, calci, combo e mosse speciali, dalla bomba atomica di Muppenheimer alle mele di Muuton.", () => window.MX_FIGHT()],
-      ["gchess", "scacchi", "Muu-Chess", "Scacchi con le leggi della fisica: effetto tunnel, entanglement, pezzi in sovrapposizione. Contro otto bot, online o in due.", () => window.MX_CHESS()],
-      ["gmuule", "rompicapo", "Muulecole", "Rompicapo a combinazioni con atomi, beute e pianeti: 144 livelli in 12 mondi, fra prismi, uranio, entanglement e gravità che gira.", () => window.MX_MUULE()],
-      ["gsurv", "sparatutto", "Muurvivor", "Di notte i concetti di matematica escono dalle lavagne: resisti alle ondate con armi prese dai laboratori. Da soli o in due online.", () => window.MX_SURV()],
-      ["gkart", "corsa", "Mumù Kart", "Dieci mucche, dieci veicoli da laboratorio e piste dalle due fenditure al buco nero. Coppe, prove a tempo e gare online fino a 10.", () => window.MX_KART()]];
-    for (const [cls, sub, title, text, go] of games) {
-      const b = document.createElement("button"); b.type = "button"; b.className = "gcard " + cls;
-      b.append(gamePic(cls)); b.insertAdjacentHTML("beforeend", `<div class="gtx"><small>${sub}</small><b>${title}</b><p>${text}</p></div>`);
-      b.onclick = () => { close(); go(); }; d.querySelector(".g").append(b);
-    }
-    d.querySelector(".ec").append(ecoRow());
-    const tp = d.querySelector(".tp"), bd = d.querySelector(".bd"), gg = d.querySelector(".g");
-    tp.onclick = () => { const on = bd.hidden; bd.hidden = !on; gg.hidden = on; tp.textContent = on ? "Torna ai giochi" : "Classifiche"; d.querySelector(".w").scrollTop = 0;
-      if (on) window.MX_BOARD(bd, { pic: gamePic }); };
-    d.onclick = e => { if (e.target === d || e.target.closest(".x")) close(); };
-    addEventListener("keydown", esc); document.body.append(d); d.querySelector(".gcard").focus();
+    await Promise.all([css1("milk-lab.css"), window.MX_LAB || load("milk-lab.js")]); if (document.querySelector(".mxgm")) return;
+    const d = document.createElement("div"), prima = document.activeElement; d.className = "mxgm mxlab"; d.setAttribute("role", "dialog"); d.setAttribute("aria-modal", "true"); d.setAttribute("aria-label", "MILKeX Games");
+    d.innerHTML = `<div class="lab-bar"><h1>MIL<span class="lxk">K</span><span class="lxe">e</span>X Games<small>giochi di fisica per le pause</small></h1><button class="lab-btn tp" type="button">Classifiche</button><button class="lab-btn x" type="button" title="Chiudi (Esc)">Chiudi</button></div><div class="lab-box"></div><div class="lab-cl" hidden><div></div></div>`;
+    const $ = q => d.querySelector(q), tp = $(".tp"), cl = $(".lab-cl"), box = $(".lab-box"), close = back => { d.remove(); removeEventListener("keydown", tasti, true); if (back && prima && prima.focus) prima.focus({ preventScroll: true }); };
+    const mostra = on => { cl.hidden = !on; box.hidden = on; $(".lab-striscia").hidden = on; tp.textContent = on ? "Torna ai giochi" : "Classifiche"; if (on) window.MX_BOARD(cl.firstChild, { pic: id => { const g = document.createElement("div"), i = window.MX_LAB.figura(id); g.className = "gpic"; if (i) g.append(i); return g; } }); };
+    const tasti = e => { if (e.key === "Escape") { e.stopPropagation(); if (!cl.hidden) { mostra(false); tp.focus(); } else close(true); } else if (e.key === "Tab") { const q = [...d.querySelectorAll("button")].filter(b => b.offsetParent && !b.disabled), k = q.indexOf(document.activeElement); if (k < 0 || !e.shiftKey && k === q.length - 1 || e.shiftKey && !k) { e.preventDefault(); q[e.shiftKey ? q.length - 1 : 0].focus(); } } };
+    tp.onclick = () => mostra(!box.hidden); $(".x").onclick = () => close(true); addEventListener("keydown", tasti, true); document.body.append(d); window.MX_LAB.casa(box, { prima: () => close() }); $(".lab-ogg")?.focus({ preventScroll: true });
   };
   // nell'attesa si sceglie il gioco
   function chooser() {
@@ -1248,18 +1194,20 @@ html.mxplaying.mxmini{overflow:auto!important}
       <button data-g="k"><b>Muurtal Kombat</b><span>picchiaduro: mucche scienziate, combo e mosse speciali</span></button>
       <button data-g="c"><b>Muu-Chess</b><span>scacchi con effetto tunnel, entanglement e altre otto abilità</span></button>
       <button data-g="u"><b>Muulecole</b><span>144 rompicapo con atomi, prismi, uranio ed entanglement</span></button>
+      <button data-g="m"><b>Mimì e Mumù nel Muultiverso</b><span>platform a rompicapi: una mucca quantistica e una astronomica fra gli universi</span></button>
       <button data-g="v"><b>Muurvivor</b><span>sparatutto a ondate contro i concetti di matematica, anche in due</span></button>
       <button data-g="r"><b>Mumù Kart</b><span>corse in kart fra le due fenditure e il buco nero, anche online fino a 10</span></button>
       <button data-g="x" class="no">Annulla</button></div>`;
     d.onclick = e => { const b = e.target.closest("button"); if (!b && e.target !== d) return; d.remove(); if (!b) return;
-      if (b.dataset.g === "f") window.MX_FLAPPY(); else if (b.dataset.g === "n") openNight(); else if (b.dataset.g === "s") window.MX_SIDEREUS(); else if (b.dataset.g === "k") window.MX_FIGHT(); else if (b.dataset.g === "c") window.MX_CHESS(); else if (b.dataset.g === "u") window.MX_MUULE(); else if (b.dataset.g === "v") window.MX_SURV(); else if (b.dataset.g === "r") window.MX_KART(); };
+      if (b.dataset.g === "f") window.MX_FLAPPY(); else if (b.dataset.g === "n") openNight(); else if (b.dataset.g === "s") window.MX_SIDEREUS(); else if (b.dataset.g === "k") window.MX_FIGHT(); else if (b.dataset.g === "c") window.MX_CHESS(); else if (b.dataset.g === "u") window.MX_MUULE(); else if (b.dataset.g === "m") window.MX_MONDI(); else if (b.dataset.g === "v") window.MX_SURV(); else if (b.dataset.g === "r") window.MX_KART(); };
     document.body.append(d);
   }
   window.MX_GAME_OPEN = opts => {
     if (opts && opts.wait) return chooser();
+    if (opts && opts.full) { if (box.hidden) { mini = false; btn.click(); } return; }   // dal laboratorio: a tutto schermo
     openNight();
   };
-  window.MX_GAME_CLOSE = () => { if (window.MX_CHEST) window.MX_CHEST.close(); if (window.MX_FLAPPY_CLOSE) window.MX_FLAPPY_CLOSE(); if (window.MX_SIDEREUS_CLOSE) window.MX_SIDEREUS_CLOSE(); if (window.MX_FIGHT_CLOSE) window.MX_FIGHT_CLOSE(); if (window.MX_CHESS_CLOSE) window.MX_CHESS_CLOSE(); if (window.MX_MUULE_CLOSE) window.MX_MUULE_CLOSE(); if (window.MX_SURV_CLOSE) window.MX_SURV_CLOSE(); if (window.MX_KART_CLOSE) window.MX_KART_CLOSE(); if (!box.hidden) btn.click(); };
+  window.MX_GAME_CLOSE = () => { if (window.MX_CHEST) window.MX_CHEST.close(); if (window.MX_FLAPPY_CLOSE) window.MX_FLAPPY_CLOSE(); if (window.MX_SIDEREUS_CLOSE) window.MX_SIDEREUS_CLOSE(); if (window.MX_FIGHT_CLOSE) window.MX_FIGHT_CLOSE(); if (window.MX_CHESS_CLOSE) window.MX_CHESS_CLOSE(); if (window.MX_MUULE_CLOSE) window.MX_MUULE_CLOSE(); if (window.MX_MONDI_CLOSE) window.MX_MONDI_CLOSE(); if (window.MX_SURV_CLOSE) window.MX_SURV_CLOSE(); if (window.MX_KART_CLOSE) window.MX_KART_CLOSE(); if (!box.hidden) btn.click(); };
   // mentre si gioca nell'attesa: una pillola in alto dice a che punto è la compilazione e avvisa quando ha finito
   let pill = null;
   window.MX_WAIT_STATUS = (text, done, ok = true) => {
@@ -1280,13 +1228,15 @@ html.mxplaying.mxmini{overflow:auto!important}
   const veil = swap => { busy = true; if (!window.MX_PIX) { swap(); busy = false; return; } MX_PIX.swap(swap, "mxveil", () => { busy = false; }); };
   window.MX_VEIL = swap => veil(swap);
   btn.onclick = () => {
+    if (box.hidden && !window.MX_LAB && !btn.senza) { lab().catch(() => { btn.senza = true; }).then(() => { if (box.hidden) btn.onclick(); }); return; }
     if (busy) { mini = false; return; }
     const open = box.hidden;
+    if (!open && box.contains(document.activeElement)) document.activeElement.blur();
     btn.classList.toggle("on", open); document.documentElement.classList.toggle("mxplaying", open);
     veil(() => {
       box.classList.toggle("mini", open && mini); document.documentElement.classList.toggle("mxmini", open && mini);
       box.hidden = !open; document.documentElement.style.overflow = open && !mini ? "hidden" : "";
-      if (!open) mini = false;
+      if (!open) { mini = false; viaMenu(); }
       if (open) { night3(); box.querySelector(".mxhome span").textContent = mini ? "Esci" : "Home"; size(); newGame(); G.over = true; start(); requestAnimationFrame(frame); }
     });
   };

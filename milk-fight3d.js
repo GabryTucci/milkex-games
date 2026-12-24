@@ -35,10 +35,11 @@
   let PD = 0, CX = 0, CY = 0;
   const near = z => max(.14, (PD - z) / PD), proj = p => { const k = 1 / near(p[2]); p[0] = CX + (p[0] - CX) * k; p[1] = CY + (p[1] - CY) * k; p[2] *= k; return k; };
   const away = p => p[3] * (CX - p[0]) + p[4] * (CY - p[1]) + p[5] * PD < 0;
+  let RN = .56;   // quanto è largo il controluce: sulle superfici grandi e lisce (la mucca sferica) va stretto
   function put(i, z, m, nx, ny, nz) {
     ZB[i] = z; CB[i] = m; const l = nx * LX + ny * LY + nz * LZ;
     let t = 2.05 + 2.05 * l + (ny > .55 ? .55 * (ny - .55) : 0);
-    if (nx * -.82 + ny * -.4 > .62 && nz < .56) t = 9;
+    if (nx * -.82 + ny * -.4 > .62 && nz < RN) t = 9;
     else if (MS[m].gl && l > .955) t = 5.4;
     TB[i] = t;
   }
@@ -315,7 +316,7 @@
   // ritratto: mezzo busto in una tela n × n; turn: quanto è girata (radianti)
   function face(ch, L, P, tt, n, z = 1, turn = 0) { begin(n, n); const s = n / 150 * z; build(RY(SC([1, 0, 0, n * .44, 0, 1, 0, n * .56 + 172 * s, 0, 0, 1, 0], s), turn), ch, L, P, tt); const b = bake(6.5 * s); return b; }
   // un oggetto qualsiasi: fn(M, attrezzi) lo costruisce in una tela w × h con l'origine in (ax, ay)
-  function prop(w, h, ax, ay, s, fn, o = {}) { begin(ceil(w), ceil(h)); fn([s, 0, 0, ax, 0, s, 0, ay, 0, 0, s, 0], API); const b = bake((o.th || 8) * s, o); return { c: b.c, ax: ax - b.x, ay: ay - b.y, w: b.w, h: b.h }; }
+  function prop(w, h, ax, ay, s, fn, o = {}) { begin(ceil(w), ceil(h)); RN = o.rim || .56; fn([s, 0, 0, ax, 0, s, 0, ay, 0, 0, s, 0], API); RN = .56; const b = bake((o.th || 8) * s, o); return { c: b.c, ax: ax - b.x, ay: ay - b.y, w: b.w, h: b.h }; }
   // ------------------------------------------------------------------ ripresa: tutta la scena nella stessa profondità, vista da una telecamera libera
   // v: { w, h: pixel; cx, cy: centro; s: pixel per unità sul soggetto; dist: distanza dell'occhio in unità (poca = grandangolo); yaw, pitch, roll; x, y, z: punto guardato (y in alto); li: luce; cv }
   // L: [{ ch, look, P, tt, x, y, z, flip, k, kx, ky, rot, spin, flat, gr } oppure { fn(M, attrezzi), x, y, z, ... }]

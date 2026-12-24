@@ -30,6 +30,7 @@ const icon = n => { const t = document.createElement("span"); t.innerHTML = ic(n
 const backIcon = () => { const s = icon("right"); s.style.transform = "rotate(180deg)"; return s; };
 // MILKeX Games sta sullo stesso sito di MILKeX Mobile: l'accesso ai giochi ha chiavi sue, così uno non scollega l'altro
 const TK = window.MX_GAMES ? "gtoken" : "token", MEK = window.MX_GAMES ? "gme" : "me";
+const MOB = !window.MX_GAMES;   // MILKeX Mobile: comandi sotto il pollice e fogli come sul computer (MILKeX Games resta com'è)
 const store = {
   get(k, d = null) { try { const v = localStorage.getItem("mx." + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
   set(k, v) { try { v == null ? localStorage.removeItem("mx." + k) : localStorage.setItem("mx." + k, JSON.stringify(v)); } catch { } },
@@ -48,6 +49,9 @@ const ago = t => {
   const d = new Date(t * 1000);
   return d.toLocaleDateString("it-IT", { day: "numeric", month: "short" }) + " " + d.toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
 };
+// un errore senza risposta del server è la rete che manca: lo si dice così, non con le parole del browser
+const noNet = e => e instanceof TypeError || !navigator.onLine;
+const why = e => MOB && noNet(e) ? "manca la rete" : e.message;
 const b64utf8 = s => { const b = new TextEncoder().encode(s); let r = ""; for (let i = 0; i < b.length; i += 0x8000) r += String.fromCharCode(...b.subarray(i, i + 0x8000)); return btoa(r); };
 const utf8b64 = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\n/g, "")), c => c.charCodeAt(0)));
 const enc = p => p.split("/").map(encodeURIComponent).join("/");
@@ -190,14 +194,39 @@ let current = null;
 const stack = [];
 function show(screen, back = false) {
   const app = $("#app"), old = current;
+  old?.leaving?.();
   current = screen; app.append(screen);
   screen.classList.add(back ? "back-enter" : "enter");
   if (old) { old.classList.add(back ? "back-leave" : "leave"); setTimeout(() => old.remove(), 320); }
   setTimeout(() => screen.classList.remove("enter", "back-enter"), 420);
 }
-function go(make) { stack.push(make); show(make()); history.pushState({ d: stack.length }, ""); }
+function go(make) {
+  if (closing) return popChain.then(() => go(make));   // prima si toglie dalla cronologia la voce del foglio appena chiuso
+  stack.push(make); show(make()); history.pushState({ d: stack.length }, "");
+}
 function goBack() { if (stack.length > 1) { stack.pop(); show(stack[stack.length - 1](), true); } }
-let SHEET_CLOSE = null;   // un pannello aperto: la freccia indietro chiude quello, non la schermata
+// Pannelli aperti (fogli e guida): ognuno ha una voce nella cronologia, così la freccia del telefono chiude quello e non la schermata.
+// Se il pannello si chiude con un tasto la voce si toglie, e solo dopo chi aspettava la risposta va avanti.
+const layers = [];
+let closing = 0, popWait = null, popChain = Promise.resolve();
+function openLayer(close, kill) {
+  const L = { close, kill, pushed: false };
+  const push = () => { if (layers.includes(L)) { L.pushed = true; history.pushState({ sheet: 1, d: stack.length }, ""); } };
+  layers.push(L); closing ? popChain = popChain.then(push) : push();
+  if (MOB) $("#app").inert = true;
+  return L;
+}
+function closeLayer(L, popped) {   // popped: la voce l'ha già tolta la freccia
+  const i = layers.indexOf(L); if (i < 0) return Promise.resolve();
+  layers.splice(i, 1);
+  if (MOB && !layers.length) $("#app").inert = false;
+  if (popped) return Promise.resolve();
+  closing++;
+  return popChain = popChain.then(() => L.pushed && history.state?.sheet ? new Promise(ok => {
+    popWait = ok; history.back(); setTimeout(() => { if (popWait === ok) { popWait = null; ok(); } }, 1000);
+  }) : null).then(() => { closing--; });
+}
+const closeSheet = v => layers[layers.length - 1]?.close(v);
 // un gioco aperto ha la sua voce nella cronologia: la freccia del telefono lo chiude e torna dove eri (senza uscire dal sito)
 let gameEntry = false, skipPop = false;
 new MutationObserver(() => {
@@ -207,25 +236,96 @@ new MutationObserver(() => {
 }).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
 addEventListener("popstate", () => {
   if (skipPop) { skipPop = false; return; }
-  if (SHEET_CLOSE) return SHEET_CLOSE();
-  if (window.MX_GAME_CLOSE && document.documentElement.classList.contains("mxplaying")) { gameEntry = false; window.MX_GAME_CLOSE(); return; }
-  goBack();
+  if (popWait) { const ok = popWait; popWait = null; return ok(); }
+  if (layers.length) return layers[layers.length - 1].close(null, true);
+  if (window.MX_GAME_CLOSE && document.documentElement.classList.contains("mxplaying")) { gameEntry = false; window.MX_LAB?.torna ? MX_LAB.torna(window.MX_GAME_CLOSE) : window.MX_GAME_CLOSE(); return; }
+  if (MOB) {
+    if (current?.onBack?.()) return history.pushState({ d: stack.length }, "");   // la schermata ha gestito lei la freccia (quiz in corso, modifiche non salvate)
+    const st = history.state, d = st?.d || 0;
+    // «avanti» verso un foglio chiuso o una schermata che non c'è più: si resta dove si è
+    if (st && (st.sheet || st.game || d > Math.max(1, stack.length))) { skipPop = true; return history.back(); }
+    if (d && d === stack.length) return;
+    while (d && stack.length - 1 > d) stack.pop();
+  }
+  window.MX_LAB?.torna ? MX_LAB.torna(goBack) : goBack();   // dal menu del laboratorio si torna alla stanza con lo zoom
 });
 
+// Ordine dei tasti in MILKeX Mobile: a sinistra Annulla o Chiudi, a destra la conferma; "far" sta staccato all'estrema sinistra, "danger" toglie qualcosa.
+let sheetN = 0;
+// Il foglio si chiude anche tirandolo giù dai puntini o dal titolo: segue il dito, e se si lascia prima di un quarto dell'altezza, senza slancio, torna su
+function tendina(sh, back, zone, chiudi) {
+  let y0 = 0, y = 0, v = 0, t = 0, id = null;
+  const giu = e => { if (id !== null || e.button || e.target.closest("button,a,input") || sh.classList.contains("out")) return; id = e.pointerId; y0 = e.clientY; y = v = 0; t = e.timeStamp; e.currentTarget.setPointerCapture(id); sh.style.animation = back.style.animation = "none"; sh.style.transition = back.style.transition = "none"; };
+  const muovi = e => { if (e.pointerId !== id) return; const n = e.clientY - y0, d = Math.max(1, e.timeStamp - t); v = v * .6 + (n - y) / d * .4; t = e.timeStamp; y = n; sh.style.transform = `translateY(${n > 0 ? n : n / 8}px)`; back.style.opacity = Math.max(0, 1 - Math.max(0, n) / sh.offsetHeight); };
+  const su = e => {
+    if (e.pointerId !== id) return; id = null; if (e.timeStamp - t > 90) v = 0;
+    if (e.type === "pointerup" && y > 8 && (y > sh.offsetHeight / 4 || v > .5)) { sh.style.animation = back.style.animation = ""; return chiudi(); }   // l'uscita continua da dov'è il foglio
+    sh.style.transition = "transform .22s cubic-bezier(.2,.8,.2,1)"; back.style.transition = "opacity .22s"; sh.style.transform = "none"; back.style.opacity = "";
+  };
+  for (const z of zone) { z.classList.add("tira"); z.addEventListener("pointerdown", giu); z.addEventListener("pointermove", muovi); z.addEventListener("pointerup", su); z.addEventListener("pointercancel", su); }
+}
 function sheet(title, text, buttons) {
   return new Promise(res => {
-    const back = h("div", { class: "sheet-back" }), sh = h("div", { class: "sheet" });
-    const close = v => { sh.classList.add("out"); back.classList.add("out"); setTimeout(() => { sh.remove(); back.remove(); }, 280); res(v); };
+    const back = h("div", { class: "sheet-back" }), sh = h("div", { class: "sheet" }), from = document.activeElement, id = "sheet-t" + ++sheetN;
+    let done = false;
+    const gone = () => { sh.remove(); back.remove(); removeEventListener("keydown", key, true); removeEventListener("resize", more); };
+    const close = async (v, popped) => {
+      if (done) return; done = true;
+      sh.classList.add("out"); back.classList.add("out"); if (MOB) sh.inert = true;
+      setTimeout(gone, 280);
+      await closeLayer(L, popped);
+      if (MOB && !layers.length && from && from !== document.body && from.isConnected) from.focus({ preventScroll: true });
+      res(v);
+    };
+    const key = e => {
+      if (layers[layers.length - 1] !== L || e.isComposing) return;
+      if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(null); }
+      if (e.key !== "Tab") return;
+      const f = [...sh.querySelectorAll("button,input,select,textarea,a[href],summary")].filter(x => !x.disabled && x.offsetWidth), i = f.indexOf(document.activeElement);
+      if (e.shiftKey ? i <= 0 : i < 0 || i === f.length - 1) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0]?.focus(); }
+    };
     back.onclick = () => close(null);
-    sh.append(h("div", { class: "grab" }), h("h3", {}, title), typeof text === "string" ? h("p", {}, typeof text === "function" ? text() : text) : text,
-      h("div", { class: "row" }, buttons.map(b => h("button", { class: "cta" + (b.ghost ? " ghost" : ""), onclick: () => close(b.value) }, b.label))));
+    const body = typeof text === "string" ? h("p", {}, text) : text;
+    const list = MOB ? [...buttons].reverse().sort((a, b) => !!b.far - !!a.far) : buttons;
+    const btns = list.map(b => h("button", { class: "cta" + (b.ghost ? " ghost" : "") + (MOB && b.danger ? " danger" : "") + (MOB && b.far ? " far" : ""), onclick: () => close(b.value) }, b.label));
+    const box = MOB ? h("div", { class: "sbody" }, body) : body;
+    const grab = h("div", { class: "grab" }), tit = h("h3", MOB ? { id } : {}, title); tendina(sh, back, [grab, tit], () => close(null));
+    sh.append(grab, tit, box, h("div", { class: "row" }, btns));
+    // se il contenuto continua sotto, le ultime righe sfumano: si capisce che si può scorrere
+    const more = () => box.classList.toggle("more", box.scrollHeight - box.scrollTop - box.clientHeight > 6);
+    const L = openLayer(close, gone);
     document.body.append(back, sh);
+    if (!MOB) return;
+    for (const [k, v] of [["role", "dialog"], ["aria-modal", "true"], ["aria-labelledby", id], ["tabindex", "-1"]]) sh.setAttribute(k, v);
+    addEventListener("keydown", key, true); addEventListener("resize", more);
+    box.addEventListener("scroll", more, { passive: true }); new ResizeObserver(more).observe(body); more();
+    // il focus entra nel foglio; se un tasto toglie qualcosa parte da Annulla
+    (list.some(b => b.danger) ? btns[list.findIndex(b => b.ghost && !b.danger)] || sh : sh).focus({ preventScroll: true });
   });
 }
+// ciò che è scritto in un foglio o in una risposta resta, se si chiude senza inviare
+const drafts = {};
+const keepDraft = (el, k) => { el.value = drafts[k] || ""; el.addEventListener("input", () => { drafts[k] = el.value; }); return el; };
+// guida e tour (milk-tour.js): anche loro si chiudono con la freccia del telefono
+let guideFrom = null;
+function openGuide() { if (!window.MXTour) return; guideFrom = document.activeElement; MXTour.guide(); }
+if (MOB) {
+  let G = null;
+  const end = () => { const f = guideFrom; guideFrom = null; if (f?.isConnected && f !== document.body) f.focus({ preventScroll: true }); };
+  const shut = () => { $("#mxguide .mxt-row .mxt-b:not(.pri)")?.click(); window.MXTour?.stop(); };
+  new MutationObserver(() => {
+    const on = !!$("#mxguide,#mxtour-card");
+    if (on && !G) G = openLayer((v, popped) => { const L = G; G = null; shut(); closeLayer(L, popped).then(end); }, () => { G = null; shut(); });
+    else if (!on && G) { const L = G; G = null; closeLayer(L).then(end); }
+  }).observe(document.body, { childList: true });
+}
+const HELP = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1.9-1.1 1.8M12 16.6v.2"/></svg>';
+const helpIcon = () => h("span", { html: HELP }).firstChild;
+const helpButton = () => h("button", { class: "round", "aria-label": "Guida", title: "Guida: come funziona questa schermata", onclick: openGuide }, helpIcon());
 
 // ---------- benvenuto: collega il telefono
 function welcomeScreen(err) {
-  const tok = h("input", { class: "field", type: "password", placeholder: "Collegamento copiato dal computer o token", autocomplete: "off" });
+  const tok = h("input", { class: "field", type: "password", placeholder: "Collegamento copiato dal computer o token", "aria-label": "Collegamento copiato dal computer o token", autocomplete: "off" });
   const msg = h("div", { class: "err" }, err || "");
   const btn = h("button", { class: "cta", onclick: async () => {
     if (!tok.value.trim()) return;
@@ -262,14 +362,16 @@ function welcomeScreen(err) {
 // ---------- tema chiaro (mondo quantistico) / scuro (spazio): ricordato, vale anche per l'avvio
 const SUN = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>';
 const MOON = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>';
+function setTheme(t) {
+  document.documentElement.dataset.theme = t;
+  try { localStorage.setItem("mx.theme", t); } catch { }
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", t === "light" ? "#f6f1e8" : "#100c1b");
+}
 function themeButton() {
   const b = h("button", { class: "round", "aria-label": "Tema chiaro o scuro" });
   const paint = () => { b.innerHTML = document.documentElement.dataset.theme === "light" ? MOON : SUN; };
   b.onclick = () => {
-    const t = document.documentElement.dataset.theme === "light" ? "dark" : "light";
-    document.documentElement.dataset.theme = t;
-    try { localStorage.setItem("mx.theme", t); } catch { }
-    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", t === "light" ? "#f6f1e8" : "#100c1b");
+    setTheme(document.documentElement.dataset.theme === "light" ? "dark" : "light");
     paint();
   };
   paint(); return b;
@@ -283,17 +385,33 @@ function mascot() {
   if (m.svg) w.innerHTML = m.svg.replace("<svg ", '<svg class="mascot" ') + "<i>" + m.quip + "</i>";
   return w;
 }
+const skels = n => Array.from({ length: n }, () => h("div", { class: "skel" }));
+// caricamento non riuscito: cosa è successo e il tasto per riprovare
+function retryBox(text, again) { return h("div", { class: "empty", role: "status" }, mascot(), h("div", {}, text), h("button", { class: "cta ghost retry", onclick: again }, icon("sync"), "Riprova")); }
+// ---------- barra in basso, sotto il pollice: resta in Progetti e Messaggi; Giochi e Simulazioni sono altri posti
+function navBar(here) {
+  const item = (k, label, ico, onclick, extra) => h("button", { class: "mn", "data-k": k, "aria-current": k === here ? "page" : null, onclick }, h("span", { class: "mnic" }, ico, extra), h("span", { class: "mnl" }, label));
+  const top = () => current?.querySelector(".scroll")?.scrollTo({ top: 0, behavior: "smooth" });
+  const dot = h("span", { class: "cbadge", hidden: true, "aria-hidden": "true" });
+  const sims = item("sims", "Simulazioni", simsIcon(), openSims, h("span", { class: "ext" }, icon("external")));
+  sims.setAttribute("aria-label", "Simulazioni, si apre in una nuova scheda"); sims.title = "Simulazioni, in una nuova scheda";
+  const nav = h("nav", { class: "mnav", "aria-label": "Sezioni" },
+    item("list", "Progetti", icon("folder"), () => here === "list" ? top() : history.back()),
+    item("chat", "Messaggi", icSvg(IC_CHAT), () => here === "chat" ? top() : go(chatScreen), dot),
+    sims, item("games", "Giochi", gameIcon(), () => go(gamesScreen)));
+  nav.dot = dot; return nav;
+}
 // ---------- elenco progetti
 function homeScreen() {
   const me = store.get(MEK) || {};
-  const list = h("div", {}), q = h("input", { type: "search", placeholder: "Cerca un progetto", oninput: () => draw() });
+  const list = h("div", {}), q = h("input", { type: "search", placeholder: "Cerca un progetto", "aria-label": "Cerca un progetto", oninput: () => draw() });
   const refreshBtn = h("button", { class: "round", "aria-label": "Aggiorna", onclick: () => load(true) }, icon("sync"));
-  let projects = (store.get("projects") || []).map(withFresh), offline = false, invites = [];
+  let projects = (store.get("projects") || []).map(withFresh), offline = false, failed = null, loading = false, invites = [];
   const draw = () => {
     const f = q.value.trim().toLowerCase();
     const items = projects.filter(p => !f || p.name.toLowerCase().includes(f) || p.owner.toLowerCase().includes(f));
     list.replaceChildren();
-    if (offline) list.append(h("div", { class: "offline" }, "Senza rete: si aprono i PDF già scaricati"));
+    if (offline && projects.length) list.append(h("div", { class: "offline", role: "status" }, "Senza rete: si aprono i PDF già scaricati"));
     if (invites.length) {
       list.append(h("div", { class: "sect" }, invites.length === 1 ? "Un invito da accettare" : `${invites.length} inviti da accettare`));
       invites.forEach(i => list.append(inviteCard(i)));
@@ -301,10 +419,12 @@ function homeScreen() {
     const mine = items.filter(p => p.owner === me.login), shared = items.filter(p => p.owner !== me.login);
     const sec = (title, arr) => { if (!arr.length) return; list.append(h("div", { class: "sect" }, title)); arr.forEach((p, i) => list.append(card(p, i))); };
     sec("I tuoi progetti", mine); sec("Condivisi con te", shared);
-    if (!items.length) list.append(h("div", { class: "empty" }, mascot(), h("div", {}, f ? "Nessun progetto con questo nome." : "Nessun progetto LaTeX su GitHub. Collega un progetto a GitHub da MILKeX sul computer.")));
+    if (!projects.length && loading) list.append(...skels(5));
+    else if (!projects.length && offline) list.append(retryBox(noNet(failed) ? "Manca la rete: non posso leggere i tuoi progetti da GitHub. Controlla la connessione e riprova." : "Non riesco a leggere i tuoi progetti da GitHub: " + failed.message, () => load(true)));
+    else if (!items.length) list.append(h("div", { class: "empty" }, mascot(), h("div", {}, f ? "Nessun progetto con questo nome." : "Nessun progetto LaTeX su GitHub. Collega un progetto a GitHub da MILKeX sul computer.")));
   };
-  const card = (p, i) => h("div", { class: "proj", style: `animation-delay:${Math.min(i, 10) * 45}ms`, onclick: () => go(() => viewerScreen(p)) },
-    h("div", { class: "thumb" + (p.info ? "" : " off") }, (p.name[0] || "?").toUpperCase()),
+  const card = (p, i) => h("button", { class: "proj", style: `animation-delay:${Math.min(i, 10) * 45}ms`, onclick: () => go(() => viewerScreen(p)) },
+    h("div", { class: "thumb" + (p.info ? "" : " off"), "aria-hidden": "true" }, (p.name[0] || "?").toUpperCase()),
     h("div", { class: "t" }, h("b", {}, p.info?.name || p.name),
       h("small", {}, p.info ? [`PDF ${ago(p.info.compiledAt)}`, p.info.by ? ` · ${p.info.by}` : "",
         h("span", { class: "pill" + (p.info.source === "github" ? " ok" : "") }, p.info.source === "github" ? "da GitHub" : "dal PC"), p.info.summaries ? h("span", { class: "pill" }, "riepiloghi") : ""]
@@ -323,12 +443,12 @@ function homeScreen() {
       } catch (e) { card.classList.remove("busy"); toast(e.message, 4000); }
     };
     const card = h("div", { class: "proj inv" },
-      h("div", { class: "thumb" }, (name[0] || "?").toUpperCase()),
+      h("div", { class: "thumb", "aria-hidden": "true" }, (name[0] || "?").toUpperCase()),
       h("div", { class: "t" }, h("b", {}, name), h("small", {}, `${i.inviter?.login || "Un collega"} ti invita a lavorare insieme`)),
-      h("button", { class: "invno", "aria-label": "Rifiuta", onclick: async () => {
-        const v = await sheet("Rifiutare l'invito?", `Non avrai accesso a ${name}. Il collega potrà invitarti di nuovo.`, [{ label: "Rifiuta", value: true }, { label: "Annulla", ghost: true }]);
+      h("button", { class: "invno", "aria-label": "Rifiuta l'invito a " + name, title: "Rifiuta", onclick: async () => {
+        const v = await sheet("Rifiutare l'invito?", `Non avrai accesso a ${name}. Il collega potrà invitarti di nuovo.`, [{ label: "Rifiuta", value: true, danger: true }, { label: "Annulla", ghost: true }]);
         if (v) act(false); } }, icon("close")),
-      h("button", { class: "invok", onclick: () => act(true) }, "Accetta"));
+      h("button", { class: "invok", "aria-label": "Accetta l'invito a " + name, onclick: () => act(true) }, "Accetta"));
     return card;
   };
   const loadInvites = async () => {
@@ -336,18 +456,21 @@ function homeScreen() {
     draw();
   };
   const load = async force => {
-    loadInvites();
+    loading = true; loadInvites();
     refreshBtn.disabled = true; refreshBtn.firstChild.style.animation = "ringSpin 1s linear infinite";
-    if (!projects.length) list.replaceChildren(...Array.from({ length: 5 }, () => h("div", { class: "skel" })));
+    if (!projects.length) list.replaceChildren(...skels(5));
     try { projects = await listProjects(); offline = false; }
-    catch (e) { if (e.auth) return start(); offline = true; if (force) toast(e.message); }
-    refreshBtn.disabled = false; refreshBtn.firstChild.style.animation = "";
+    catch (e) { if (e.auth) return start(); offline = true; failed = e; if (force) toast(noNet(e) ? "Manca la rete" : e.message); }
+    loading = false; refreshBtn.disabled = false; refreshBtn.firstChild.style.animation = "";
     draw();
   };
+  const nav = navBar("list");
   const scr = h("div", { class: "screen s-list" },
-    h("div", { class: "bar" }, logo("mini"), h("h1", {}, "Progetti", h("small", {}, "MILKeX Mobile")), h("button", { class: "round", "aria-label": "Giochi", title: "Giochi", onclick: () => go(gamesScreen) }, gameIcon()), simsButton(), chatButton(), themeButton(), refreshBtn,
-      me.avatar ? h("img", { class: "avatar", src: me.avatar, alt: "", onclick: () => accountSheet() }) : null),
-    h("div", { class: "scroll" }, h("div", { class: "wrapc" }, h("div", { class: "search" }, icon("search"), q), list)));
+    h("div", { class: "bar" }, logo("mini"), h("h1", {}, "Progetti", h("small", {}, "MILKeX Mobile")), refreshBtn,
+      h("button", { class: "round acct", "aria-label": "Account e impostazioni", title: "Account e impostazioni", onclick: () => accountSheet() }, me.avatar ? h("img", { class: "avatar", src: me.avatar, alt: "" }) : icon("user"))),
+    h("div", { class: "scroll" }, h("div", { class: "wrapc" }, h("div", { class: "search" }, icon("search"), q), list)),
+    nav);
+  chatBadge(nav.dot);
   draw(); load();
   scr.refresh = () => load();
   return scr;
@@ -373,6 +496,8 @@ function fxControl() {
     h("p", {}, "Più a sinistra l'app è più leggera (e consuma meno batteria), più a destra le animazioni sono al completo."),
     sl, h("div", { class: "fxends" }, h("span", {}, "Prestazioni"), h("span", {}, "Qualità")), list);
 }
+// risparmio energetico dei giochi: l'interruttore è quello di MX_ECO (milk-game.js), lo stesso dei menu dei giochi
+const ecoBox = () => window.MX_ECO ? h("div", { class: "fxbox ecobox" }, window.MX_ECO.row(), h("p", {}, "Meno immagini al secondo e meno effetti nei giochi: la batteria dura di più e il telefono scalda meno.")) : null;
 // progressi dei giochi in comune: quando si sono sincronizzati l'ultima volta, o perché no, e un pulsante per riprovare
 function syncBox() {
   const txt = h("p", {}), say = () => { const st = window.MX_SYNC_STATE || {};
@@ -384,10 +509,21 @@ function syncBox() {
 }
 async function accountSheet() {
   const me = store.get(MEK) || {};
-  const v = await sheet(me.name || "Account", h("div", {}, h("p", {}, `Collegato a GitHub come @${me.login}. Puoi scollegare questo dispositivo: i PDF salvati vengono cancellati.`), fxControl(), syncBox(),
-    h("button", { class: "cta ghost fbb", onclick: () => { document.querySelector(".sheet-back")?.click(); setTimeout(feedbackSheet, 320); } }, "Invia un feedback su MILKeX")),
-    [{ label: "Scollega", value: "out" }, { label: "Chiudi", ghost: true }]);
-  if (v === "out") { store.set(TK, null); store.set("projects", null); try { await caches.delete("milkex-pdf"); } catch { } start(); }
+  const theme = h("div", { class: "seg", role: "group", "aria-label": "Tema" }, [["light", "Chiaro"], ["dark", "Scuro"]].map(([k, l]) => h("button", { "data-t": k, onclick: () => { setTheme(k); paint(); } }, h("span", { html: k === "light" ? SUN : MOON }).firstChild, l)));
+  const paint = () => theme.querySelectorAll("button").forEach(b => { const on = b.dataset.t === document.documentElement.dataset.theme; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
+  paint();
+  const v = await sheet(me.name || "Account", h("div", { class: "acctb" }, h("p", {}, `Collegato a GitHub come @${me.login}. Puoi scollegare questo dispositivo: i PDF salvati vengono cancellati.`),
+    theme, fxControl(), syncBox(),
+    h("div", { class: "mlist" },
+      h("button", { class: "mitem", onclick: () => closeSheet("feedback") }, icSvg(IC_FB), "Invia un feedback su MILKeX"),
+      h("button", { class: "mitem", onclick: () => closeSheet("guide") }, helpIcon(), "Guida"))),
+    [{ label: "Chiudi", ghost: true }, { label: "Scollega", value: "out", ghost: true, danger: true, far: true }]);
+  if (v === "feedback") return feedbackSheet();
+  if (v === "guide") return openGuide();
+  if (v !== "out") return;
+  if (!await sheet("Scollegare questo dispositivo?", "I PDF salvati qui vengono cancellati. I progetti restano su GitHub e puoi ricollegarti quando vuoi.", [{ label: "Scollega", value: true, danger: true }, { label: "Annulla", ghost: true }])) return;
+  for (const k in drafts) delete drafts[k];
+  store.set(TK, null); store.set("projects", null); try { await caches.delete("milkex-pdf"); } catch { } start();
 }
 
 // ---------------------------------------------------------------- feedback e messaggi
@@ -401,10 +537,11 @@ const IC_CHAT = "M4 5h16v11H9l-5 4zM8 9.5h8M8 12.5h5", IC_FB = "M12 3l2.6 5.3 5.
 const chatTime = s => { const d = new Date(s), t = Date.parse(s) / 1000; return Date.now() / 1000 - t < 86400 ? ago(t) : d.toLocaleDateString("it-IT", { day: "numeric", month: "short" }) + " " + d.toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" }); };
 
 async function feedbackSheet() {
-  let kind = "bug";
+  let kind = drafts.fbKind || "bug";
   const kinds = [["bug", "Problema"], ["idea", "Idea"], ["altro", "Commento"]];
-  const seg = h("div", { class: "seg" }, kinds.map(([k, l]) => h("button", { class: k === kind ? "on" : "", onclick: e => { kind = k; seg.querySelectorAll("button").forEach(b => b.classList.toggle("on", b === e.currentTarget)); } }, l)));
-  const ta = h("textarea", { class: "field", rows: "5", placeholder: "Cosa non va, o cosa vorresti in MILKeX?" });
+  const seg = h("div", { class: "seg" }, kinds.map(([k, l]) => h("button", { class: k === kind ? "on" : "", "aria-pressed": String(k === kind), onclick: e => { kind = drafts.fbKind = k; seg.querySelectorAll("button").forEach(b => { b.classList.toggle("on", b === e.currentTarget); b.setAttribute("aria-pressed", b === e.currentTarget); }); } }, l)));
+  const ta = h("textarea", { class: "field", rows: "5", placeholder: "Cosa non va, o cosa vorresti in MILKeX?", "aria-label": "Il tuo feedback" });
+  if (MOB) keepDraft(ta, "fb"); else delete drafts.fbKind;
   const v = await sheet("Invia un feedback", h("div", {}, seg, ta,
     h("p", {}, window.MX_GAMES ? "Arriva direttamente allo sviluppatore di MILKeX. Insieme al messaggio vede il nome con cui compari nei giochi."
       : "Arriva allo sviluppatore come segnalazione privata su GitHub, con il tuo nome utente GitHub.")),
@@ -423,8 +560,8 @@ async function feedbackSheet() {
   }
   const me = store.get(MEK) || {}, label = { bug: "🐞 Problema", idea: "💡 Idea", altro: "💬 Commento" }[kind];
   const body = `${text}\n\n---\n**Da:** @${me.login}  \n**Versione:** MILKeX Mobile  \n**Sistema:** ${navigator.userAgent}  \n**Inviato:** ${new Date().toLocaleString("it-IT")}`;
-  try { await gh(`/repos/${APP_REPO}/issues`, { method: "POST", body: { title: `[Feedback] ${label}: ` + text.replace(/\s+/g, " ").slice(0, 70) + (text.length > 70 ? "…" : ""), body, labels: ["feedback", kind] } }); toast("Feedback inviato, grazie", 3500); }
-  catch (e) { toast("Feedback non inviato: " + e.message, 4500); }
+  try { await gh(`/repos/${APP_REPO}/issues`, { method: "POST", body: { title: `[Feedback] ${label}: ` + text.replace(/\s+/g, " ").slice(0, 70) + (text.length > 70 ? "…" : ""), body, labels: ["feedback", kind] } }); delete drafts.fb; delete drafts.fbKind; toast("Feedback inviato, grazie", 3500); }
+  catch (e) { toast("Feedback non inviato: " + why(e), 4500); }
 }
 
 // messaggi letti: uguali su computer e telefono (chat_letti.json nel repository unico dell'utente, unito prendendo il massimo)
@@ -481,70 +618,77 @@ async function chatConvs() {
 }
 // pallino dei messaggi non letti sul pulsante Messaggi
 async function chatBadge(dot) {
-  try { const n = (await chatConvs()).reduce((s, c) => s + c.unread, 0); dot.hidden = !n; dot.textContent = n > 9 ? "9+" : String(n || ""); } catch { dot.hidden = true; }
+  try { setDot(dot, await chatConvs()); } catch { setDot(dot, []); }
 }
-function chatButton() {
-  const dot = h("span", { class: "cbadge", hidden: true });
-  const b = h("button", { class: "round chatb", "aria-label": "Messaggi", title: "Messaggi", onclick: () => go(chatScreen) }, icSvg(IC_CHAT), dot);
-  chatBadge(dot); b.refresh = () => chatBadge(dot);
-  return b;
+function setDot(dot, convs) {
+  const n = convs.reduce((s, c) => s + c.unread, 0); dot.hidden = !n; dot.textContent = n > 9 ? "9+" : String(n || "");
+  const b = dot.closest("button"); n ? b?.setAttribute("aria-label", `Messaggi, ${n} da leggere`) : b?.removeAttribute("aria-label");
 }
 
 function chatScreen() {
-  const list = h("div", {});
+  const list = h("div", {}), nav = navBar("chat");
   const draw = convs => {
-    list.replaceChildren();
+    list.replaceChildren(); setDot(nav.dot, convs);
     if (!convs.length) { list.append(h("div", { class: "empty" }, mascot(), h("div", {}, "Nessuna conversazione. Scrivi tu il primo messaggio"))); return; }
-    convs.forEach((c, i) => list.append(h("div", { class: "proj", style: `animation-delay:${Math.min(i, 10) * 45}ms`, onclick: () => go(() => convScreen(c)) },
-      h("div", { class: "thumb" + (c.all ? "" : " off") }, (c.title[0] || "?").toUpperCase()),
+    convs.forEach((c, i) => list.append(h("button", { class: "proj", style: `animation-delay:${Math.min(i, 10) * 45}ms`, onclick: () => go(() => convScreen(c)) },
+      h("div", { class: "thumb" + (c.all ? "" : " off"), "aria-hidden": "true" }, (c.title[0] || "?").toUpperCase()),
       h("div", { class: "t" }, h("b", {}, c.title), h("small", {}, `${c.comments} messaggi · ${chatTime(c.updated)}`)),
-      c.unread ? h("span", { class: "cbadge in" }, String(c.unread)) : h("span", { class: "chev" }, icon("right")))));
+      c.unread ? h("span", { class: "cbadge in", role: "img", "aria-label": c.unread + " da leggere" }, String(c.unread)) : h("span", { class: "chev" }, icon("right")))));
   };
   const load = async () => {
-    if (!list.children.length) list.replaceChildren(...Array.from({ length: 4 }, () => h("div", { class: "skel" })));
+    if (!list.querySelector(".proj")) list.replaceChildren(...skels(4));
     try { draw(await chatConvs()); }
-    catch (e) { if (e.auth) return start(); list.replaceChildren(h("div", { class: "empty" }, e.status === 404 || e.status === 403 ? "Questo account non può usare i messaggi di MILKeX." : "Messaggi non disponibili: " + e.message)); }
+    catch (e) {
+      if (e.auth) return start();
+      if (e.status === 404 || e.status === 403) return list.replaceChildren(h("div", { class: "empty" }, "Questo account non può usare i messaggi di MILKeX."));
+      if (list.querySelector(".proj")) return toast(noNet(e) ? "Manca la rete: i messaggi potrebbero non essere aggiornati" : "Messaggi non aggiornati: " + e.message);
+      list.replaceChildren(retryBox(noNet(e) ? "Manca la rete: non posso caricare i messaggi. Controlla la connessione e riprova." : "Messaggi non disponibili: " + e.message, load));
+    }
   };
   const scr = h("div", { class: "screen s-chat" },
     h("div", { class: "bar" }, h("button", { class: "round", "aria-label": "Indietro", onclick: () => history.back() }, backIcon()),
-      h("h1", {}, "Messaggi", h("small", {}, "tra gli utenti di MILKeX")),
+      h("h1", {}, "Messaggi", h("small", {}, "tra gli utenti di MILKeX")), helpButton(),
       h("button", { class: "round", "aria-label": "Invia un feedback", title: "Invia un feedback", onclick: feedbackSheet }, icSvg(IC_FB)),
       h("button", { class: "round hot", "aria-label": "Nuova conversazione", title: "Nuova conversazione", onclick: newConv }, icSvg("M12 5v14M5 12h14"))),
     h("div", { class: "scroll" }, h("div", { class: "wrapc" }, list,
-      h("p", { class: "cnote" }, "Chi riceve un messaggio ha anche una notifica via email da GitHub."))));
+      h("p", { class: "cnote" }, "Chi riceve un messaggio ha anche una notifica via email da GitHub."))), nav);
   load(); scr.refresh = load;
   return scr;
 }
 
 async function newConv() {
   const me = (store.get(MEK) || {}).login || "";
-  const picked = new Set();
+  const picked = drafts.ncTo || (drafts.ncTo = new Set());
   const users = h("div", { class: "upick" }, h("div", { class: "skel" }));
   const all = h("label", { class: "uall" }, h("input", { type: "checkbox" }), " Tutti gli utenti di MILKeX");
-  const ttl = h("input", { class: "field", placeholder: "Titolo (facoltativo)" });
-  const ta = h("textarea", { class: "field", rows: "4", placeholder: "Primo messaggio" });
+  const ttl = keepDraft(h("input", { class: "field", placeholder: "Titolo (facoltativo)", "aria-label": "Titolo (facoltativo)" }), "ncTitle");
+  const ta = keepDraft(h("textarea", { class: "field", rows: "4", placeholder: "Primo messaggio", "aria-label": "Primo messaggio" }), "ncText");
+  const cb = all.querySelector("input"); cb.checked = !!drafts.ncAll; cb.onchange = () => { drafts.ncAll = cb.checked; };
   gh(`/repos/${APP_REPO}/collaborators?per_page=100`).then(us => users.replaceChildren(...us.filter(u => u.login.toLowerCase() !== me.toLowerCase()).map(u =>
-    h("button", { class: "uchip", onclick: e => { const on = !picked.has(u.login); on ? picked.add(u.login) : picked.delete(u.login); e.currentTarget.classList.toggle("on", on); } },
+    h("button", { class: "uchip" + (picked.has(u.login) ? " on" : ""), "aria-pressed": String(picked.has(u.login)), onclick: e => { const on = !picked.has(u.login); on ? picked.add(u.login) : picked.delete(u.login); e.currentTarget.classList.toggle("on", on); e.currentTarget.setAttribute("aria-pressed", on); } },
       h("img", { src: u.avatar_url + "&s=48", alt: "" }), u.login))))
     .catch(() => users.replaceChildren(h("small", {}, "Elenco utenti non disponibile: scegli «Tutti».")));
   const v = await sheet("Nuova conversazione", h("div", { class: "newc" }, h("p", {}, "Con chi vuoi parlare?"), users, all, ttl, ta),
     [{ label: "Invia", value: "go" }, { label: "Annulla", ghost: true }]);
   if (v !== "go") return;
   const text = ta.value.trim(), toAll = all.querySelector("input").checked || !picked.size;
-  if (!text) return toast("Scrivi il primo messaggio");
+  if (!text) { toast("Scrivi il primo messaggio"); return newConv(); }
   const people = toAll ? ["*"] : [...new Set([me, ...picked])].sort((a, b) => a.toLowerCase().localeCompare(b.toLowerCase()));
   const title = ttl.value.trim() || (toAll ? "Tutti" : people.filter(p => p.toLowerCase() !== me.toLowerCase()).join(", "));
   const mention = toAll ? "tutti gli utenti di MILKeX" : people.map(p => "@" + p).join(" ");
   try {
     const it = await gh(`/repos/${APP_REPO}/issues`, { method: "POST", body: { title: "💬 " + title, body: `Conversazione su MILKeX tra ${mention}.\n\n<!-- milkex-chat: ${people.join(",")} -->`, labels: ["chat"] } });
     await gh(`/repos/${APP_REPO}/issues/${it.number}/comments`, { method: "POST", body: { body: text } });
+    for (const k of ["ncTo", "ncTitle", "ncText", "ncAll"]) delete drafts[k];
     go(() => convScreen({ number: it.number, title, people, all: toAll }));
-  } catch (e) { toast("Conversazione non creata: " + e.message, 4500); }
+  } catch (e) { toast("Conversazione non creata: " + why(e), 4500); }
 }
 
 function convScreen(c) {
   const box = h("div", { class: "msgs" });
-  const ta = h("textarea", { rows: "1", placeholder: "Scrivi un messaggio", oninput: () => { ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight, 140) + "px"; } });
+  const grow = () => { ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight + 2, 140) + "px"; };
+  const ta = keepDraft(h("textarea", { rows: "1", placeholder: "Scrivi un messaggio", "aria-label": "Scrivi un messaggio", oninput: grow }), "conv" + c.number);
+  if (ta.value) setTimeout(grow, 0);
   const send = h("button", { class: "round hot", "aria-label": "Invia", onclick: () => post() }, icSvg("M4 12l16-8-6 16-3-7z"));
   let known = null;   // messaggi già mostrati: solo i nuovi entrano con l'animazione
   const draw = msgs => {
@@ -560,13 +704,17 @@ function convScreen(c) {
   const load = async () => {
     try { const r = await gh(`/repos/${APP_REPO}/issues/${c.number}/comments?per_page=100`);
       draw(r.map(x => ({ id: x.id, login: x.user.login, avatar: x.user.avatar_url, text: x.body || "", time: x.created_at, mine: x.user.login.toLowerCase() === me() }))); }
-    catch (e) { if (e.auth) return start(); toast(e.message); }
+    catch (e) {
+      if (e.auth) return start();
+      if (known) return toast(noNet(e) ? "Manca la rete: i messaggi potrebbero non essere aggiornati" : e.message);
+      box.replaceChildren(retryBox(noNet(e) ? "Manca la rete: non posso caricare la conversazione. Controlla la connessione e riprova." : "Conversazione non disponibile: " + e.message, () => { box.replaceChildren(...skels(2)); load(); }));
+    }
   };
   const post = async () => {
     const text = ta.value.trim(); if (!text) return;
     send.disabled = true;
-    try { await gh(`/repos/${APP_REPO}/issues/${c.number}/comments`, { method: "POST", body: { body: text } }); ta.value = ""; ta.style.height = ""; await load(); }
-    catch (e) { toast("Messaggio non inviato: " + e.message, 4000); }
+    try { await gh(`/repos/${APP_REPO}/issues/${c.number}/comments`, { method: "POST", body: { body: text } }); ta.value = ""; delete drafts["conv" + c.number]; ta.style.height = ""; await load(); }
+    catch (e) { toast("Messaggio non inviato: " + why(e), 4000); }
     send.disabled = false;
   };
   const who = c.all ? "tutti gli utenti di MILKeX" : (c.people || []).filter(p => p !== me()).join(", ");
@@ -582,14 +730,14 @@ function convScreen(c) {
 
 // ---------- barra di ricerca (PDF e codice LaTeX): campo, «3 di 12», precedente / successivo, chiudi
 function findBar(ph, onQuery, onStep, onClose) {
-  const inp = h("input", { type: "search", placeholder: ph, enterkeyhint: "search", autocapitalize: "off", autocomplete: "off", spellcheck: "false" });
-  const cnt = h("span", { class: "fcnt" });
-  const B = (lab, d, fn) => h("button", { class: "fnav", "aria-label": lab, onclick: fn }, icon(d));
+  const inp = h("input", { type: "search", placeholder: ph, "aria-label": ph, enterkeyhint: "search", autocapitalize: "off", autocomplete: "off", spellcheck: "false" });
+  const cnt = h("span", { class: "fcnt", role: "status" });
+  const B = (lab, d, fn) => h("button", { class: "fnav", "aria-label": lab, title: lab, onclick: fn }, icon(d));
   const up = B("Precedente", "up", () => onStep(-1)), down = B("Successivo", "down", () => onStep(1));
   const bar = h("div", { class: "findbar", hidden: true }, h("div", { class: "fin" }, icon("search"), inp, cnt), up, down, B("Chiudi ricerca", "close", () => api.close()));
   let t = 0;
   inp.oninput = () => { clearTimeout(t); t = setTimeout(() => onQuery(inp.value.trim()), 220); };
-  inp.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); inp.blur(); onStep(e.shiftKey ? -1 : 1); } if (e.key === "Escape") api.close(); };
+  inp.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); inp.blur(); onStep(e.shiftKey ? -1 : 1); } if (e.key === "Escape") { api.close(); api.btn?.focus(); } };
   const api = {
     el: bar,
     open() { bar.hidden = false; requestAnimationFrame(() => { inp.focus(); inp.select(); }); if (inp.value.trim()) onQuery(inp.value.trim()); },
@@ -605,16 +753,25 @@ function viewerScreen(p) {
   const pages = h("div", { class: "pages" }), view = h("div", { class: "viewer" }, pages), num = h("div", { class: "pgnum" });
   let doc = null, zoom = 1, baseW = 0, timer = 0;
   const sum = !!p.isSum, sumName = p.sumName || "Riepiloghi";
-  const title = h("h1", {}, sum ? sumName : (p.info?.name || p.name), h("small", {}, p.info ? "PDF " + ago(p.info.compiledAt) : "nessun PDF"));
-  const dl = h("button", { class: "round", "aria-label": "Scarica", onclick: () => download() }, icon("download"));
-  // PDF dei riepiloghi (fatti con l'AI sul computer): un tocco e si ripassa
-  const riep = !sum && p.info?.summaries ? h("button", { class: "round hot", "aria-label": "Riepiloghi", title: "Riepiloghi",
-    onclick: () => go(() => viewerScreen({ ...p, isSum: true, full: p.full, info: { ...p.info, pdf: p.info.summaries } })) }, icon("book")) : null;
-  // guida agli esercizi, divisa per capitolo (fatta con l'AI sul computer)
-  const eser = !sum && p.info?.exercises ? h("button", { class: "round hot", "aria-label": "Esercizi", title: "Esercizi",
-    onclick: () => go(() => viewerScreen({ ...p, isSum: true, sumName: "Esercizi", full: p.full, info: { ...p.info, pdf: p.info.exercises } })) }, icon("edit")) : null;
+  const title = h("h1", {}, h("span", { class: "tt" }, sum ? sumName : (p.info?.name || p.name)), h("small", {}, p.info ? "PDF " + ago(p.info.compiledAt) : "nessun PDF"));
+  const dl = h("button", { class: "round", "aria-label": "Scarica", title: "Scarica", onclick: () => download() }, icon("download"));
   const mine = p.owner?.toLowerCase() === ((store.get(MEK) || {}).login || "").toLowerCase();
-  const shareBtn = !sum && mine ? h("button", { class: "round", "aria-label": "Condividi", title: "Condividi", onclick: () => shareSheet(p) }, icon("users")) : null;
+  // «Altro»: solo le voci che esistono per questo progetto. Riepiloghi ed esercizi sono i PDF fatti con l'AI sul computer
+  const sub = (sumName, pdf) => go(() => viewerScreen({ ...p, isSum: true, ...(sumName ? { sumName } : {}), full: p.full, info: { ...p.info, pdf } }));
+  const more = async () => {
+    const items = [
+      hl && ["markup", hl.on ? "Chiudi gli strumenti" : "Strumenti", "evidenziatore, penna a scomparsa, gomma", tools],
+      !sum && p.info?.summaries && ["book", "Riepiloghi", "", () => sub("", p.info.summaries)],
+      !sum && p.info?.exercises && ["edit", "Esercizi", "", () => sub("Esercizi", p.info.exercises)],
+      !sum && mine && ["users", "Condividi", "", () => shareSheet(p)],
+      ["", "Guida", "", openGuide],
+    ].filter(Boolean);
+    const run = await sheet(sum ? sumName : (p.info?.name || p.name), h("div", {}, h("p", {}, title.lastChild.textContent), h("div", { class: "mlist" },
+      items.map(([ic, label, note, fn]) => h("button", { class: "mitem", onclick: () => closeSheet(fn) }, ic ? icon(ic) : helpIcon(), h("span", {}, label, note ? h("small", {}, note) : null))))),
+      [{ label: "Chiudi", ghost: true }]);
+    run && run();
+  };
+  const tools = () => { if (!doc) return toast("Il PDF non è ancora aperto"); hl.toggle(); };
   // ricerca nel PDF: i risultati sono rettangoli in proporzione alla pagina, così restano giusti a ogni zoom
   let hits = [], hi = -1, fq = "", ftexts = null;
   const paintHits = d => {
@@ -656,7 +813,7 @@ function viewerScreen(p) {
     hi = hits.length ? Math.max(0, hits.findIndex(x => x.page >= cur)) : -1;
     fGo();
   };
-  const fb = findBar("Cerca nel PDF", fRun, d => { if (!hits.length) return; hi = (hi + d + hits.length) % hits.length; fGo(); }, () => { hits = []; hi = -1; paintAll(); });
+  const fb = findBar("Cerca nel PDF", fRun, d => { if (!hits.length) return; hi = (hi + d + hits.length) % hits.length; fGo(); }, () => { hits = []; hi = -1; paintAll(); place(); });
   // evidenziatore: evidenziazioni personali legate al testo, sincronizzate con l'account (milk-hl.js)
   const hl = window.MX_HL && p.info ? MX_HL.attach({
     key: String(p.full || p.name).toLowerCase() + "#" + (p.branch || "main") + (sum ? ":" + sumName.toLowerCase() : ""),
@@ -665,20 +822,29 @@ function viewerScreen(p) {
     pageNum: d => +d.dataset.n,
     getBytes: async () => { if (!scr.data) throw new Error("il PDF non è ancora aperto"); return scr.data.slice(0); },
     fileName: (sum ? sumName + " " : "") + (p.info?.name || p.name) + ".pdf",
-    onMode: on => hlBtn?.classList.toggle("on", on),
-    barTop: () => (scr.querySelector(".bar").getBoundingClientRect().bottom + 6) + "px",
+    onMode: on => { hlBtn.hidden = !on; requestAnimationFrame(place); },
+    barTop: () => under() + 6 + "px",
   }) : null;
-  const hlBtn = hl ? h("button", { class: "round", "aria-label": "Strumenti", title: "Strumenti: evidenziatore, penna a scomparsa, gomma", onclick: () => { if (!doc) return toast("Il PDF non è ancora aperto"); hl.toggle(); } }, icon("markup")) : null;
-  if (hl) addEventListener("popstate", () => hl.off());
-  const findBtn = h("button", { class: "round", "aria-label": "Cerca nel PDF", title: "Cerca nel PDF", onclick: () => { if (!doc) return toast("Il PDF non è ancora aperto"); fb.toggle(); } }, icon("search"));
+  // ciò che galleggia sta sotto la barra e la ricerca, senza coprirne i comandi: prima gli strumenti, poi lo stato della compilazione
+  const under = () => { const e = fb.el.hidden ? scr.querySelector(".bar") : fb.el; return e.offsetTop + e.offsetHeight; };
+  const place = () => {
+    const t = $("#mxhl-bar"); t?.style.setProperty("--mxhl-top", under() + 6 + "px");
+    scr.style.setProperty("--st-top", (t ? Math.max(under(), t.getBoundingClientRect().bottom) : under()) + 8 + "px");
+  };
+  // si vede solo con gli strumenti attivi: lo dice e li chiude
+  const hlBtn = hl ? h("button", { class: "round on", hidden: true, "aria-label": "Chiudi gli strumenti", title: "Strumenti attivi: tocca per chiuderli", onclick: () => hl.off() }, icon("markup")) : null;
+  const findBtn = h("button", { class: "round", "aria-label": "Cerca nel PDF", title: "Cerca nel PDF", onclick: () => { if (!doc) return toast("Il PDF non è ancora aperto"); fb.toggle(); place(); } }, icon("search"));
+  fb.btn = findBtn;
   const scr = h("div", { class: "screen s-view" },
-    h("div", { class: "bar" }, h("button", { class: "round", "aria-label": "Indietro", onclick: () => history.back() }, sum || p.jumpTo ? backIcon() : icon("home")), title, findBtn, hlBtn, shareBtn, riep, eser, dl),
+    h("div", { class: "bar" }, h("button", { class: "round", "aria-label": "Indietro", onclick: () => history.back() }, backIcon()), title, hlBtn, findBtn, dl,
+      h("button", { class: "round", "aria-label": "Altro", title: "Altro", "aria-haspopup": "dialog", onclick: more }, icon("more"))),
     fb.el, view, num,
     h("div", { class: "dock" },
-      h("button", { class: sum ? "main" : "", onclick: () => scr.toc() }, icon("list"), "Indice"),
+      h("button", { onclick: () => scr.toc() }, icon("list"), "Indice"),
       sum ? null : h("button", { class: "ico", "aria-label": "Test del χ²", title: "Test del χ²", onclick: () => go(() => quizScreen(p)) }, icon("chi")),
       sum ? null : h("button", { onclick: () => go(() => filesScreen(p)) }, icon("code"), "Modifica"),
       sum ? null : h("button", { class: "main", onclick: () => compile(p, scr) }, icon("recompile"), "Compila")));
+  scr.leaving = () => hl?.off();
   scr.reload = async (fresh = true) => {
     title.lastChild.textContent = p.info ? "Compilato " + when(p.info.compiledAt) + " · " + (p.info.source === "github" ? "su GitHub" : "dal PC") : "nessun PDF";
     if (!p.info) {
@@ -699,7 +865,7 @@ function viewerScreen(p) {
       hl?.docChanged();
       if (p.jumpTo) { const j = p.jumpTo; p.jumpTo = null; scr.jumpTo = j; jumpToSection(j); }
     } catch (e) {
-      pages.replaceChildren(h("div", { class: "empty" }, icon("close"), h("div", {}, "Non riesco ad aprire il PDF: " + e.message)));
+      pages.replaceChildren(h("div", { class: "empty" }, icon("close"), h("div", {}, "Non riesco ad aprire il PDF: " + why(e))));
     }
   };
   // pagine: segnaposto della giusta misura, disegnate solo quando entrano nello schermo
@@ -837,18 +1003,12 @@ function viewerScreen(p) {
     }
     return tocItems = items.filter(i => i.dest);
   }
-  function outlineSheet(out) {
+  async function outlineSheet(out) {
     const box = h("div", { class: "outline" });
-    const add = (items, lvl) => items.forEach(o => { const l = o.lvl ?? lvl; box.append(h("button", { class: "oitem" + (l === 0 ? " ochap" : " osub"), style: `padding-left:calc(26px + ${l * 1.1}rem)`, onclick: () => { history.back(); jump(o.dest); } }, o.title)); if (lvl < 1) add(o.items || [], lvl + 1); });
+    const add = (items, lvl) => items.forEach(o => { const l = o.lvl ?? lvl; box.append(h("button", { class: "oitem" + (l === 0 ? " ochap" : " osub"), style: `padding-left:calc(26px + ${l * 1.1}rem)`, onclick: () => closeSheet(o.dest) }, o.title)); if (lvl < 1) add(o.items || [], lvl + 1); });
     add(out, 0);
-    const back = h("div", { class: "sheet-back" }), sh = h("div", { class: "sheet" }, h("div", { class: "grab" }), h("h3", {}, "Indice"), box);
-    const close = () => { SHEET_CLOSE = null; sh.classList.add("out"); back.classList.add("out"); setTimeout(() => { sh.remove(); back.remove(); }, 280); };
-    back.onclick = () => history.back();
-    SHEET_CLOSE = close; history.pushState({ sheet: 1 }, "");
-    document.body.append(back, sh);
-    // se l'indice continua sotto, le ultime righe sfumano: si capisce che si può scorrere
-    const more = () => box.classList.toggle("more", box.scrollHeight - box.scrollTop - box.clientHeight > 6);
-    box.addEventListener("scroll", more, { passive: true }); addEventListener("resize", more); more(); setTimeout(more, 350);
+    const dest = await sheet("Indice", box, [{ label: "Chiudi", ghost: true }]);
+    if (dest) jump(dest);
   }
   scr.toc = goToc;
   // dai consigli del Test del χ²: va al paragrafo (segnalibri del PDF, poi indice stampato), altrimenti al capitolo
@@ -908,7 +1068,7 @@ function viewerScreen(p) {
     } else { view.scrollLeft = (p0.sl + p0.cx) * k - p0.cx; view.scrollTop = (p0.st + p0.cy) * k - p0.cy; }
     [...pages.children].forEach(d => { const r = d.getBoundingClientRect(); if (r.bottom > -600 && r.top < innerHeight + 600) draw(d); });
   });
-  addEventListener("resize", () => { if (scr.isConnected && doc) { zoom = 1; layout(); } });
+  addEventListener("resize", () => { if (scr.isConnected && doc) { zoom = 1; layout(); } if (scr.isConnected) place(); });
   async function download() {
     if (!scr.data) return toast("Nessun PDF da scaricare");
     if (hl && hl.count) return hl.download();   // con le evidenziazioni
@@ -919,6 +1079,7 @@ function viewerScreen(p) {
   // barra per scorrere veloce, con il numero di pagina (milk-scrub.js)
   if (window.MXScrub) MXScrub(view, { page: () => { if (!doc) return null; const mid = view.scrollTop + view.clientHeight / 2;
     const pg = [...pages.children].find(c => c.offsetTop + c.offsetHeight > mid); return pg?.dataset.n ? [pg.dataset.n, doc.numPages] : null; } });
+  setTimeout(place, 0);
   setTimeout(() => scr.reload(false), 60);
   return scr;
 }
@@ -961,7 +1122,7 @@ async function findMain(p) {
 }
 function statusBox(scr) {
   scr.querySelector(".status")?.remove();
-  const t = h("div", { class: "t" }), box = h("div", { class: "status" }, logo("spin"), t);
+  const t = h("div", { class: "t" }), box = h("div", { class: "status", role: "status" }, logo("spin"), t);
   scr.append(box);
   return {
     set(main, sub, bar = true) { window.MX_WAIT_STATUS && window.MX_WAIT_STATUS(main + (sub && /^\d+:\d\d/.test(sub) ? " " + sub.split(" ·")[0] : "")); t.replaceChildren(h("b", {}, main), sub ? h("small", {}, sub) : "", bar ? h("div", { class: "bar2" }, h("i")) : "");
@@ -970,7 +1131,7 @@ function statusBox(scr) {
       window.MX_WAIT_STATUS && window.MX_WAIT_STATUS(main, true, kind === "ok");
       box.querySelector(".waitg")?.remove(); box.classList.add(kind); box.firstChild.replaceWith(icon(kind === "ok" ? "check" : "close"));
       t.replaceChildren(h("b", {}, main), sub ? h("small", {}, sub) : "", extra || "");
-      box.append(h("button", { class: "round x", onclick: () => close() }, icon("close")));
+      box.append(h("button", { class: "round x", "aria-label": "Chiudi", title: "Chiudi", onclick: () => close() }, icon("close")));
       const close = () => { box.classList.add("out"); setTimeout(() => box.remove(), 350); };
       if (kind === "ok") setTimeout(close, 3500);
     },
@@ -1018,11 +1179,11 @@ async function shareSheet(p) {
     viewers = v;
   };
   const list = h("div", { class: "shlist" }, h("div", { class: "tokhelp" }, "Carico i collaboratori…"));
-  const who = h("input", { class: "field", placeholder: "Username GitHub o email del collega", autocomplete: "off", autocapitalize: "off" });
-  const role = h("select", { class: "field" }, h("option", { value: "edit" }, "Può modificare"), h("option", { value: "viewer" }, "Solo visualizzatore"));
-  const msg = h("div", { class: "tokhelp" });
+  const who = keepDraft(h("input", { class: "field", placeholder: "Username GitHub o email del collega", "aria-label": "Username GitHub o email del collega", autocomplete: "off", autocapitalize: "off" }), "inv:" + pk(p));
+  const role = h("select", { class: "field", "aria-label": "Ruolo del collega" }, h("option", { value: "edit" }, "Può modificare"), h("option", { value: "viewer" }, "Solo visualizzatore"));
+  const msg = h("div", { class: "tokhelp", role: "status" });
   const roleSel = (user, cur) => {
-    const s = h("select", { class: "field small" }, h("option", { value: "edit" }, "Può modificare"), h("option", { value: "viewer" }, "Solo visualizzatore"));
+    const s = h("select", { class: "field small", "aria-label": "Ruolo di " + user }, h("option", { value: "edit" }, "Può modificare"), h("option", { value: "viewer" }, "Solo visualizzatore"));
     s.value = cur;
     s.onchange = async () => { s.disabled = true; try { await setRole(user, s.value); toast("Ruolo aggiornato"); } catch (e) { toast(e.message); s.value = cur; } s.disabled = false; };
     return s;
@@ -1051,7 +1212,7 @@ async function shareSheet(p) {
       const r = await gh(`/repos/${p.full}/collaborators/${encodeURIComponent(user)}`, { method: "PUT", body: { permission: "push" } });
       if (role.value === "viewer") await setRole(user, "viewer");
       msg.textContent = r ? `Invito inviato a ${user}: riceverà un'email da GitHub da accettare.` : `${user} ha già accesso al progetto.`;
-      who.value = ""; draw();
+      who.value = ""; delete drafts["inv:" + pk(p)]; draw();
     } catch (e) { msg.textContent = e.status === 404 ? `Utente «${user}» non trovato.` : e.message; }
     send.disabled = false;
   } }, "Invita");
@@ -1129,22 +1290,23 @@ function filesScreen(p) {
       const files = t.tree.filter(x => x.type === "blob" && TEXT.test(x.path) && !x.path.startsWith(".github/"))
         .sort((a, b) => (a.path.split("/").length - b.path.split("/").length) || a.path.localeCompare(b.path));
       const main = p.info?.main;
-      list.replaceChildren(...files.map((f, i) => h("div", { class: "file" + (f.path === main ? " mainf" : ""), style: `animation-delay:${Math.min(i, 12) * 30}ms`,
+      list.replaceChildren(...files.map((f, i) => h("button", { class: "file" + (f.path === main ? " mainf" : ""), style: `animation-delay:${Math.min(i, 12) * 30}ms`,
         onclick: () => go(() => editScreen(p, f.path)) }, icon(/\.tex$/i.test(f.path) ? "page" : "code"), h("span", {}, f.path),
         f.path === main ? h("small", {}, "principale") : h("small", {}, ((f.size || 0) / 1024).toFixed(1) + " KB"))));
       if (!files.length) list.replaceChildren(h("div", { class: "empty" }, mascot(), "Nessun file di testo nel progetto."));
-    } catch (e) { list.replaceChildren(h("div", { class: "empty" }, e.message)); }
+    } catch (e) { list.replaceChildren(h("div", { class: "empty" }, "Non riesco a leggere i file: " + why(e))); }
   })();
   return scr;
 }
 function editScreen(p, path) {
-  const ta = h("textarea", { class: "editor", spellcheck: "false", autocapitalize: "off", autocomplete: "off", autocorrect: "off", disabled: true });
+  const ta = h("textarea", { class: "editor", spellcheck: "false", autocapitalize: "off", autocomplete: "off", autocorrect: "off", "aria-label": "Codice LaTeX di " + path, disabled: true });
   let sha = null, orig = "";
-  const save = h("button", { class: "round hot", "aria-label": "Salva", disabled: true, onclick: () => doSave() }, icon("check"));
+  const save = h("button", { class: "round hot", "aria-label": "Salva", title: "Salva", disabled: true, onclick: () => doSave() }, icon("check"));
   const ins = s => { const a = ta.selectionStart, b = ta.selectionEnd; ta.setRangeText(s, a, b, "end"); if (s.endsWith("}") && s.includes("{}")) { ta.selectionStart = ta.selectionEnd = a + s.indexOf("{}") + 1; } ta.focus(); ta.dispatchEvent(new Event("input")); };
-  const keys = h("div", { class: "keys" }, ["\\", "{}", "$$", "[]", "^", "_", "&", "%", "\\frac{}", "\\begin{}", "\\item "].map(k =>
+  const keys = h("div", { class: "keys", role: "group", "aria-label": "Simboli LaTeX" }, ["\\", "{}", "$$", "[]", "^", "_", "&", "%", "\\frac{}", "\\begin{}", "\\item "].map(k =>
     // il tasto scrive solo con un tocco fermo: trascinando la barra per scorrerla non inserisce nulla
-    h("button", { onpointerdown: e => { e.preventDefault(); e.currentTarget._x = e.clientX; },
+    h("button", { onclick: e => { if (!e.detail) ins(k); },   // da tastiera
+      onpointerdown: e => { e.preventDefault(); e.currentTarget._x = e.clientX; },
       onpointerup: e => { if (Math.abs(e.clientX - (e.currentTarget._x ?? 1e9)) < 10) ins(k); e.currentTarget._x = null; },
       onpointercancel: e => { e.currentTarget._x = null; } }, k.trim())));
   // ricerca nel codice: le occorrenze si colorano su uno strato dietro al testo (stessa impaginazione del campo)
@@ -1170,17 +1332,24 @@ function editScreen(p, path) {
   ta.addEventListener("scroll", () => { hl.scrollTop = ta.scrollTop; }, { passive: true });
   ta.oninput = () => { save.disabled = ta.value === orig; if (fq2 && !fb.el.hidden) { clearTimeout(ft); ft = setTimeout(() => fFind(fq2, true), 250); } };
   const findBtn = h("button", { class: "round", "aria-label": "Cerca nel codice", title: "Cerca nel codice", onclick: () => fb.toggle() }, icon("search"));
+  fb.btn = findBtn;
+  // simboli che continuano a destra: il bordo sfuma finché non si arriva in fondo
+  const kmore = () => keys.classList.toggle("more", keys.scrollWidth - keys.scrollLeft - keys.clientWidth > 6);
+  keys.addEventListener("scroll", kmore, { passive: true }); new ResizeObserver(kmore).observe(keys);
   const scr = h("div", { class: "screen" },
     h("div", { class: "bar" }, h("button", { class: "round", "aria-label": "Indietro", onclick: () => leave() }, backIcon()),
       h("h1", {}, path.split("/").pop(), h("small", {}, p.info?.name || p.name)), findBtn, save),
     fb.el, keys, h("div", { class: "edwrap" }, hl, ta));
+  let left = false;
   const leave = async () => {
-    if (ta.value !== orig) {
-      const v = await sheet("Modifiche non salvate", "Vuoi salvarle su GitHub prima di uscire?", [{ label: "Salva", value: "s" }, { label: "Esci senza salvare", value: "x", ghost: true }]);
-      if (v === "s") { if (!(await doSave())) return; } else if (v !== "x") return;
+    if (ta.value !== orig && !ta.disabled) {
+      const v = await sheet("Modifiche non salvate", "Vuoi salvarle su GitHub prima di uscire?", [{ label: "Salva", value: "s" }, { label: "Annulla", ghost: true }, { label: "Esci senza salvare", value: "x", ghost: true, danger: true, far: true }]);
+      if (v === "s") { const r = await doSave(); if (!r || r === "gone") return; } else if (v !== "x") return;
     }
-    history.back();
+    left = true; history.back();
   };
+  // anche la freccia del telefono chiede cosa fare delle modifiche
+  scr.onBack = () => { if (left || ta.disabled || ta.value === orig) return false; Promise.resolve().then(leave); return true; };   // dopo che la voce della schermata è tornata nella cronologia
   async function doSave() {
     save.disabled = true;
     try {
@@ -1190,11 +1359,11 @@ function editScreen(p, path) {
       sha = r.content.sha; orig = ta.value;
       const v = await sheet("Salvato su GitHub", "MILKeX sul computer riceverà la modifica alla prossima sincronizzazione. Vuoi aggiornare il PDF adesso?",
         [{ label: "Compila", value: true }, { label: "Più tardi", ghost: true }]);
-      if (v) { history.back(); setTimeout(() => history.back(), 50); setTimeout(() => { if (current?.reload) compile(p, current); }, 500); }
+      if (v) { left = true; history.go(-2); setTimeout(() => { if (current?.reload) compile(p, current); }, 500); return "gone"; }   // dal codice al PDF: due schermate indietro
       return true;
     } catch (e) {
       save.disabled = false;
-      await sheet("Non salvato", e.status === 409 ? "Il file è stato modificato da qualcun altro nel frattempo: riaprilo per vedere la versione aggiornata." : e.message, [{ label: "OK" }]);
+      await sheet("Non salvato", e.status === 409 ? "Il file è stato modificato da qualcun altro nel frattempo: riaprilo per vedere la versione aggiornata." : noNet(e) ? "Manca la rete: controlla la connessione e riprova. Il testo resta qui." : e.message, [{ label: "OK" }]);
       return false;
     }
   }
@@ -1203,7 +1372,7 @@ function editScreen(p, path) {
       const c = await gh(`/repos/${p.full}/contents/${enc(path)}?ref=${p.branch}`);
       sha = c.sha; orig = ta.value = utf8b64(c.content); ta.disabled = false;
       if (await isViewer(p)) { ta.readOnly = true; save.remove(); keys.remove(); toast(RO_MSG); }
-    } catch (e) { ta.value = "Non riesco ad aprire il file: " + e.message; }
+    } catch (e) { ta.value = "Non riesco ad aprire il file: " + why(e); }
   })();
   return scr;
 }
@@ -1264,6 +1433,7 @@ function quizScreen(p) {
   }
   const openSection = x => go(() => viewerScreen({ ...p, jumpTo: x }));
   let chi = null;
+  scr.onBack = () => !!chi?.back?.();   // la freccia del telefono fa come quella in alto: prima esce dal quiz, poi dal Test
   const run = () => window.MX_CHI ? chi = MX_CHI(body, { load, saveResult, saveQuestions, key: p.full + "#" + p.branch, openSection }) : body.replaceChildren(h("div", { class: "empty" }, "Aggiorna MILKeX Mobile per usare il Test."));
   setTimeout(run, 0);
   return scr;
@@ -1271,6 +1441,8 @@ function quizScreen(p) {
 
 // ---------------------------------------------------------------- avvio
 async function start() {
+  layers.splice(0).forEach(L => L.kill?.()); if (MOB) $("#app").inert = false;
+  current?.leaving?.();
   stack.length = 0; $("#app").replaceChildren(); current = null;
   // MILKeX Games: solo i giochi, aperti a tutti (niente GitHub, niente progetti)
   if (window.MX_GAMES) {
@@ -1382,18 +1554,21 @@ function gameIcon() {
   return s.firstChild;
 }
 // sito delle simulazioni: sta accanto a MILKeX Mobile (stesso proprietario su GitHub Pages)
-function simsButton() {
+function simsIcon() {
   const s = document.createElement("span");
   s.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="1.8" fill="currentColor"/><ellipse cx="12" cy="12" rx="10" ry="4"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(120 12 12)"/></svg>';
+  return s.firstChild;
+}
+function openSims() {
   const url = /github\.io$/.test(location.hostname) ? location.origin + "/milkex-simulazioni/" : "https://gabrytucci.github.io/milkex-simulazioni/";
-  return h("button", { class: "round", "aria-label": "Simulazioni", title: "Simulazioni", onclick: () => { const w = window.open(url, "_blank"); if (w) w.opener = null; else location.href = url; } }, s.firstChild);
+  const w = window.open(url, "_blank"); if (w) w.opener = null; else location.href = url;
 }
 // classifiche dei giochi, consultabili in qualunque momento
 function trophyButton() {   // coppa (il percorso è qui dentro: la schermata dei giochi può nascere prima che il resto del file sia letto)
   return h("button", { class: "round", "aria-label": "Classifica", title: "Classifica", onclick: () => leaderboardSheet() }, icSvg("M8 4h8v3a4 4 0 0 1-8 0zM8 5H5a3 3 0 0 0 3 4M16 5h3a3 3 0 0 1-3 4M12 11v4M9 20h6M10 15h4l1 5H9z"));
 }
-// immagine di un gioco (milk-home3d.js): la stessa nell'elenco dei giochi e nelle classifiche
-function gamePic(cls) { return h("div", { class: "gpic" }, ...((window.MX_HOMEART || {})[cls] || []).map(src => h("img", { src, alt: "", draggable: "false" }))); }
+// immagine di un gioco nelle classifiche: l'oggetto del laboratorio (milk-lab.js)
+function gamePic(cls) { const i = window.MX_LAB && window.MX_LAB.figura(cls); return h("div", { class: "gpic" }, i); }
 async function leaderboardSheet() {   // la schermata vera è MX_BOARD, in milk-game.js
   const box = h("div", {});
   if (!window.MX_BOARD) { toast("Classifica non disponibile"); return; }
@@ -1407,7 +1582,7 @@ async function reportSheet(names) {
   const inp = h("input", { class: "field", maxlength: "18", list: "mxnames", placeholder: "Soprannome", "aria-label": "Soprannome da segnalare" });
   const v = await sheet("Segnala un soprannome", h("div", {}, inp, h("datalist", { id: "mxnames" }, [...new Set(names)].map(n => h("option", { value: n }))),
     h("p", {}, own ? "«Togli e blocca» cancella le sue righe da tutte le classifiche e impedisce di riusare quel nome." : "Per nomi offensivi, che si spacciano per altre persone o con punteggi impossibili. La segnalazione arriva a chi gestisce il sito.")),
-    [...(own ? [{ label: "Togli e blocca", value: "ban" }, { label: "Sblocca", value: "free", ghost: true }] : [{ label: "Segnala", value: "go" }]), { label: "Annulla", ghost: true }]);
+    [...(own ? [{ label: "Togli e blocca", value: "ban", danger: true }, { label: "Sblocca", value: "free", ghost: true }] : [{ label: "Segnala", value: "go" }]), { label: "Annulla", ghost: true }]);
   if (!v) return;
   const name = inp.value.trim(); if (name.length < 2) { toast("Scrivi il soprannome"); return reportSheet(names); }
   try {
@@ -1442,7 +1617,7 @@ function privacyNote() {
     h("button", { type: "button", onclick: () => { try { localStorage.setItem("mx.privacy", "1"); } catch { } n.remove(); } }, "Ho capito"));
   document.body.append(n);
 }
-// MILKeX Games: nome per la classifica ed effetti
+// MILKeX Games: risparmio energetico, nome per la classifica, account e dati. «Effetti» (mx.fx) c'è solo in MILKeX Mobile: qui lo sfondo che regola non si vede
 async function gamesSettings() {
   let cur = ""; try { cur = localStorage.getItem("milkex.games.name") || ""; } catch { }
   const inp = h("input", { class: "field", maxlength: "18", placeholder: "Il tuo nome per la classifica", value: cur, autocomplete: "nickname" });
@@ -1458,8 +1633,8 @@ async function gamesSettings() {
   const mydata = h("div", { class: "gacct" }, h("b", {}, "I tuoi dati"),
     h("p", {}, "Progressi e impostazioni stanno su questo dispositivo; in rete ci sono solo soprannome, punteggi e, con l'account, i salvataggi. ", h("a", { href: "privacy.html" }, "Privacy, cookie e regole")),
     h("div", { class: "pvb" }, h("button", { class: "cta ghost", type: "button", onclick: saveMyData }, "Scarica i miei dati"), h("button", { class: "cta ghost", type: "button", onclick: () => wipeMyData() }, "Cancella i miei dati")));
-  const v = await sheet("Impostazioni", h("div", {},
-    me ? h("p", {}, "Nelle classifiche e nelle partite online compari con il nome del tuo account GitHub", me.login ? h("b", {}, " @" + me.login) : "", ". Lo prendono da soli tutti i giochi e da qui non si cambia.") : h("p", {}, "Il nome con cui compari nelle classifiche e nelle partite online, insieme agli utenti di MILKeX (quelli con la μ). Lo vedono tutti: meglio un soprannome che il tuo nome vero."), me ? null : inp, fxControl(), acct, mydata),
+  const v = await sheet("Impostazioni", h("div", {}, ecoBox(),
+    me ? h("p", {}, "Nelle classifiche e nelle partite online compari con il nome del tuo account GitHub", me.login ? h("b", {}, " @" + me.login) : "", ". Lo prendono da soli tutti i giochi e da qui non si cambia.") : h("p", {}, "Il nome con cui compari nelle classifiche e nelle partite online, insieme agli utenti di MILKeX (quelli con la μ). Lo vedono tutti: meglio un soprannome che il tuo nome vero."), me ? null : inp, acct, mydata),
     me ? [{ label: "Chiudi", ghost: true }] : [{ label: "Salva", value: "ok" }, { label: "Chiudi", ghost: true }]);
   if (v !== "ok" || me) return;
   const n = inp.value.trim();
@@ -1471,56 +1646,56 @@ async function gamesSettings() {
   try { localStorage.setItem("milkex.games.name", n); } catch { }
   toast(n === cur ? "Nome salvato" : "Nome salvato, anche in classifica");
 }
+// il laboratorio dei giochi (milk-lab.js): una stanza dove ogni oggetto è un gioco, con sotto l'ultimo aperto
 function gamesScreen() {
-  // immagini in pixel 3D (milk-home3d.js): sfondo e, dove c'è, personaggio in primo piano; superfici e titoli sono in milk-gui3d.js
-  const card = (cls, title, sub, text, onclick) => h("button", { class: "gcard " + cls, onclick }, gamePic(cls), h("div", { class: "gtx" }, h("small", {}, sub), h("b", {}, title), h("p", {}, typeof text === "function" ? text() : text)));
-  const dark = () => document.documentElement.dataset.theme === "dark";
+  const ic = b => { b.className = "lab-ic"; b.title = b.title || b.getAttribute("aria-label"); return b; }, box = h("div", { class: "scroll lab-box" }), ingranaggio = go => ic(h("button", { "aria-label": "Impostazioni", onclick: () => go() }, icon("settings")));
   // MILKeX Games: la schermata dei giochi è la home (logo, tema, impostazioni); in MILKeX Mobile si torna indietro
   const bar = window.MX_GAMES
-    ? h("div", { class: "bar" }, logo("mini"), h("h1", {}, h("span", { html: 'MIL<span class="lxk">K</span><span class="lxe">e</span>X Games' }), h("small", {}, "giochi di fisica per le pause")),
-        trophyButton(), themeButton(), h("button", { class: "round", "aria-label": "Invia un feedback", title: "Invia un feedback", onclick: feedbackSheet }, icSvg(IC_FB)),
-        h("button", { class: "round", "aria-label": "Impostazioni", title: "Impostazioni", onclick: () => gamesSettings() }, icon("settings")))
-    : h("div", { class: "bar" }, h("button", { class: "round", "aria-label": "Indietro", onclick: () => history.back() }, backIcon()), h("h1", {}, "Giochi", h("small", {}, "per le pause dallo studio")), trophyButton());
-  return h("div", { class: "screen s-games" },
-    bar,
-    h("div", { class: "scroll" }, h("div", { class: "wrapc gwrap" },
-      card("glab", "Mimì e Mumù nel mondo della fisica", "laboratorio",
-        () => dark() ? "Nel mondo astronomico c'è Mumù: fluttua nello spazio, lanciala e la gravità delle galassie la attira. Col tema chiaro trovi Mimì." : "Nel mondo quantistico c'è Mimì: pietra di uranio che emette raggi gamma, scatola e scanner a raggi X. Col tema scuro trovi Mumù nello spazio.",
-        () => go(labScreen)),
-      card("gnight", "Nightmare before the exam", "minigioco", "La notte prima dell'esame i concetti che fanno paura attaccano Mumù nella sua navicella. Difendila, raccogli gli aiuti, entra in classifica.",
-        () => window.MX_GAME_OPEN && window.MX_GAME_OPEN()),
-      card("gflap", "Quantum Mimì", "minigioco", "Mimì vola nel campo quantistico tra le barriere di potenziale: prendi la ψ e le attraversa per effetto tunnel. Attenta agli alieni.",
-        () => window.MX_FLAPPY && window.MX_FLAPPY()),
-      card("gsid", "Sidereus Muuuuncius", "incrementale", "La storia della scienza dalla preistoria a oggi: Mimì e Mumù hanno intuizioni, assumono studiosi e conquistano le scoperte rispondendo alle domande.",
-        () => window.MX_SIDEREUS && window.MX_SIDEREUS()),
-      card("gfight", "Muurtal Kombat", "picchiaduro", "Otto mucche scienziate sul ring: pugni, calci, combo e mosse speciali, dalla bomba atomica di Muppenheimer alle mele di Muuton.",
-        () => window.MX_FIGHT && window.MX_FIGHT()),
-      card("gchess", "Muu-Chess", "scacchi", "Scacchi con le leggi della fisica: effetto tunnel, entanglement, pezzi in sovrapposizione. Contro otto bot, online o in due.",
-        () => window.MX_CHESS && window.MX_CHESS()),
-      card("gmuule", "Muulecole", "rompicapo", "Rompicapo a combinazioni con atomi, beute e pianeti: 144 livelli in 12 mondi, fra prismi, uranio, entanglement e gravità che gira.",
-        () => window.MX_MUULE && window.MX_MUULE()),
-      card("gsurv", "Muurvivor", "sparatutto", "Di notte i concetti di matematica escono dalle lavagne: resisti alle ondate con armi prese dai laboratori. Da soli o in due online.",
-        () => window.MX_SURV && window.MX_SURV()),
-      card("gkart", "Mumù Kart", "corsa", "Dieci mucche, dieci veicoli da laboratorio e piste dalle due fenditure al buco nero. Coppe, prove a tempo e gare online fino a 10.",
-        () => window.MX_KART && window.MX_KART()),
-      ecoSlot(),
-      window.MX_GAMES ? h("p", { class: "gpv" }, h("a", { href: "privacy.html" }, "Privacy, cookie e regole")) : null)));
+    ? h("div", { class: "lab-bar" }, logo("mini"), h("h1", {}, h("span", { html: 'MIL<span class="lxk">K</span><span class="lxe">e</span>X Games' }), h("small", {}, "giochi di fisica per le pause")),
+        ic(trophyButton()), ic(themeButton()), ingranaggio(gamesSettings))
+    : h("div", { class: "lab-bar" }, ic(h("button", { "aria-label": "Indietro", onclick: () => history.back() }, backIcon())), h("h1", { class: "tex" }, "Giochi", h("small", {}, "per le pause dallo studio")), ic(trophyButton()), ingranaggio(() => sheet("Impostazioni dei giochi", ecoBox(), [{ label: "Chiudi", ghost: true }])));
+  const piede = () => window.MX_GAMES ? [h("button", { type: "button", class: "lab-lnk", onclick: feedbackSheet }, "Invia un feedback"), h("a", { class: "lab-lnk", href: "privacy.html" }, "Privacy, cookie e regole")] : null;
+  (function put(n) { if (window.MX_LAB && box.parentNode) window.MX_LAB.casa(box, { piede, eco: false, guida: window.MX_GAMES ? h("span", { class: "lab-guida" }) : ic(helpButton()) }); else if (n < 200) setTimeout(put, 50, n + 1); })(0);   // milk-lab.js può arrivare dopo
+  return h("div", { class: "screen s-games mxlab" }, bar, box);
 }
+window.MX_LAB_GO = () => go(labScreen);
 
-// risparmio energetico di tutti i giochi (MX_ECO, milk-game.js: può arrivare dopo l'elenco)
-function ecoSlot() { const d = h("div", {}); const put = n => window.MX_ECO ? d.append(window.MX_ECO.row()) : n < 60 && setTimeout(() => put(n + 1), 250); put(0); return d; }
-
+// il laboratorio della mucca. Il menu e la guida sono quelli comuni dei giochi (milk-lab.js); la classe «lab» accende
+// la mucca e gli strumenti (MX_PLAYGROUND), quindi si mette solo quando si entra davvero
 function labScreen() {
-  return h("div", { class: "screen lab" },
+  const voce = ([n, f, d]) => `<div><b>${n}</b><em>${f}</em><span>${d}</span></div>`, REGOLE = () => {
+    const mimi = `<h3>Mimì, nel mondo quantistico (tema chiaro)</h3><div class="chp-el gm-voci">${[
+      ["La mucca", "E₂ → E₁ + ħω", "Colpita dai raggi gamma sale di livello con un salto, poi torna da sola a quello di partenza ed emette un fotone mentre scende."],
+      ["Cannone all'uranio", "E = hν", "Tocca l'icona e il cannone compare in basso al centro. La canna segue il puntatore; col dito, tieni premuto e trascina. Vicino alla mucca la mira si aggancia: lascia per sparare."],
+      ["Scatola di Schrödinger", "|ψ⟩ = α|viva⟩ + β|morta⟩", "Trascinala sulla mucca per chiuderla dentro. Tocca la scatola per aprirla e far uscire la mucca."],
+      ["Scanner a raggi X", "|α|² = |β|² = ½", "Compare quando la mucca è nella scatola. Passalo sopra: ogni passaggio è una nuova misura, viva o morta, 50% e 50%."]].map(voce).join("")}</div>`;
+    const mumu = `<h3>Mumù, nel mondo astronomico (tema scuro)</h3><div class="chp-el gm-voci">${[
+      ["Mumù astronauta", "p = m v", "Prendila e lanciala: vola nella direzione in cui la lasci e rimbalza piano sui bordi dello schermo."],
+      ["Gravità delle galassie", "F = G m M / r²", "Se passa vicino a una galassia o a una nebulosa, la gravità la attira: può entrare in orbita e girarci intorno."]].map(voce).join("")}</div>`;
+    return `<p>Nessun punteggio e nessuna fine: si prova e si guarda che cosa succede. Il tasto del tema cambia mondo.</p>` + (document.documentElement.dataset.theme === "dark" ? mumu + mimi : mimi + mumu); };
+  const scr = h("div", { class: "screen" },
     h("div", { class: "bar" }, h("button", { class: "round", "aria-label": "Indietro", onclick: () => history.back() }, backIcon()),
-      h("h1", {}, h("span", { class: "hd" }, "Mumù"), h("span", { class: "hl" }, "Mimì"), h("small", {}, h("span", { class: "hd" }, "nel mondo astronomico"), h("span", { class: "hl" }, "nel mondo quantistico"))), themeButton()),
+      h("h1", {}, h("span", { class: "hd" }, "Mumù"), h("span", { class: "hl" }, "Mimì"), h("small", {}, h("span", { class: "hd" }, "nel mondo astronomico"), h("span", { class: "hl" }, "nel mondo quantistico"))), MOB ? helpButton() : null, themeButton()),
     h("div", { class: "labhint" }, h("span", { class: "hd" }, "Prendi la mucca e lanciala"), h("span", { class: "hl" }, "Strumenti in basso a destra · ? per la guida")));
+  let M = null;
+  const entra = () => { if (M) { M.via(); M = null; } scr.classList.add("lab"); }, via = n => ({ n, pri: 1, k: "go", go: entra });
+  const menu = solo => { scr.classList.remove("lab"); if (M) M.via();
+    M = window.MX_LAB.menu(scr, { id: "lab", t: "Mimì e Mumù nel mondo della fisica", casse: "lab", solo, esci: () => solo ? entra() : history.back(),
+      tasti: [via("Entra"), { n: "Che cosa si può fare", k: "help", go: () => M.foglio({ t: "Che cosa si può fare", html: REGOLE(), tasti: [via("Entra")] }) }] }); };
+  scr.guida = () => menu({ t: "Che cosa si può fare", html: REGOLE(), tasti: [via("Ho capito")], dietro: entra });   // dal «?» comune, a laboratorio aperto
+  scr.leaving = () => { if (M) { M.via(); M = null; } };
+  if (window.MX_LAB) { menu(); requestAnimationFrame(() => M?.e.querySelector(".pri")?.focus({ preventScroll: true })); } else entra();
+  return scr;
 }
+window.MX_LAB_GUIDA = () => { if (!current?.guida || !window.MX_LAB) return false; current.guida(); return true; };
 
 // tastiera aperta: la schermata si adatta allo spazio visibile, così intestazione e simboli restano sopra la tastiera
 if (window.visualViewport) {
   const fit = () => { const vv = visualViewport, ed = document.querySelector(".screen .editor"); if (!ed) { document.documentElement.style.removeProperty("--vvh"); return; }
     document.documentElement.style.setProperty("--vvh", vv.height + "px"); if (scrollY) scrollTo(0, 0); };
+  // iPhone: la tastiera copre il fondo della pagina, quindi il foglio sale sopra
+  const kb = () => { const vv = visualViewport; if (vv.scale === 1) document.documentElement.style.setProperty("--kb", Math.max(0, Math.round(innerHeight - vv.height - vv.offsetTop)) + "px"); };
+  if (MOB) { visualViewport.addEventListener("resize", kb); visualViewport.addEventListener("scroll", kb); }
   visualViewport.addEventListener("resize", fit); visualViewport.addEventListener("scroll", fit);
 }
 
@@ -1533,27 +1708,29 @@ if (window.visualViewport) {
     { t: "Benvenuto in MILKeX Mobile", d: "Qui leggi i PDF dei tuoi progetti, anche a computer spento, e puoi modificarli: compila GitHub. Ti mostro i comandi in pochi passi." },
     { el: ".s-list .search", t: "Cerca", d: "Trova un progetto per nome." },
     { el: ".s-list .wrapc > :not(.search)", t: "I tuoi progetti", d: "Tocca un progetto per aprire il suo PDF. «dal PC» vuol dire che l'ultimo PDF è stato compilato sul computer; «riepiloghi» che ci sono anche i riepiloghi dell'AI." },
-    { el: '.s-list [aria-label="Giochi"]', t: "Giochi", d: "Il laboratorio della mucca e Nightmare before the exam, per una pausa." },
-    { el: '.s-list [aria-label="Simulazioni"]', t: "Simulazioni", d: "Apre il sito delle simulazioni interattive dei tuoi appunti." },
-    { el: '.s-list [aria-label="Messaggi"]', t: "Messaggi", d: "Le stesse conversazioni di MILKeX sul computer: scrivi agli altri utenti. Il pallino indica i messaggi non letti." },
-    { el: '.s-list [aria-label="Tema chiaro o scuro"]', t: "Tema", d: "Chiaro (mondo quantistico) o scuro (spazio)." },
+    { el: '.s-list [data-k="chat"]', t: "Messaggi", d: "Le stesse conversazioni di MILKeX sul computer: scrivi agli altri utenti. Il numero indica i messaggi non letti." },
+    { el: '.s-list [data-k="sims"]', t: "Simulazioni", d: "Apre in una nuova scheda il sito delle simulazioni interattive dei tuoi appunti." },
+    { el: '.s-list [data-k="games"]', t: "Giochi", d: "Il laboratorio della mucca e gli altri giochi, per una pausa." },
     { el: '.s-list [aria-label="Aggiorna"]', t: "Aggiorna", d: "Ricarica l'elenco e i PDF più recenti." },
-    { el: ".s-list .avatar", t: "Account ed effetti", d: "Il tuo account GitHub e il cursore Effetti: più a sinistra l'app è più leggera e consuma meno batteria." },
-    { t: "Pronto", d: "Riapri questa guida quando vuoi con il pulsante «?» in basso a destra." },
+    { el: ".s-list .acct", t: "Account e impostazioni", d: "Tema chiaro o scuro, effetti, progressi dei giochi, feedback e il tuo account GitHub. Con meno effetti l'app consuma meno batteria." },
+    { t: "Pronto", d: "Riapri questa guida quando vuoi: tocca la tua immagine in alto a destra, poi «Guida»." },
   ], { when: on("s-list"), intro: "L'elenco dei progetti di MILKeX Mobile." });
   MXTour.define("m-view", "PDF", [
     { t: "Il PDF del progetto", d: "Scorri per leggere, allarga con due dita per ingrandire." },
-    { el: '.s-view [aria-label="Indietro"]', t: "Torna ai progetti", d: "Torna all'elenco." },
-    { el: '.s-view [aria-label="Condividi"]', t: "Condividi", d: "Invita un collega: può modificare o solo leggere." },
-    { el: '.s-view [aria-label="Riepiloghi"]', t: "Riepiloghi", d: "Tutti i riepiloghi creati con l'AI in un solo PDF." },
+    { el: '.s-view [aria-label="Indietro"]', t: "Indietro", d: "Torna alla schermata di prima." },
+    { el: '.s-view [aria-label="Cerca nel PDF"]', t: "Cerca", d: "Trova una parola nel PDF e passa da un risultato all'altro." },
     { el: '.s-view [aria-label="Scarica"]', t: "Scarica", d: "Salva il PDF sul dispositivo, anche per leggerlo offline." },
-    { el: ".s-view .dock", t: "Indice, Modifica, Compila", d: "Indice salta a un capitolo. Modifica apre i file LaTeX. Compila crea il PDF nuovo su GitHub, in un paio di minuti." },
+    { el: '.s-view [aria-label="Altro"]', t: "Altro", d: "Gli strumenti per evidenziare, la guida e, se il progetto li ha, riepiloghi ed esercizi fatti con l'AI. Nei tuoi progetti da qui inviti un collega." },
+    { el: '.s-view .dock button:first-child', t: "Indice", d: "Salta a un capitolo o a un paragrafo." },
+    { el: '.s-view [aria-label="Test del χ²"]', t: "Test del χ²", d: "Un quiz a tempo sugli argomenti del progetto." },
+    { el: '.s-view .dock button:nth-child(3)', t: "Modifica", d: "Apre i file LaTeX del progetto." },
+    { el: '.s-view .dock .main', t: "Compila", d: "Crea il PDF nuovo su GitHub, in un paio di minuti." },
   ], { when: on("s-view"), intro: "Il visualizzatore del PDF." });
   MXTour.define("m-games", "Giochi", [
     { t: "Giochi", d: "I giochi per le pause dallo studio: monete, casse e classifiche in ognuno. Muurtal Kombat, Muu-Chess, Muurvivor e Mumù Kart si giocano anche online." },
-    { el: ".s-games .glab", t: "Mimì e Mumù nel mondo della fisica", d: "Il laboratorio della mucca: col tema chiaro c'è Mimì nel mondo quantistico, col tema scuro Mumù nello spazio. Prendi la mucca e lanciala." },
-    { el: ".s-games .gnight", t: "Nightmare before the exam", d: "La notte prima dell'esame i concetti che fanno paura attaccano: difendi la mucca, raccogli gli aiuti ed entra in classifica." },
-  ], { when: on("s-games"), intro: "La sezione dei giochi di MILKeX Mobile." });
+    { el: ".s-games .lab-scena", t: "Il laboratorio", d: "Ogni oggetto è un gioco: toccalo e si apre. Che cosa si fa e i tuoi record li trovi nel menu di ciascuno." },
+    { el: ".s-games .lab-striscia", t: "L'ultimo gioco", d: "Riapre l'ultimo gioco. Una partita a scacchi lasciata a metà riprende dalla stessa mossa." },
+  ], { when: on("s-games"), intro: window.MX_GAMES ? "La schermata iniziale di MILKeX Games." : "La sezione dei giochi di MILKeX Mobile." });
   MXTour.define("m-lab", "Laboratorio", [
     { t: "Il laboratorio della mucca", d: "Prendi la mucca con un dito e lanciala. Gli strumenti sono in basso a destra." },
     { el: '.screen.lab [aria-label="Tema chiaro o scuro"]', t: "Cambia mondo", d: "Col tema chiaro c'è Mimì nel mondo quantistico, col tema scuro Mumù nello spazio, con la gravità delle galassie." },

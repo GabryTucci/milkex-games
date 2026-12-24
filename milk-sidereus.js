@@ -1533,6 +1533,14 @@ html.mxsid .gamebtn{display:none!important}
 /* guida */
 .sid .sd-help{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);font:500 17px "Geist",system-ui,sans-serif;color:var(--ink);cursor:pointer;display:grid;place-items:center;padding:0;flex:none;align-self:center}
 .sid .sd-tut{position:absolute;inset:0;z-index:7}
+:root:not(#_#_) .sid .sd-modal>div::after,:root:not(#_#_) .sid .sd-tut .tb::before{display:none}
+:root:not(#_#_) .sid .sd-modal .big{display:inline-block;width:auto;height:auto;margin:0 0 6px;padding:0;border:0;border-image:none;background:none;color:var(--acc);font-size:34px;line-height:1.1}
+:root:not(#_#_) .sid .sd-modal h3{font:400 clamp(26px,6vw,34px)/1.1 "Latin Modern",Georgia,serif;margin:2px 0 12px}
+:root:not(#_#_) .sid .sd-tut h4{font:400 24px/1.15 "Latin Modern",Georgia,serif}
+.sid.gm-on>:not(.gm){visibility:hidden}
+:root:not(#_#_) .sid .sd-modal .sd-btn[data-a=no]{background:var(--g-pan)!important;color:var(--g-tx)!important;border:1px solid var(--g-line)!important;box-shadow:none!important}
+:root:not(#_#_) .sid .sd-modal .sd-acts{flex-wrap:wrap}:root:not(#_#_) .sid .sd-modal .sd-acts .sd-btn{white-space:nowrap}
+@media (max-height:499px){.sid .sd-modal{padding:8px}:root:not(#_#_) .sid .sd-modal>div{width:min(680px,100%);padding:16px 20px}.sid .sd-modal .ph:not(.in){height:64px;min-height:0;aspect-ratio:auto}}
 .sid .sd-tut .hole{position:fixed;border-radius:20px;box-shadow:0 0 0 9999px rgba(14,9,26,.55);outline:2px solid var(--acc);outline-offset:2px;transition:all .35s cubic-bezier(.2,.8,.2,1);pointer-events:none}
 .sid .sd-tut .tb{position:fixed;box-sizing:border-box;width:340px;padding:18px 18px 14px;border-radius:20px;background:var(--paper);color:var(--ink);border:1px solid var(--line);box-shadow:0 24px 60px -24px rgba(10,5,30,.6);animation:sdIn .3s cubic-bezier(.2,.8,.2,1);transition:left .35s,top .35s;
   background-image:linear-gradient(color-mix(in srgb,var(--mut) 9%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--mut) 9%,transparent) 1px,transparent 1px);background-size:18px 18px}
@@ -2120,7 +2128,8 @@ html.mxsid .gamebtn{display:none!important}
     tickUi();
   }
 
-  function modal(html) { const m = document.createElement("div"); m.className = "sd-modal"; m.innerHTML = `<div>${html}</div>`; box.append(m);
+  function modal(html) { const m = document.createElement("div"); m.className = "sd-modal"; m.setAttribute("role", "dialog"); m.setAttribute("aria-modal", "true"); m.innerHTML = `<div>${html}</div>`; box.append(m);
+    { const h = m.querySelector("h3"); if (h) m.setAttribute("aria-label", h.textContent); requestAnimationFrame(() => { const b = m.querySelector("[data-a=no],.sd-btn"); if (b && m.dataset.close !== "0" && !m.contains(document.activeElement)) b.focus({ preventScroll: true }); }); }
     m.addEventListener("click", e => { if (e.target === m && m.dataset.close !== "0") m.remove(); }); return m; }
   const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   // domanda: done(true/false) dopo che si è letta la spiegazione
@@ -2217,7 +2226,7 @@ html.mxsid .gamebtn{display:none!important}
     m.querySelector('[data-a="no"]').onclick = () => m.remove();
     if (inp) { inp.oninput = () => { go.disabled = inp.value.trim().toUpperCase() !== "RICOMINCIA"; }; inp.onkeydown = e => { if (e.key === "Enter" && !go.disabled) go.click(); }; setTimeout(() => inp.focus(), 50); }
     go.onclick = () => { m.remove(); if (step < 3) return wipe(step + 1);
-      S = Object.assign(fresh(), { wipe: Date.now() }); save();   /* wipe: sugli altri dispositivi vince sulla partita vecchia */ sceneKey = ""; drawScene(); renderLists(); tickUi(); box.querySelector('#sdTabs button[data-p="prod"]').click(); intro(); };
+      S = Object.assign(fresh(), { wipe: Date.now() }); save();   /* wipe: sugli altri dispositivi vince sulla partita vecchia */ sceneKey = ""; drawScene(); renderLists(); tickUi(); box.querySelector('#sdTabs button[data-p="prod"]').click(); tutorial(); };
   }
   $("#sdReset").onclick = () => wipe();
 
@@ -2262,13 +2271,20 @@ html.mxsid .gamebtn{display:none!important}
       m.querySelector(".sd-btn").onclick = () => m.remove(); }
     save();
   }
-  function intro() {
-    if (S.total > 0) return;
-    const m = modal(`<div class="big">✦</div><div class="k">Sidereus Muuuuncius · il messaggero delle stelle</div><h3>La storia della scienza</h3>
-      <p>Accompagna Mimì e Mumù dalla preistoria a oggi. Clicca sulla scena per avere <b>intuizioni</b>, assumi studiosi che ne producono da soli e spendile in <b>scoperte</b>.</p>
+  // il menu è quello comune (milk-lab.js): finché è aperto la partita è ferma e non si salva, così il tempo passato via conta fino a «Continua»
+  let M0 = null; const viaMenu = () => { if (M0) { M0.via(); M0 = null; } }, viva = () => !box.hidden && !M0;
+  const nuova = () => !(S.total > 0) && !S.runs, REGOLE = `<p>Accompagna Mimì e Mumù dalla preistoria a oggi. Premi sulla scena per avere <b>intuizioni</b>, assumi studiosi che ne producono da soli e spendile in <b>scoperte</b>.</p>
       <p>Ogni scoperta si conquista rispondendo alla sua domanda. Ogni tanto compare un <b>!</b>: è un lampo di Eureka, una domanda facoltativa che triplica la produzione per un minuto.</p>
-      <p>Il gioco va avanti anche quando lo chiudi.</p><div class="sd-acts"><button class="sd-btn" type="button">Comincia</button></div>`);
-    m.querySelector(".sd-btn").onclick = () => { m.remove(); tutorial(); };
+      <p>Il gioco va avanti anche quando lo chiudi, fino a 48 ore. Durante la partita il tasto <b>?</b> in alto rivede la guida passo per passo.</p>`;
+  function menu() {
+    const n = nuova(), via = { n: n ? "Comincia" : "Continua", pri: 1, k: "go", go: gioca }, sc = Object.keys(S.disc).length;
+    M0 = window.MX_LAB.menu(box, { id: "sid", t: "Sidereus Muuuuncius", casse: "sid", esci: close, tasti: [via, { n: "Come si gioca", k: "help", go: () => M0.foglio({ t: "Come si gioca", html: REGOLE, tasti: [via] }) }],
+      record: () => n ? null : { t: "Scoperte", v: `${sc}/${DISC.length}`, s: ERAS[S.era || 0].name } });
+  }
+  function gioca() {
+    const n = nuova(); viaMenu(); sceneKey = ""; drawScene(); if (skyGo) skyGo(); offline(); renderLists(); tickUi(); nextEureka(); if (n) tutorial();
+    prev = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
+    if (window.MX_SID_PENDING) { const p = window.MX_SID_PENDING; window.MX_SID_PENDING = null; setTimeout(() => window.MX_SIDEREUS_OFFER(p), 700); }   // c'è un'altra partita: si chiede quale tenere
   }
 
   // tutorial a passi: un riflettore sull'elemento e un fumetto con la spiegazione
@@ -2340,21 +2356,22 @@ html.mxsid .gamebtn{display:none!important}
   const withVeil = fn => (window.MX_VEIL && !RC.contains("noanim") ? window.MX_VEIL(fn) : fn());
   function close() {
     if (box.hidden) return;
-    save();
-    withVeil(() => { cancelAnimationFrame(raf); box.hidden = true; box.querySelectorAll(".sd-modal,.sd-eureka,.sd-tut").forEach(x => x.remove()); euEl = null;
+    if (viva()) save();
+    withVeil(() => { viaMenu(); cancelAnimationFrame(raf); box.hidden = true; box.querySelectorAll(".sd-modal,.sd-eureka,.sd-tut").forEach(x => x.remove()); euEl = null;
       RC.remove("mxplaying", "mxsid"); document.documentElement.style.overflow = ""; });
   }
   $(".mxhome").onclick = close;
-  addEventListener("keydown", e => { if (!box.hidden && e.key === "Escape" && box.querySelector(".sd-tut")) { box.querySelector(".sd-tut").remove(); return; } if (!box.hidden && e.key === "Escape") { const m = box.querySelector(".sd-modal"); if (m && m.dataset.close !== "0") m.remove(); else if (!m) close(); } });
-  addEventListener("visibilitychange", () => { if (!box.hidden && document.visibilityState === "hidden") save(); });
-  addEventListener("pagehide", () => { if (!box.hidden) save(); });
+  addEventListener("keydown", e => { if (M0) return; if (!box.hidden && e.key === "Escape" && box.querySelector(".sd-tut")) { box.querySelector(".sd-tut").remove(); return; } if (!box.hidden && e.key === "Escape") { const m = box.querySelector(".sd-modal"); if (m && m.dataset.close !== "0") m.remove(); else if (!m) close(); } });
+  addEventListener("visibilitychange", () => { if (viva() && document.visibilityState === "hidden") save(); });
+  addEventListener("pagehide", () => { if (viva()) save(); });
   window.MX_SIDEREUS_CLOSE = close;
   // progressi arrivati da un altro dispositivo (milk-game.js): si ricaricano a gioco chiuso, all'apertura si ridisegna tutto
-  window.MX_SIDEREUS_ISOPEN = () => !box.hidden;
-  window.MX_SIDEREUS_RELOAD = () => { if (!box.hidden) return; S = loadS(); for (const k in S.disc) S.seen[k] = 1; };
+  window.MX_SIDEREUS_ISOPEN = viva;
+  window.MX_SID_TEST = { get S() { return S; }, DISC, rifai() { renderLists(); tickUi(); } };
+  window.MX_SIDEREUS_RELOAD = () => { if (viva()) return; S = loadS(); for (const k in S.disc) S.seen[k] = 1; if (M0) { viaMenu(); menu(); } };
   // sincronizzazione a gioco aperto (milk-game.js): prima si salva la partita in memoria,
   // poi si carica quella fusa con l'altro dispositivo, senza chiedere niente
-  window.MX_SIDEREUS_SAVE = () => { if (!box.hidden) save(); };
+  window.MX_SIDEREUS_SAVE = () => { if (viva()) save(); };
   window.MX_SIDEREUS_APPLY = v => {
     let R; try { R = JSON.parse(v); } catch { return; } if (!R || R.v !== 1) return;
     S = Object.assign(fresh(), R); S.era = eraOf(S.disc); for (const k in S.disc) S.seen[k] = 1;
@@ -2383,8 +2400,6 @@ html.mxsid .gamebtn{display:none!important}
   };
   window.MX_SIDEREUS_OPEN = () => withVeil(() => {
     RC.add("mxplaying", "mxsid"); document.documentElement.style.overflow = "hidden";
-    box.hidden = false; sceneKey = ""; drawScene(); if (skyGo) skyGo(); offline(); renderLists(); tickUi(); intro(); nextEureka();
-    prev = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
-    if (window.MX_SID_PENDING) { const p = window.MX_SID_PENDING; window.MX_SID_PENDING = null; setTimeout(() => window.MX_SIDEREUS_OFFER(p), 700); }   // c'è un'altra partita: si chiede quale tenere
+    box.hidden = false; menu();
   });
 })();

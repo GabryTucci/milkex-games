@@ -435,22 +435,13 @@ function MUUCHESS_ENGINE() {
 .mxch .chcard h3{font:400 20px "Latin Modern",Georgia,serif;margin:20px 0 8px}.mxch .chcard p{margin:0 0 12px;color:var(--c-2)}
 .mxch .chcard .chgo{border:0;border-radius:999px;background:var(--c-btn);color:#fff;padding:12px 26px;font-weight:500;font-size:16px}:root[data-theme="dark"] .mxch .chcard .chgo{color:#1d1222}.mxch .chcard .chgo:active{transform:scale(.98)}.mxch .chcard .chgo:disabled{opacity:.45}
 .mxch .chrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.mxch .chrow.end{margin-top:12px;padding:10px 0;position:sticky;bottom:calc(-20px - env(safe-area-inset-bottom));background:var(--c-pan);z-index:1}
-.mxch .hm{display:grid;gap:10px;margin:16px 0 4px}.mxch .hm button{display:grid;grid-template-columns:52px 1fr;gap:0 14px;align-items:center;text-align:left;padding:12px 14px;border-radius:18px;border:1px solid var(--c-line);background:none}
-.mxch .hm button:hover{border-color:var(--c-vio)}.mxch .hm svg{width:52px;height:52px;grid-row:1/3}.mxch .hm b{font:400 21px "Latin Modern",Georgia,serif;align-self:end}.mxch .hm span{color:var(--c-mut);font-size:13px;align-self:start}
-.mxch .seg{display:flex;flex-wrap:wrap;gap:6px}.mxch .seg button{white-space:nowrap;flex:0 1 auto;border:1px solid var(--c-line);background:none;border-radius:999px;padding:8px 14px}.mxch .seg button.on{background:var(--c-vs);border-color:var(--c-vio)}
-.mxch .bots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.mxch .bots button{border:1px solid var(--c-line);background:none;border-radius:16px;padding:8px 6px;text-align:center;line-height:1.2}.mxch .bots button.on{background:var(--c-vs);border-color:var(--c-vio)}
-.mxch .bots canvas{width:min(84px,100%)!important;height:auto!important;aspect-ratio:1;display:block;margin:0 auto}.mxch .bots b{font-weight:500;font-size:13px;display:block}.mxch .bots small{font:400 12px "Geist Mono",monospace;color:var(--c-acc)}
-.mxch .deck{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.mxch .deck .abb{padding:10px 4px 9px;font-size:12.5px;background:none}.mxch .deck .abb.on{background:var(--c-vs);border-color:var(--c-vio)}.mxch .deck .abb .nn{white-space:normal}
-.mxch .dsc{min-height:64px;margin-top:10px;font-size:14px;color:var(--c-2)}.mxch .dsc b{font-weight:500;color:var(--c-ink)}
-.mxch .rl{display:grid;grid-template-columns:46px 1fr;gap:2px 14px;padding:14px 0;border-top:1px solid var(--c-line)}.mxch .rl svg{width:40px;height:40px;color:var(--c-vio);grid-row:1/4}.mxch .rl b{font-weight:500;font-size:15px}.mxch .rl b small{font:400 12px "Geist Mono",monospace;color:var(--c-acc);margin-left:8px}.mxch .rl em{font:italic 400 17px "Latin Modern",Georgia,serif;color:var(--c-vio)}.mxch .rl p{margin:2px 0 0;font-size:14px}.mxch .rl p+p{color:var(--c-mut);font-size:13px}
-.mxch .pcs{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;text-align:center;font-size:12px;color:var(--c-mut)}.mxch .pcs div{border-radius:12px;background:var(--sqD);margin-bottom:4px}.mxch .pcs svg{width:100%;height:auto;aspect-ratio:1;display:block}.mxch .pcs b{display:block;color:var(--c-ink);font-weight:500;font-size:13px}
 .mxch .lob{list-style:none;margin:10px 0;padding:0;display:grid;gap:6px}.mxch .lob li{display:flex;align-items:center;gap:10px;border:1px solid var(--c-line);border-radius:14px;padding:8px 12px}.mxch .lob li svg{width:34px;height:34px}.mxch .lob li span{flex:1;min-width:0}.mxch .lob li small{display:block;color:var(--c-mut);font:400 12px "Geist Mono",monospace}.mxch .lob li.empty{color:var(--c-mut);justify-content:center;text-align:center;padding:18px}
 .mxch .mxu{font-style:italic;color:var(--c-acc)}.mxch .mxname input{color:var(--c-ink);border-color:var(--c-line);background:none}.mxch .mxname button{border:0;border-radius:999px;background:var(--c-btn);color:#fff}.mxch .mxname{text-align:left;max-width:360px;margin-left:0}
 .mxch .chtop{margin:12px 0;padding-left:22px;columns:2;font-size:14px;color:var(--c-2)}.mxch .chtop li.me{color:var(--c-acc)}
 .mxch .elo{font:400 40px "Latin Modern",Georgia,serif;color:var(--c-ink);font-variant-numeric:tabular-nums}.mxch .elo small{font:400 14px "Geist Mono",monospace;color:var(--c-mut);margin-left:8px}
 .mxch .hw{font:italic 400 1.18em/1 "Latin Modern","CMU Serif",Georgia,serif}
 html.mxchess .gamebtn{display:none!important}
-@media (max-width:560px){.mxch .chud{gap:6px}.mxch .chud h1{font-size:19px;min-width:0;overflow:hidden}.mxch .chud .pill{padding:7px 11px;font-size:12.5px}.mxch .bots{gap:6px}.mxch .bots button{padding:8px 2px}.mxch .bots b{font-size:11.5px;letter-spacing:-.01em}.mxch .deck{grid-template-columns:repeat(2,minmax(0,1fr))}.mxch .seg button{padding:8px 11px}.mxch .act .pill{padding:7px 12px}.mxch .chcard{padding:18px 16px;border-radius:20px}.mxch .chcard h2{font-size:30px}.mxch .pcs{grid-template-columns:repeat(3,1fr)}.mxch .chtop{columns:1}}
+@media (max-width:560px){.mxch .chud{gap:6px}.mxch .chud h1{font-size:19px;min-width:0;overflow:hidden}.mxch .chud .pill{padding:7px 11px;font-size:12.5px}.mxch .act .pill{padding:7px 12px}.mxch .chcard{padding:18px 16px;border-radius:20px}.mxch .chcard h2{font-size:30px}.mxch .chtop{columns:1}}
 html.mxeco .mxch .rg,html.mxeco .mxch svg.ov .w{animation:none!important}html.noanim .mxch *{animation-duration:.01s!important;animation-iteration-count:1!important;transition-duration:.01s!important}html.noanim .mxch .fx span{animation:chFx 1.3s steps(1) both!important}
 @media (prefers-reduced-motion:reduce){.mxch .rg,.mxch .ov .w{animation:none!important}}`;
   document.head.append(css);
@@ -791,7 +782,7 @@ html.mxeco .mxch .rg,html.mxeco .mxch svg.ov .w{animation:none!important}html.no
   bd.addEventListener("pointerup", drop); bd.addEventListener("pointercancel", drop);
   document.addEventListener("keydown", e => {
     if (box.hidden || /INPUT|TEXTAREA/.test(e.target.tagName)) return;
-    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); if (arm) { arm = null; closeAsk(); draw(); } else if (over.innerHTML && G) { over.innerHTML = ""; over.className = "cho"; } else close(); return; }
+    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); if (arm) { arm = null; closeAsk(); draw(); } else if (over.innerHTML && G) { over.innerHTML = ""; over.className = "cho"; } else LAB.torna(close); return; }
     if (!G || over.innerHTML) return;
     if (document.activeElement === bd && /^Arrow|^Enter$|^ $/.test(e.key)) { e.preventDefault(); if (cur < 0) { cur = G.flip ? 60 : 4; return draw(); } if (e.key === "Enter" || e.key === " ") { tap(cur); return; } const [x, y] = xy(cur), d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key], a = Math.max(0, Math.min(7, x + d[0])), b = Math.max(0, Math.min(7, y + d[1])); cur = G.flip ? b * 8 + 7 - a : (7 - b) * 8 + a; return draw(); }
     if (e.key === "ArrowLeft") look((G.view == null ? G.mv.length : G.view) - 1); else if (e.key === "ArrowRight" && G.view != null) look(G.view + 1);
@@ -826,36 +817,77 @@ html.mxeco .mxch .rg,html.mxeco .mxch svg.ov .w{animation:none!important}html.no
   const rseed = () => Math.random() * 2 ** 31 | 0;
 
   // ------------------------------------------------------------------ schermate
-  function show(html, dim) { over.className = "cho" + (dim ? " dim" : ""); over.innerHTML = html; over.scrollTop = 0; }
-  const seg = (id, L, v) => `<div class="seg" id="${id}">${L.map((t, i) => `<button type="button" data-v="${i}" class="${i === v ? "on" : ""}" aria-pressed="${i === v}">${t}</button>`).join("")}</div>`;
+  // sono pagine di MILKeX (stile in milk-lab.css, da .chp in giù); la partita tiene il suo
+  const LAB = window.MX_LAB, { el } = LAB;
+  let vedi = null;   // chi tiene d'occhio la misura del tavolo aperto
+  function show(html, cls = "") { if (vedi) vedi.disconnect(); vedi = null; over.className = "cho"; over.innerHTML = `<div class="mxlab chp ${cls}">${html}</div>`; return over.firstChild; }
+  const seg = (id, L, v, et) => `<div class="chp-seg" id="${id}" role="group" aria-label="${et}">${L.map((t, i) => `<button type="button" data-v="${i}" class="${i === v ? "on" : ""}" aria-pressed="${i === v}">${t}</button>`).join("")}</div>`;
   const onSeg = (id, fn) => { $("#" + id).onclick = e => { const b = e.target.closest("button"); if (!b) return; SFX("clic"); $("#" + id).querySelectorAll("button").forEach(x => { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", x === b); }); fn(+b.dataset.v); }; };
+  // chi gioca contro di te siede dietro i suoi pezzi: figura e tavolino hanno la stessa inquadratura e si sovrappongono. Mappamondo e mucche stanno invece per terra, a sinistra
+  const PROF = 104, TV = LAB.TAVOLO;
+  const duo = (chi, z, mossa) => el("span", { class: "cht-duo" + (chi.startsWith("bot-") ? "" : " terra") }, LAB.pezzo(chi, z), LAB.pezzo(mossa ? "mossa" : "tav", z));
+  // disegna muro e legno sotto un piano già montato: H in unità; S viene da LAB.scala
+  function legno(p, H, S, prof) {
+    const cv = p.querySelector("canvas"), r = p.getBoundingClientRect(), k = S.p, q = S.z, W = Math.ceil(r.width / k), h = Math.ceil(H * q); cv.style.width = W * k + "px"; cv.style.height = h * k + "px";
+    // ombre: [centro x, altezza dal fondo, raggi] in unità, dal bordo sinistro dell'immagine
+    const O = i => /t-(tav|mossa)-/.test(i.src) ? [172, 40, 84, 26] : /t-bot-/.test(i.src) ? [84, 88, 66, 14] : [i.width / q * .47, 5, i.width / q * .42, 5];
+    LAB.piano(cv, W, h, Math.round(prof * q), [...p.querySelectorAll("img")].map(i => { const n = i.getBoundingClientRect(), [x, y, a, b] = O(i); return [(n.left - r.left) / k + x * q, h - (n.bottom - r.top) / k + y * q, a * q, b * q].map(Math.round); }), q);
+  }
+  // chiama fn quando cambia la misura di e, o il tema
+  function segui(e, fn) { let ora = ""; const go = () => { const c = [e.clientWidth, e.clientHeight, document.documentElement.dataset.theme].join(); if (!e.clientWidth || c === ora) return; ora = c; fn(e.clientWidth, e.clientHeight); }, a = new ResizeObserver(go), b = new MutationObserver(go); a.observe(e); b.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] }); vedi = { disconnect() { a.disconnect(); b.disconnect(); } }; go(); return () => { ora = ""; go(); }; }
+
+  let visi = [];
+  // il menu: sei seduto al tavolo, di fronte hai l'ultimo avversario
   function home() {
     stopBot(); NET.quit(); G = null; els.clear(); bd.innerHTML = ""; for (const i of ["#chOpp", "#chMe", "#chAbs", "#chMvs", "#chAct", "#chMsg", "#chAsk"]) $(i).innerHTML = ""; $("#chNew").hidden = true; $(".chmain").style.visibility = "hidden";
-    const d = LS.get(SAVE, null), R = rating();
-    show(`<div class="chcard"><h2>Muu<em>-</em>Chess</h2><p>Scacchi, con in più le leggi della fisica. A ogni turno guadagni un quanto di energia ${HW}: spendilo per attraversare una torre per effetto tunnel, o per mettere un cavallo in due case insieme.</p>
-      ${R.n ? `<div class="elo">${R.elo}<small>il tuo Elo contro i bot, ${R.n} ${R.n === 1 ? "partita" : "partite"}</small></div>` : ""}
-      <div class="hm">${d ? `<button type="button" data-g="r">${pic(4)}<b>Riprendi la partita</b><span>${d.mode === "bot" ? "contro " + esc(BOTS[d.bot].n) : "in due, su questo dispositivo"}, mossa ${(d.mv.length >> 1) + 1}</span></button>` : ""}
-      <button type="button" data-g="b">${pic(-2)}<b>Gioca contro un bot</b><span>otto mucche scienziate, da 400 a 2200 Elo</span></button>
-      <button type="button" data-g="n">${pic(5)}<b>Gioca online</b><span>contro una persona vera, con classifica Elo</span></button>
-      <button type="button" data-g="l">${pic(-1)}<b>In due qui</b><span>vi passate il dispositivo, o girate la scacchiera</span></button></div></div>`);
-    if (KX) over.querySelector(".hm").after(KX.row("chess", 0, { done: () => { if (!G) home(); } }));
-    over.querySelector(".chcard").append(window.MX_ECO.row());
-    over.querySelector(".hm").onclick = e => { const b = e.target.closest("button"); if (!b) return; SFX("clic"); ({ r: resume, b: () => setup("bot"), n: () => setup("net"), l: () => setup("local") })[b.dataset.g](); };
+    const d = LS.get(SAVE, null), R = rating(), chi = "bot-" + BOTS[d && d.mode === "bot" ? d.bot : cfg.bot].id, vai = k => { SFX("clic"); ({ r: resume, b: () => setup("bot"), n: () => setup("net"), l: () => setup("local") })[k](); };
+    const p = show('<div class="chp-b"></div><div class="chp-f"></div>', "chp-casa"), corpo = p.firstChild, piede = p.lastChild;
+    const voce = (g, nome, fig, pri) => el("button", { type: "button", class: "lab-ogg", "data-g": g, onclick: () => vai(g) }, el("span", { class: "lab-fig" + (pri ? "" : " dietro") }, fig), el("span", { class: "lab-et" }, el("span", { class: "lab-nome" + (pri ? " pri" : "") }, LAB.via(), el("span", {}, nome))));
+    const titolo = el("div", { class: "cht-t" }, el("h2", { "aria-label": "Muu-Chess" }, window.MX_GUI3 ? window.MX_GUI3.text("Muu-Chess", { h: innerWidth < 350 ? 25 : innerWidth < 380 ? 28 : innerWidth < 700 || innerHeight < 500 ? 32 : 52, w: 420, a: "l" }) : "Muu-Chess"));
+    const monta = (w, h) => {
+      const alta = w < 700 || h > w, a = document.activeElement, tieni = corpo.contains(a) ? a.dataset.g : "", et = alta ? 64 : innerHeight < 500 ? 44 : 68, piu = d ? alta ? 48 : 40 : 0; corpo.replaceChildren();
+      // telefono: due piani, con la scacchiera larga almeno metà schermo; se in altezza non ci stanno si stringe un po'
+      const testa = k => Math.max(6, Math.ceil(58 / k) - 8), suolo = k => TV.tav[1] + testa(k) + TV.globo[1] + 20;
+      let S = LAB.scala(LAB.TZOOM, alta ? w * .96 / TV.tav[0] : Math.min(w / (TV.tav[0] + 2 * TV.due[0] + 50), (h - et - piu) / (TV.tav[1] + 8))); if (alta) while (S.k * suolo(S.k) + et * 2 + piu > h && S.k * TV.tav[0] > w * .5) { const T = LAB.scala(LAB.TZOOM, S.k - .03); if (T.k >= S.k) break; S = T; }
+      const centro = el("div", { class: "cht-c" }, voce(d ? "r" : "b", d ? "Riprendi la partita" : "Gioca contro un bot", duo(chi, S.z, !!d), 1), d && el("button", { type: "button", class: "lab-btn", "data-g": "b", onclick: () => vai("b") }, "Nuova contro un bot"));
+      const n = voce("n", "Gioca online", LAB.pezzo("globo", S.z)), l = voce("l", "In due qui", LAB.pezzo("due", S.z)), riga = (prof, colonne, ...c) => { const e = el("div", { class: "cht", style: `--k:${S.k}px;grid-template-columns:${colonne}` }, el("canvas", { "aria-hidden": "true" }), c); e.prof = prof; return e; };
+      const P = alta ? [riga(PROF, "minmax(0,1fr)", centro), riga(20, "1fr 1fr", n, l)] : [riga(PROF, `minmax(0,1fr) ${TV.tav[0] * S.k + 20}px minmax(0,1fr)`, n, centro, l)]; P[0].append(titolo); for (const t of titolo.querySelectorAll(".gm-rec")) t.remove(); if (R.n) P[0].append(el("div", { class: "gm-rec" }, el("span", {}, "Il tuo Elo"), el("b", {}, String(R.elo)), el("span", {}, "contro i bot"))); corpo.append(...P);
+      const minimi = alta ? [TV.tav[1] + testa(S.k), TV.globo[1] + 20] : [TV.tav[1] + 8], E = P.map((x, i) => { x.style.setProperty("--st", minimi[i] * S.k + "px"); return x.offsetHeight - minimi[i] * S.k; }), resto = Math.max(0, Math.floor((h - E.reduce((x, y) => x + y, 0)) / S.k) - minimi.reduce((x, y) => x + y, 0));
+      P.forEach((x, i) => { const H = Math.ceil(minimi[i] + (alta ? i ? Math.floor(resto * .25) : Math.floor(resto * .75) : resto)); x.style.setProperty("--st", H * S.k + "px"); legno(x, H, S, x.prof); });
+      if (tieni) corpo.querySelector(`[data-g="${tieni}"]`)?.focus({ preventScroll: true });
+    };
+    if (!visi.length) visi = BOTS.map(b => { const i = new Image(); i.src = `${BASE}lab/t-viso-${b.id}-${document.documentElement.dataset.theme === "dark" ? "n" : "g"}.webp`; return i; });   // i ritratti sono pronti prima di aprire la scelta
+    segui(corpo, monta); LAB.frecce(corpo, "[data-g]"); corpo.querySelector(`[data-g="${d ? "r" : "b"}"]`).focus({ preventScroll: true });
+    piede.innerHTML = d ? `<p>${`Partita sospesa ${d.mode === "bot" ? "contro " + esc(BOTS[d.bot].n) : "in due, su questo dispositivo"}, alla mossa ${(d.mv.length >> 1) + 1}.`}</p>` : "";
+    if (KX) piede.append(KX.row("chess", 0, { done: () => { if (!G) home(); } })); piede.append(LAB.eco());
   }
+  // una pagina con chi hai di fronte da una parte e il resto dall'altra. chi() → [figura, testo]
+  function pagina(html, piede, chi) {
+    const p = show(`<div class="chp-b chp-due"><div class="chp-lato"><div class="cht"></div><div class="chp-chi" aria-live="polite"></div></div><div class="chp-sc">${html}</div></div><div class="chp-f">${piede}</div>`), t = p.querySelector(".cht"), lato = p.querySelector(".chp-lato");
+    const rifai = segui(p.querySelector(".chp-due"), () => {
+      const [f, tx] = chi(); p.querySelector(".chp-chi").innerHTML = tx; t.style.height = ""; t.replaceChildren(el("canvas", { "aria-hidden": "true" }));
+      if (innerWidth < 900 && innerHeight >= 500) {   // telefono: una fascia
+        const S = LAB.scala(LAB.TZOOM, Math.min(.85, innerWidth * .56 / TV.tav[0])), H = TV.tav[1] + 4; t.style.cssText = `--k:${S.k}px;height:${H * S.k}px`; t.append(duo(f, S.z)); return legno(t, H, S, PROF);
+      }
+      const w = lato.clientWidth, h = t.clientHeight, S = LAB.scala(LAB.TZOOM, Math.min(w / (TV.tav[0] + 8), h / (TV.tav[1] + 8))); t.style.cssText = `--k:${S.k}px`; t.append(duo(f, S.z)); legno(t, Math.ceil(h / S.k), S, PROF);
+    });
+    return { p, rifai };
+  }
+  const ONLINE = ["globo", "<b>Online</b><p>Contro una persona vera, con la classifica Elo.</p>"];
   function setup(mode) {
-    const bot = mode === "bot";
-    show(`<div class="chcard big"><h2>${bot ? "Contro un <em>bot</em>" : mode === "net" ? "Partita <em>online</em>" : "In due, <em>qui</em>"}</h2>
-      ${bot ? `<h3>Con chi giochi</h3><div class="bots" id="chBots">${BOTS.map((b, i) => `<button type="button" data-i="${i}" class="${i === cfg.bot ? "on" : ""}"><canvas></canvas><b>${esc(b.s)}</b><small>${b.elo}</small></button>`).join("")}</div><div class="dsc" id="chBd2" style="min-height:44px"></div>` : ""}
-      <h3>Regole</h3>${seg("sPw", ["Con le abilità", "Scacchi classici"], cfg.pw ? 0 : 1)}
-      <div id="chDk"><h3>Le tue quattro abilità</h3><div class="deck">${KS.map(k => `<button type="button" class="abb" data-k="${k}">${AB[k].i}<span class="nn">${AB[k].n}</span><small>${E.COST[k]} ${HW}</small></button>`).join("")}</div><div class="dsc" id="chDs">Tocca un'abilità per leggere cosa fa e sceglierla.${mode === "local" ? " Valgono per tutti e due." : ""}</div>${bot && kab() ? `<p style="margin-top:8px;font-size:13.500px;color:var(--c-mut)"><b style="color:var(--c-ink);font-weight:500">${KX.eq("chess", "abil").n}</b>, dalla tua collezione: ${KX.eq("chess", "abil").e[0].toLowerCase() + KX.eq("chess", "abil").e.slice(1)} Con questa abilità la partita non conta per l'Elo.</p>` : ""}</div>
-      ${bot ? `<h3>Colore</h3>${seg("sCol", ["Bianco", "Nero", "A caso"], cfg.col)}` : ""}
-      <h3>Tempo</h3>${seg("sTc", (mode === "net" ? TCS.slice(1) : TCS).map(t => t[0]), mode === "net" ? cfg.ntc - 1 : cfg.tc)}<p style="margin-top:8px;font-size:13px;color:var(--c-mut)">Minuti a testa, più i secondi che guadagni a ogni mossa.${mode === "net" ? " Se accetti la sfida di un'altra persona valgono le tue scelte, se la mandi valgono le sue." : ""}</p>
-      <div class="chrow end"><button class="chgo" type="button" id="sGo">${mode === "net" ? "Entra in sala" : "Inizia"}</button><button class="pill" type="button" id="sBk">Indietro</button></div></div>`);
-    if (bot) { const ds = () => { const b = BOTS[cfg.bot]; $("#chBd2").innerHTML = `<b>${esc(b.n)}</b>. ${esc(b.b)}${cfg.pw ? ` Le sue abilità: ${b.d.map(k => AB[k].n.toLowerCase()).join(", ")}.` : ""}`; }; ds();
-      $("#chBots").querySelectorAll("button").forEach((b, i) => { face(b.querySelector("canvas"), BOTS[i].id); b.onclick = () => { SFX("clic"); cfg.bot = i; keep(); $("#chBots").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); ds(); }; }); setup.ds = ds; onSeg("sCol", v => { cfg.col = v; keep(); }); }
-    const dk = $("#chDk"), ok = () => { dk.hidden = !cfg.pw; const bad = cfg.pw && cfg.deck.length !== 4; $("#sGo").disabled = bad; $("#sGo").textContent = bad ? `Scegline ancora ${4 - cfg.deck.length}` : mode === "net" ? "Entra in sala" : "Inizia"; dk.querySelectorAll(".abb").forEach(b => { const on = cfg.deck.includes(+b.dataset.k); b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); }); };
-    dk.querySelectorAll(".abb").forEach(b => b.onclick = () => { SFX("clic"); const k = +b.dataset.k, i = cfg.deck.indexOf(k); let full = false; if (i >= 0) cfg.deck.splice(i, 1); else if (cfg.deck.length < 4) cfg.deck.push(k); else full = true; if (cfg.deck.length === 4) keep(); $("#chDs").innerHTML = `<b>${AB[k].n}</b>. ${AB[k].r}${full ? " <b>Ne hai già quattro: togline una per sceglierla.</b>" : ""}`; ok(); });
-    onSeg("sPw", v => { cfg.pw = v ? 0 : 1; keep(); ok(); if (bot) setup.ds(); }); onSeg("sTc", v => { if (mode === "net") cfg.ntc = v + 1; else cfg.tc = v; keep(); }); ok();
+    const bot = mode === "bot", ka = bot && kab() ? KX.eq("chess", "abil") : null, tema = () => document.documentElement.dataset.theme === "dark" ? "n" : "g";
+    const { rifai } = pagina(`<h2>${bot ? "Contro un bot" : mode === "net" ? "Partita online" : "In due qui"}</h2>
+      ${bot ? `<h3>Avversario</h3><div class="chp-bots" id="chBots">${BOTS.map((b, i) => `<button type="button" data-i="${i}" class="chp-bot ${i === cfg.bot ? "on" : ""}" aria-pressed="${i === cfg.bot}"><i></i><span>${esc(b.s)}<small>${b.elo}</small></span></button>`).join("")}</div>` : ""}
+      <h3>Regole</h3>${seg("sPw", ["Con le abilità", "Scacchi classici"], cfg.pw ? 0 : 1, "Regole")}
+      <div id="chDk"><h3>Le tue abilità<small id="chQn"></small></h3><div class="chp-abs">${KS.map(k => `<button type="button" class="chp-ab" data-k="${k}">${AB[k].i}<span>${AB[k].n}</span><span class="q">${E.COST[k]} ${HW}</span></button>`).join("")}</div><p class="chp-dsc" id="chDs" aria-live="polite">Scegline quattro. Tocca un'abilità per leggere cosa fa.${mode === "local" ? " Valgono per tutti e due." : ""}</p>${ka ? `<p class="chp-nota"><b>${ka.n}</b>, dalla tua collezione: ${ka.e[0].toLowerCase() + ka.e.slice(1)} Con questa abilità la partita non conta per l'Elo.</p>` : ""}</div>
+      <div class="chp-riga">${bot ? `<div><h3>Colore</h3>${seg("sCol", ["Bianco", "Nero", "A caso"], cfg.col, "Colore")}</div>` : ""}
+      <div><h3>Tempo</h3>${seg("sTc", (mode === "net" ? TCS.slice(1) : TCS).map(t => t[0]), mode === "net" ? cfg.ntc - 1 : cfg.tc, "Tempo")}</div></div><p class="chp-nota">Minuti a testa, più i secondi che guadagni a ogni mossa.${mode === "net" ? " Se accetti la sfida di un'altra persona valgono le tue scelte, se la mandi valgono le sue." : ""}</p>`,
+      `<button class="lab-btn pri" type="button" id="sGo"></button><button class="lab-btn" type="button" id="sBk">Indietro</button>`,
+      () => { if (bot) { const b = BOTS[cfg.bot]; $("#chBots").querySelectorAll("i").forEach((x, i) => x.style.setProperty("--f", `url("${BASE}lab/t-viso-${BOTS[i].id}-${tema()}.webp")`)); return ["bot-" + b.id, `<b>${esc(b.n)}</b> <span class="num">${b.elo}</span><p>${esc(b.b)}${cfg.pw && innerWidth >= 900 ? ` Le sue abilità: ${b.d.map(k => AB[k].n.toLowerCase()).join(", ")}.` : ""}</p>`]; } return mode === "net" ? ONLINE : ["due", "<b>In due</b><p>Vi passate il dispositivo, o girate la scacchiera.</p>"]; });
+    if (bot) { $("#chBots").querySelectorAll("button").forEach((b, i) => b.onclick = () => { SFX("clic"); cfg.bot = i; keep(); $("#chBots").querySelectorAll("button").forEach(x => { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", x === b); }); rifai(); }); LAB.frecce($("#chBots"), "button"); onSeg("sCol", v => { cfg.col = v; keep(); }); }
+    const dk = $("#chDk"), ok = () => { dk.hidden = !cfg.pw; const bad = cfg.pw && cfg.deck.length !== 4; $("#chQn").textContent = cfg.deck.length + " di 4"; $("#sGo").disabled = bad; $("#sGo").textContent = bad ? `Scegline ancora ${4 - cfg.deck.length}` : mode === "net" ? "Entra in sala" : "Inizia"; dk.querySelectorAll(".chp-ab").forEach(b => { const on = cfg.deck.includes(+b.dataset.k); b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); }); };
+    dk.querySelectorAll(".chp-ab").forEach(b => b.onclick = () => { SFX("clic"); const k = +b.dataset.k, i = cfg.deck.indexOf(k); let full = false; if (i >= 0) cfg.deck.splice(i, 1); else if (cfg.deck.length < 4) cfg.deck.push(k); else full = true; if (cfg.deck.length === 4) keep(); $("#chDs").innerHTML = `<b>${AB[k].n}</b>. ${AB[k].r}${full ? " <b>Ne hai già quattro: togline una per sceglierla.</b>" : ""}`; ok(); }); LAB.frecce(dk, ".chp-ab");
+    onSeg("sPw", v => { cfg.pw = v ? 0 : 1; keep(); ok(); if (bot) rifai(); }); onSeg("sTc", v => { if (mode === "net") cfg.ntc = v + 1; else cfg.tc = v; keep(); }); ok();
     $("#sBk").onclick = () => { SFX("clic"); if (cfg.deck.length !== 4) cfg.deck = [5, 6, 7, 8]; home(); };
     $("#sGo").onclick = () => { SFX("clic"); keep(); if (mode === "net") return NET.find();
       const t = TCS[cfg.tc], tc = t[1] ? [t[1], t[2]] : null, my = mask(cfg.deck), base = { mode, pw: !!cfg.pw, seed: rseed(), tc };
@@ -864,14 +896,14 @@ html.mxeco .mxch .rg,html.mxeco .mxch svg.ov .w{animation:none!important}html.no
   }
   function rules() {
     const keepScreen = G;
-    show(`<div class="chcard big"><h2>Come si <em>gioca</em></h2><p>Le regole sono quelle degli scacchi: vince chi dà scacco matto. In più ogni pezzo nasconde un po' di fisica, e chi muove può usare un'abilità.</p>
-      <div class="pcs">${[[6, "Re", "ħ, il quanto di azione"], [5, "Donna", "la funzione d'onda ψ"], [4, "Torre", "una buca di potenziale"], [3, "Alfiere", "un integrale"], [2, "Cavallo", "una mucca, ovviamente"], [1, "Pedone", "bianco e⁻, nero e⁺"]].map(([p, n, t]) => `<span><div>${pic(p === 1 || p === 2 ? -p : p)}</div><b>${n}</b>${t}</span>`).join("")}</div>
+    show(`<div class="chp-b chp-tx"><h2>Come si gioca</h2><p>Le regole sono quelle degli scacchi: vince chi dà scacco matto. In più ogni pezzo nasconde un po' di fisica, e chi muove può usare un'abilità.</p>
+      <div class="chp-pz">${[[6, "Re", "ħ, il quanto di azione"], [5, "Donna", "la funzione d'onda ψ"], [4, "Torre", "una buca di potenziale"], [3, "Alfiere", "un integrale"], [2, "Cavallo", "una mucca, ovviamente"], [1, "Pedone", "bianco e⁻, nero e⁺"]].map(([p, n, t]) => `<div><i>${pic(p === 1 || p === 2 ? -p : p)}</i><b>${n}</b>${t}</div>`).join("")}</div>
       <h3>Energia</h3><p>All'inizio di ogni tuo turno guadagni un quanto ${HW}, fino a otto. Un'abilità si gioca al posto della mossa e costa quanti. Prima della partita ne scegli quattro su dieci.</p>
       <p>Nessuna abilità agisce sul re e nessuna dà scacco da sola: lo scacco viene sempre da una mossa normale. Però un'abilità può salvarti da uno scacco, quindi è matto solo quando nemmeno quelle bastano. Un pezzo in sovrapposizione non può usare altre abilità né subirle.</p>
-      <h3>Le dieci abilità</h3>${KS.map(k => `<div class="rl">${AB[k].i}<b>${AB[k].n}<small>${E.COST[k]} ${HW}</small></b><em>${AB[k].f}</em><div><p>${AB[k].r}</p><p>${AB[k].p}</p></div></div>`).join("")}
-      <h3>I bot</h3><p>Il punteggio dei bot è indicativo: viene da partite giocate fra di loro, a scacchi classici.</p>
-      <div class="chrow end"><button class="chgo" type="button" id="rOk">Ho capito</button></div></div>`, true);
-    $("#rOk").onclick = () => { SFX("clic"); if (keepScreen) { over.innerHTML = ""; over.className = "cho"; } else home(); };
+      <h3>Le dieci abilità</h3><div class="chp-el">${KS.map(k => `<div>${AB[k].i}<b>${AB[k].n}<small>${E.COST[k]} ${HW}</small></b><em>${AB[k].f}</em><p>${AB[k].r}</p><p>${AB[k].p}</p></div>`).join("")}</div>
+      <h3>I bot</h3><p>Il punteggio dei bot è indicativo: viene da partite giocate fra di loro, a scacchi classici.</p></div>
+      <div class="chp-f"><button class="lab-btn pri" type="button" id="rOk">Ho capito</button></div>`);
+    $("#rOk").onclick = () => { SFX("clic"); if (keepScreen) { over.innerHTML = ""; over.className = "cho"; } else home(); }; $("#rOk").focus({ preventScroll: true });
   }
   $("#chRules").onclick = () => { SFX("clic"); if (NET.lobby()) return; rules(); };
   $("#chNew").onclick = () => { SFX("clic"); if (G && G.mode === "net" && !G.over) return ask("Se esci adesso perdi la partita. Esci?", [["Esci", () => home()], ["Resta", null]]); home(); };
@@ -889,15 +921,15 @@ html.mxeco .mxch .rg,html.mxeco .mxch svg.ov .w{animation:none!important}html.no
     const parse = ch => { const [t, p] = String(ch || "").split("|"), i = Math.max(1, Math.min(TCS.length - 1, +t || 3)); return { tc: TCS[i], pw: p !== "0" }; }, label = ch => { const o = parse(ch); return `${o.tc[0]}, ${o.pw ? "con abilità" : "classici"}`; };
     function quit() { inLobby = false; clearTimeout(trying); if (ws) { const w = ws; ws = null; try { if (w.readyState === 1) w.send('{"t":"quit"}'); w.close(); } catch { } } role = null; key = ""; awayF = false; pend = null; }
     function askName(then) {
-      show(`<div class="chcard"><h2>Come ti <em>chiami</em>?</h2><p>È il nome che vede chi gioca contro di te e che compare in classifica.</p><div class="mxname"><div><input maxlength="18" placeholder="es. Marco" autocomplete="nickname" aria-label="Il tuo nome"><button type="button">Entra</button></div></div><button class="pill" type="button" id="nBk">Indietro</button></div>`);
+      pagina(`<h2>Come ti chiami?</h2><p>È il nome che vede chi gioca contro di te e che compare in classifica.</p><div class="mxname"><div><input maxlength="18" placeholder="es. Marco" autocomplete="nickname" aria-label="Il tuo nome"><button type="button">Entra</button></div></div>`, `<button class="lab-btn" type="button" id="nBk">Indietro</button>`, () => ONLINE);
       const inp = over.querySelector("input"), ok = () => { const v = inp.value.trim(); if (v.length < 2) return inp.focus(); try { localStorage.setItem(window.MX_NAME_KEY || "milkex.games.name", v); } catch { } then(); };
       over.querySelector(".mxname button").onclick = ok; inp.addEventListener("keydown", e => { e.stopPropagation(); if (e.key === "Enter") ok(); }); $("#nBk").onclick = () => setup("net"); setTimeout(() => inp.focus(), 50);
     }
     async function find() {
       const t = await tok(); if (!name() && !t) return askName(find);
       quit(); G = null; stopBot(); $(".chmain").style.visibility = "hidden"; $("#chNew").hidden = true; me = name(); inLobby = true; quick = false; asking = null; list = []; mine = `${cfg.ntc}|${cfg.pw ? 1 : 0}`;
-      show(`<div class="chcard"><h2>Sala <em>d'attesa</em></h2><p>Le tue scelte: ${label(mine)}. Sfida una persona dell'elenco oppure resta qui: anche le altre vedono te.</p><div id="lAsk"></div><ul class="lob" id="lList"><li class="empty">Mi collego alla sala…</li></ul><p id="lMsg" aria-live="polite"></p>
-        <div class="chrow"><button class="chgo" type="button" id="lQ">Primo disponibile</button><button class="pill" type="button" id="lB">Gioca contro un bot</button><button class="pill" type="button" id="lX">Indietro</button></div></div>`);
+      pagina(`<h2>Sala d'attesa</h2><p>Le tue scelte: ${label(mine)}. Sfida una persona dell'elenco oppure resta qui: anche le altre vedono te.</p><div id="lAsk"></div><ul class="lob" id="lList"><li class="empty">Mi collego alla sala…</li></ul><p id="lMsg" aria-live="polite"></p>`,
+        `<button class="lab-btn pri" type="button" id="lQ">Primo disponibile</button><button class="lab-btn" type="button" id="lB">Gioca contro un bot</button><button class="lab-btn" type="button" id="lX">Indietro</button>`, () => ONLINE);
       $("#lQ").onclick = e => { SFX("clic"); quick = true; e.currentTarget.disabled = true; out({ t: "quick" }); note("Entri con la prima persona che arriva."); }; $("#lB").onclick = () => { quit(); setup("bot"); }; $("#lX").onclick = () => { SFX("clic"); quit(); setup("net"); };
       open(async () => out({ t: "find", game: "chess", name: me, ch: mine, pid: window.MX_PID ? window.MX_PID() : "", tok: t, lobby: 1 }));
     }
@@ -922,13 +954,13 @@ html.mxeco .mxch .rg,html.mxeco .mxch svg.ov .w{animation:none!important}html.no
     function lobbyList(l) {
       list = l; const u = $("#lList"); if (!u) return;
       if (!l.length) { u.innerHTML = `<li class="empty">Per ora non c'è nessun altro. Resta qui: chi arriva compare nell'elenco.</li>`; return; }
-      u.innerHTML = l.map(x => `<li>${pic(5)}<span><b style="font-weight:500">${who(x)}</b><small>${label(x.ch)}, Elo ${+x.elo || 0}</small></span><button type="button" class="pill" data-id="${esc(x.id)}"${asking ? " disabled" : ""}>${asking === x.id ? "Sfida inviata" : "Sfida"}</button></li>`).join("");
+      u.innerHTML = l.map(x => `<li>${pic(5)}<span><b style="font-weight:500">${who(x)}</b><small>${label(x.ch)}, Elo ${+x.elo || 0}</small></span><button type="button" class="lab-btn" data-id="${esc(x.id)}"${asking ? " disabled" : ""}>${asking === x.id ? "Sfida inviata" : "Sfida"}</button></li>`).join("");
       u.querySelectorAll("button").forEach(b => b.onclick = () => { SFX("clic"); const id = b.dataset.id; asking = id; askT = Date.now(); out({ t: "ask", to: id }); lobbyList(list); note("Sfida inviata: aspetto la risposta."); setTimeout(() => { if (asking === id && Date.now() - askT >= 17500) refused({ why: "late" }); }, 18000); });
     }
     function refused(m) { if (m.to && asking && m.to !== asking) return; asking = null; note(m.why === "busy" ? "Sta già rispondendo a un'altra sfida: riprova fra poco." : m.why === "gone" ? "Non è più in sala." : m.why === "late" ? "Nessuna risposta alla sfida." : `${m.name || "Dall'altra parte"} ha rifiutato la sfida.`); lobbyList(list); }
     function asked(f) {
       const d = $("#lAsk"); if (!d) return out({ t: "answer", from: f.id, ok: false }); SFX("giusto"); let n = 15;
-      d.innerHTML = `<ul class="lob"><li style="border-color:var(--c-btn);flex-wrap:wrap">${pic(-2)}<span><b style="font-weight:500">${who(f)}</b> ti sfida<small>Elo ${+f.elo || 0}, si gioca ${label(mine)}</small></span><button type="button" class="pill" data-o="1">Accetta</button><button type="button" class="pill" data-o="0">Rifiuta (<i style="font-style:normal">15</i>)</button></li></ul>`;
+      d.innerHTML = `<ul class="lob"><li style="border-color:var(--c-btn);flex-wrap:wrap">${pic(-2)}<span><b style="font-weight:500">${who(f)}</b> ti sfida<small>Elo ${+f.elo || 0}, si gioca ${label(mine)}</small></span><button type="button" class="lab-btn pri" data-o="1">Accetta</button><button type="button" class="lab-btn" data-o="0">Rifiuta (<i style="font-style:normal">15</i>)</button></li></ul>`;
       const end = ok => { clearInterval(t); d.innerHTML = ""; out({ t: "answer", from: f.id, ok }); }, t = setInterval(() => { n--; const i = d.querySelector("button i"); if (i) i.textContent = n; if (n <= 0 || !d.isConnected) end(false); }, 1000);
       d.querySelectorAll("button").forEach(b => b.onclick = () => { SFX("clic"); end(b.dataset.o === "1"); });
     }
@@ -966,9 +998,9 @@ html.mxeco .mxch .rg,html.mxeco .mxch svg.ov .w{animation:none!important}html.no
   })();
 
   // ------------------------------------------------------------------ apertura e chiusura
-  $(".mxhome").onclick = e => { e.stopPropagation(); if (G && G.mode === "net" && !G.over) return ask("Se esci adesso perdi la partita. Esci?", [["Esci", close], ["Resta", null]]); close(); };
+  $(".mxhome").onclick = e => { e.stopPropagation(); if (G && G.mode === "net" && !G.over) return ask("Se esci adesso perdi la partita. Esci?", [["Esci", close], ["Resta", null]]); LAB.torna(close); };
   const withVeil = fn => (window.MX_VEIL && !RC.contains("noanim") ? window.MX_VEIL(fn) : fn());
-  function close() { if (box.hidden) return; withVeil(() => { if (G && G.clk && G.mode !== "net" && !G.over && G.mv.length) { G.clk[G.S[E.TURN]] -= now() - G.t0; store(); } stopBot(); NET.quit(); G = null; box.hidden = true; RC.remove("mxplaying", "mxchess"); document.documentElement.style.overflow = ""; }); }
+  function close() { if (box.hidden) return; withVeil(() => { if (G && G.clk && G.mode !== "net" && !G.over && G.mv.length) { G.clk[G.S[E.TURN]] -= now() - G.t0; store(); } stopBot(); NET.quit(); G = null; if (box.contains(document.activeElement)) document.activeElement.blur(); box.hidden = true; RC.remove("mxplaying", "mxchess"); document.documentElement.style.overflow = ""; }); }
   window.MX_CHESS_CLOSE = close;
   window.MX_CHESS_OPEN = () => withVeil(() => { RC.add("mxplaying", "mxchess"); document.documentElement.style.overflow = "hidden"; box.hidden = false; dressUp(); home(); layout(); if (window.MX_SFX_PRELOAD) window.MX_SFX_PRELOAD("clic", "nightmare-colpito", "mimi-tunnel", "lab-lancio", "lab-scatola", "nightmare-raccolto"); });
   window.MX_CHESS_PIC = pic;   // per l'icona del gioco

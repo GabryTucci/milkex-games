@@ -27,8 +27,11 @@
   document.addEventListener("visibilitychange", back); addEventListener("pageshow", back); cv.addEventListener("contextrestored", back);
 
   // ---------- i tetti ----------
+  // nella home vive nella scena (milk-scene.js), che la disegna a riposo con gli stessi pixel del resto. Qui sopra passa solo quando esce: salto, scatola, lancio
+  const HOMEA = !!window.MX_HOME, HX = window.MX_HOME || {}, spot = () => HOMEA && HX.spot();
   function roofs() {
     const out = [];
+    if (HOMEA) { const z = spot(); return z ? [{ a: z.x, b: z.x, y: () => { const q = spot(); return q ? q.y : -200; }, kind: "rule" }] : out; }
     const main = document.querySelector("main"), L = main ? main.getBoundingClientRect().left : 0;
     for (const tr of document.querySelectorAll("#list tr, .screen:not(.leave) .proj")) {
       const r = tr.getBoundingClientRect();
@@ -92,7 +95,7 @@
   const max = Math.max;
   function drawCow(t, s, dead, astro, who = s) {
     if (!window.MX_COW3) return; const m = ctx.getTransform(), k = Math.hypot(m.a, m.b); if (!(k > .05)) return;
-    const px = max(1, Math.round(k / 1.900)), R = Math.min(3, k / px), w = Math.ceil(CELL[2] * R), h = Math.ceil(CELL[3] * R), F = dead ? null : FIT;
+    const px = HOMEA && !HX.bar && ctx.canvas === cv ? 2 * D : max(1, Math.round(k / 1.900)), R = Math.min(3, k / px), w = Math.ceil(CELL[2] * R), h = Math.ceil(CELL[3] * R), F = dead ? null : FIT;
     ctx.save(); if (s.tilt) ctx.rotate(s.tilt); ctx.imageSmoothingEnabled = px === 1 && !!(m.b || m.c || s.tilt);
     const f = window.MX_COW3.frame(t, s, dead, astro, F, CELL, R);
     if (!astro && !(F && (F.kxHat || F.head || F.headBack || F.neck || F.neckBack || F.legs || F.over || F.prop))) { ctx.drawImage(f.c, CELL[0] + f.dx / R, CELL[1] + f.dy / R, f.c.width / R, f.c.height / R); ctx.restore(); return; }
@@ -152,7 +155,7 @@
       const sh = ctx.createRadialGradient(0, 0, 0, 0, 0, 26); sh.addColorStop(0, "rgba(29,23,38,.25)"); sh.addColorStop(1, "rgba(29,23,38,0)");
       ctx.save(); ctx.scale(1, .2); ctx.fillStyle = sh; ctx.beginPath(); ctx.arc(0, 0, 26, 0, 6.283); ctx.fill(); ctx.restore();
     }
-    const CS = innerWidth < 700 ? .9 : 1.2; ctx.scale(dir * CS, CS);
+    const CS = HOMEA ? (spot() || { k: 1.2 }).k : innerWidth < 700 ? .9 : 1.2; ctx.scale(dir * CS, CS);
     dress(labFit()); drawCow(t, s, !!dead); dress();
     ctx.restore();
     if (s.closed > .5 && !s.air) { ctx.save(); ctx.globalAlpha = alpha * Math.min(1, (s.closed - .5) * 2); zzz(t, x + dir * 30, y - 30); ctx.restore(); }
@@ -161,9 +164,10 @@
   // ---------- nuvola quantistica del salto ----------
   const N = 320, FOG = Array.from({ length: N }, () => [(Math.random() + Math.random() - 1) * 36, -22 + (Math.random() + Math.random() - 1) * 18, Math.random() * 6.28]);
   function drawFog(t, x, y, k, dir, hot) {
+    const G = HOMEA && ctx.canvas === cv ? (spot() || { k: 1.2 }).k / 1.2 : 1;
     for (const [fx, fy, ph] of FOG) {
       const s = .5 + k * (hot ? 1.3 : .9), j = hot ? 3 : 1;
-      const px = x + fx * s * dir + Math.sin(t * .004 * j + ph) * 5 * k * j, py = y + fy * s + Math.cos(t * .005 * j + ph) * 5 * k * j;
+      const px = x + fx * G * s * dir + Math.sin(t * .004 * j + ph) * 5 * k * j, py = y + fy * G * s + Math.cos(t * .005 * j + ph) * 5 * k * j;
       ctx.fillStyle = hot ? `rgba(${ph < 2 ? "63,209,138" : ph < 4 ? "255,236,160" : "240,136,74"},${.75 * Math.min(1, k * 1.6)})`
                           : `rgba(${ph < 3 ? "123,79,214" : "240,136,74"},${.6 * Math.min(1, k * 1.6)})`;
       ctx.fillRect(px - 1, py - 1, 2, 2);
@@ -188,6 +192,8 @@
     fog(c, t, x, y, k, dir, hot) { const kk = ctx; ctx = c; try { drawFog(t, x, y, k, dir, hot); } finally { ctx = kk; } },
     // Mumù astronauta (usato da Sidereus): la stessa del tema scuro, con il casco
     astro(c, t, x, y, ang, fit) { const kk = ctx; ctx = c; dress(fit); try { drawAstro(t, x, y, ang); } finally { ctx = kk; dress(); } },
+    // Mumù in piedi, con le stesse pose di Mimì (Mimì e Mumù nel Muultiverso)
+    mumu(c, t, s, fit) { const k = ctx; ctx = c; dress(fit); try { drawCow(t, s, false, true); } finally { ctx = k; dress(); } },
     // Mimì (o Mumù) col caschetto da cantiere, per la finestra delle novità
     site(cv, mumu) {
       const c = cv.getContext("2d"), hat = { pal: null, kxHat(x) { x.translate(2.4, -6.4); x.rotate(-.12); x.fillStyle = "#f5c518"; x.beginPath(); x.moveTo(-6.500, 0); x.quadraticCurveTo(-6, -8, 0, -8); x.quadraticCurveTo(6, -8, 6.500, 0); x.fill(); x.fillStyle = "#ffe27a"; x.fillRect(-4.500, -5.500, 2, 3); x.fillStyle = "#d99a10"; x.fillRect(-1, -9, 2.400, 8); x.fillStyle = "#e0a916"; x.fillRect(-7.500, -1, 17.500, 2.200); } }, pose = { p: 0, walk: 0, crouch: 0, lie: 0, graze: 0, chew: 1, closed: 0, moo: 0 };
@@ -208,18 +214,20 @@
     rest: { lie: 1, graze: 0, chew: 1, closed: 0 },
     sleep: { lie: 1, graze: 0, chew: 0, closed: 1 },
     stand: { lie: 0, graze: 0, chew: 0, closed: 0 },
+    walk: { lie: 0, graze: 0, chew: 0, closed: 0 },
   };
-  function setAct(a, t) { cow.act = a; Object.assign(want, ACTS[a], { walk: 0 }); cow.actUntil = t + rand(4000, 9000); }
+  function setAct(a, t) { cow.act = a; Object.assign(want, ACTS[a], { walk: a === "walk" ? 1 : 0 }); cow.actUntil = t + (HOMEA ? a === "walk" ? rand(2500, 6000) : rand(9000, 20000) : rand(4000, 9000)); if (a === "walk" && Math.random() < .5) cow.dir = -cow.dir; }
   function nextAct(t) {
-    const from = cow.act, opts = from === "sleep" ? ["rest", "rest", "stand"] : from === "rest" ? ["sleep", "graze", "stand"] : ["graze", "rest", "stand", "sleep"];
+    const from = cow.act, opts = HOMEA ? (from === "sleep" ? ["rest", "stand"] : from === "rest" ? ["sleep", "stand"] : ["graze", "graze", "rest", "stand"]) : from === "sleep" ? ["rest", "rest", "stand"] : from === "rest" ? ["sleep", "graze", "stand"] : ["graze", "rest", "stand", "sleep"];
     setAct(opts[Math.floor(Math.random() * opts.length)], t);
   }
   function startStay(t) {
     cow.leaving = 0;
+    if (HOMEA) { setAct("stand", t); cow.dir = 1; cow.until = Infinity; return; }
     if (cow.roof.kind === "spot") { setAct(Math.random() < .5 ? "graze" : "stand", t); cow.until = t + rand(9000, 22000); }
     else { cow.act = null; Object.assign(want, ACTS.stand, { walk: 1 }); cow.until = t + rand(5000, 11000); }
   }
-  const same = (a, b) => a.kind === b.kind && (a.kind === "row" ? Math.abs(a.y() - b.y()) < 2 : a.i === b.i);
+  const same = (a, b) => a.kind === b.kind && (a.kind === "row" ? Math.abs(a.y() - b.y()) < 2 : a.i === b.i);   // "rule" è uno solo
   function pickRoof(rs, from) {
     const cands = rs.filter(r => !same(r, from) && Math.abs((r.a + r.b) / 2 - cow.x) < 700);
     const pref = cands.filter(r => r.kind === "spot" && window.MILK_SPOTS?.[r.i]?.orb);
@@ -240,14 +248,15 @@
     const dt = Math.min(80, t - last); last = t;
     ctx.setTransform(D, 0, 0, D, 0, 0); ctx.clearRect(0, 0, W, H);
     if (innerWidth !== W || innerHeight !== H) size();
+    if (HOMEA) { HX.away = light() ? BOX.state !== "out" || !!BOX.anim || !!cow.jump || !!EXC.t0 : !!(AST.drag || AST.free); if (HX.bar) HX.away = true; HX.dead = cow.dead; HX.pose = null; }
     if (off() || !document.querySelector("main") || (window.MX_PLAYGROUND && !window.MX_PLAYGROUND())) return;
     if (!light()) return true;
     if (!roofCache || t - roofAt > 400) { roofCache = roofs(); roofAt = t; }   // misurare la pagina costa: ogni 0,4 s basta
     const rs = roofCache;
-    if (!rs.length) return;
+    if (!rs.length) { window.MILK_COW = null; cow.roof = null; cow.jump = null; return; }
     if (!cow.jump) {
       const cur = cow.roof && rs.find(r => same(r, cow.roof));
-      if (!cur) { cow.roof = rs.find(r => r.kind === "row") || rs[0]; cow.x = cow.roof.a + 40; startStay(t); }
+      if (!cur) { cow.roof = rs.find(r => r.kind === "row") || rs[0]; cow.x = HOMEA ? cow.roof.a : cow.roof.a + 40; startStay(t); }
       else cow.roof = cow.roof.kind === cur.kind && cow.roof.i === cur.i && cow.roof.kind === "spot" ? cow.roof : cur;
     }
     for (const k in want) pose[k] += (want[k] - pose[k]) * Math.min(1, dt / RATE[k] * 2.2);
@@ -264,7 +273,8 @@
       return;
     }
     if (BOX.state === "boxed") return;
-    window.MILK_COW = { x: cow.x, y: cow.roof.y() };
+    if (HOMEA && !cow.jump) cow.x = cow.roof.a;   // la pagina si è mossa: la mucca sta dov'è la scena
+    window.MILK_COW = { x: cow.x, y: cow.roof.y() - (HOMEA ? 38 : 0), foot: cow.roof.y() };
 
     if (DRAG) {
       const fog = .35 + .25 * Math.sin(t * .02);
@@ -279,11 +289,11 @@
       // sui progetti: livello subito sopra (il più vicino più in alto); sugli orbitali come prima
       const y0 = cow.roof.y();
       const up = cow.roof.kind === "row" ? rs.filter(r => r.kind === "row" && !same(r, cow.roof) && r.y() < y0 - 4).sort((a, b) => b.y() - a.y())[0] : null;
-      const to = cow.roof.kind === "row" ? up : pickRoof(rs, cow.roof);
+      const to = cow.roof.kind === "row" ? up : HOMEA ? rs[0] : pickRoof(rs, cow.roof);
       if (to) {
         const x1 = to.kind === "spot" ? (to.a + to.b) / 2 : Math.max(to.a, Math.min(to.b, cow.x + (Math.random() - .5) * 260));
         cow.dir = x1 >= cow.x ? 1 : -1;
-        cow.jump = { t0: t - 250, dur: 1500, x0: cow.x, y0: cow.roof.y(), x1, to, h: 130 + Math.abs(x1 - cow.x) * .3, hot: true, home: { roof: cow.roof, x: cow.x } };
+        cow.jump = { t0: t - 250, dur: 1500, x0: cow.x, y0: cow.roof.y(), x1, to, h: HOMEA ? Math.min(90, cow.roof.y() - 80) : 130 + Math.abs(x1 - cow.x) * .3, hot: true, home: { roof: cow.roof, x: cow.x } };
       } else { EXC.t0 = t; EXC.dur = 700; }
       Object.assign(pose, { lie: 0, graze: 0, closed: 0, walk: 0 }); Object.assign(want, ACTS.stand, { walk: 0 }); cow.act = null;
     }
@@ -307,7 +317,7 @@
         cow.roof = j.to; cow.x = j.x1; cow.dead = after;
         const h = j.home, x1 = Math.max(h.roof.a, Math.min(h.roof.b, h.x));
         cow.dir = x1 >= cow.x ? 1 : -1;
-        cow.jump = { t0: t - 180, dur: 1250, x0: cow.x, y0: ty, x1, to: h.roof, h: 110 + Math.abs(x1 - cow.x) * .25, hot: true };
+        cow.jump = { t0: t - 180, dur: 1250, x0: cow.x, y0: ty, x1, to: h.roof, h: HOMEA ? Math.min(80, ty - 80) : 110 + Math.abs(x1 - cow.x) * .25, hot: true };
         return;
       }
       if (j.hot && !j.home && !j.emitted && u >= .45) {   // scende verso lo stato di partenza: il fotone parte durante la discesa
@@ -318,7 +328,12 @@
       return;
     }
     const r = cow.roof, y = r.y();
-    if (r.kind === "spot") {
+    if (r.kind !== "row") {
+      if (cow.act === "walk" && !still) {
+        pose.p += dt * .009 * pose.walk; cow.x += cow.dir * .03 * dt * pose.walk;
+        if (cow.x > r.b) cow.dir = -1; if (cow.x < r.a) cow.dir = 1;
+      }
+      cow.x = Math.max(r.a, Math.min(r.b, cow.x));
       if (!cow.leaving && !still && t > cow.actUntil) nextAct(t);
       // ogni tanto muggisce (sveglia e con la testa alzata)
       if (!still && pose.closed < .2 && pose.graze < .3 && t > cow.nextMoo && Math.random() < dt / 9000) {
@@ -331,6 +346,7 @@
       if (cow.x > r.b) { cow.x = r.b; cow.dir = -1; }
       if (cow.x < r.a) { cow.x = r.a; cow.dir = 1; }
     }
+    if (HOMEA && !EXC.t0 && !HX.bar) { HX.pose = { ...pose, crouch: 0 }; return; }   // a riposo la disegna la scena
     drawAt(cow.x, y, cow.dead, t, { ...pose, crouch: 0 }, cow.dir, 1);
     // salto: prima si sveglia, si alza e alza la testa con calma; poi, quando è in piedi, carica il salto
     if (!still && t > cow.until) {
@@ -428,8 +444,8 @@ ${open ? '<path d="M8 30l18-10h46l-18 10z" fill="#3a2c22"/><path d="M8 30L1 15h4
         if (kind !== "box") return;
         const c = window.MILK_COW;
         if (c && Math.hypot(ev.clientX - c.x, ev.clientY - (c.y - 20)) < 110 && !cow.jump) {
-          BOX.x = c.x; BOX.y = c.y; BOX.state = "closing";
-          BOX.anim = { in: true, t0: performance.now(), x: c.x, y: c.y - 24 };
+          BOX.x = c.x; BOX.y = c.foot || c.y; BOX.state = "closing";
+          BOX.anim = { in: true, t0: performance.now(), x: c.x, y: (c.foot || c.y) - 24 };
           boxEl.innerHTML = boxSvg(true) + XR; paintTools();
         } else tip(ev.clientX, ev.clientY - 40, "Avvicina la scatola alla mucca");
       };
@@ -610,7 +626,7 @@ html.ucanon,html.ucanon body{cursor:crosshair}
         const a0 = Math.atan2(r.vy, r.vx); let d = Math.atan2(c.y - 22 - r.y, c.x - r.x) - a0; d = Math.atan2(Math.sin(d), Math.cos(d));
         const a1 = a0 + Math.max(-.004 * dt, Math.min(.004 * dt, d)); r.vx = Math.cos(a1); r.vy = Math.sin(a1);
       }
-      r.x += r.vx * r.sp * dt; r.y += r.vy * r.sp * dt;
+      const st = Math.min(r.sp * dt, r.homing && c ? Math.hypot(c.x - r.x, c.y - 22 - r.y) : 1e9); r.x += r.vx * st; r.y += r.vy * st;   // da vicino il raggio non scavalca la mucca
       const age = t - r.t0;
       const gamma = r.kind === "gamma", rc = gamma ? rayCol(age / 90 | 0) : "";
       // raggio gamma: onda fitta verde-viola; fotone emesso: onda più larga, arancione, con ħω
@@ -632,14 +648,21 @@ html.ucanon,html.ucanon body{cursor:crosshair}
   // ================== tema scuro: mucca astronauta senza gravità ==================
   const AST = { x: 0, y: 0, vx: .03, vy: -.02, a: 0, va: .0004, drag: null, init: false, trail: [] };
   // Mumù nello spazio: zaino con le bombole, stivali, collare e casco di vetro con il riflesso
-  function drawAstro(t, x, y, ang) { ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.scale(1.05, 1.05); ctx.translate(0, 22); drawCow(t, { p: t * .004, walk: .25, crouch: 0, lie: 0, graze: 0, chew: 0, closed: 0, moo: 0 }, false, true, ctx.canvas); ctx.restore(); }   // nello spazio è sempre viva
+  function drawAstro(t, x, y, ang) { ctx.save(); ctx.translate(x, y); ctx.rotate(ang); const q = 1.05 * (ctx.canvas === cv && AST.k || 1); ctx.scale(q, q); ctx.translate(0, 22); drawCow(t, { p: t * .004, walk: .25, crouch: 0, lie: 0, graze: 0, chew: 0, closed: 0, moo: 0 }, false, true, ctx.canvas); ctx.restore(); }   // nello spazio è sempre viva
   let lastS = 0;
   function spaceCow(t) {
     const dt = Math.min(50, t - (lastS || t)); lastS = t;
+    // nella home Mumù galleggia nella scena. Se la si lancia attraversa tutta la pagina, poi rallenta e torna al suo posto
+    if (HOMEA) {
+      const z = spot(); if (!z && !AST.drag && !AST.free) { AST.init = false; return; }
+      AST.k = z ? z.k / 1.05 : AST.k || 1; AST.a = 0; AST.va = 0;
+      if (!AST.drag && !AST.free) { AST.x = z.x; AST.y = z.y; AST.vx = AST.vy = 0; AST.init = true; AST.trail.length = 0; window.MILK_ASTRO = AST; if (!HX.bar) return; }
+      if (AST.free && z && t - AST.free > 1600) { const dx = z.x - AST.x, dy = z.y - AST.y, d = Math.hypot(dx, dy); if (d < 6) { AST.free = 0; return; } const v = Math.min(.45, d * .004); AST.vx += (dx / d * v - AST.vx) * .12; AST.vy += (dy / d * v - AST.vy) * .12; }
+    }
     if (!AST.init) { AST.x = W * .62; AST.y = H * .42; AST.init = true; }
     if (!AST.drag) {
       // gravità di galassia e nebulose (solo se ci si avvicina: oltre un certo raggio la mucca va dritta)
-      for (const m of (window.MILK_MASSES || [])) {
+      for (const m of HOMEA ? [] : (window.MILK_MASSES || [])) {
         const dx = m.x - AST.x, dy = m.y - AST.y, d2 = dx * dx + dy * dy, d = Math.sqrt(d2);
         const reach = m.r * 4.5 + 90;
         if (d > reach) continue;
@@ -667,7 +690,7 @@ html.ucanon,html.ucanon body{cursor:crosshair}
   addEventListener("pointerdown", e => {
     if (light() || off() || !AST.init || document.querySelector(".mxgame:not([hidden])")) return;
     if (e.target.closest && e.target.closest(".cowhelp,.cowdock,button,a,input,.bar")) return;
-    if (Math.hypot(e.clientX - AST.x, e.clientY - AST.y) > (e.pointerType === "touch" ? 60 : 46)) return;
+    if (Math.hypot(e.clientX - AST.x, e.clientY - AST.y) > (HOMEA ? 66 : e.pointerType === "touch" ? 60 : 46)) return;
     e.preventDefault(); e.stopPropagation();
     AST.drag = { hist: [[e.clientX, e.clientY, performance.now()]] };
     const move = ev => { AST.x = ev.clientX; AST.y = ev.clientY; AST.drag.hist.push([ev.clientX, ev.clientY, performance.now()]); if (AST.drag.hist.length > 6) AST.drag.hist.shift(); };
@@ -675,7 +698,7 @@ html.ucanon,html.ucanon body{cursor:crosshair}
       removeEventListener("pointermove", move, true); removeEventListener("pointerup", up, true);
       const h = AST.drag.hist, a = h[0], b = h[h.length - 1], dtm = Math.max(16, b[2] - a[2]);
       { const kv = LAB("fionda") ? 1.5 : .8; AST.vx = (b[0] - a[0]) / dtm * kv; AST.vy = (b[1] - a[1]) / dtm * kv; } AST.va = (Math.random() - .5) * .002;
-      if (Math.hypot(AST.vx, AST.vy) > .15) { SFX("lab-lancio"); labCoin(2, AST.x, AST.y - 50); }
+      AST.free = performance.now(); if (Math.hypot(AST.vx, AST.vy) > .15) { SFX("lab-lancio"); labCoin(2, AST.x, AST.y - 50); }
       AST.drag = null;
     };
     addEventListener("pointermove", move, true); addEventListener("pointerup", up, true);
@@ -683,7 +706,7 @@ html.ucanon,html.ucanon body{cursor:crosshair}
   // il cursore diventa una mano sopra la mucca astronauta
   addEventListener("pointermove", e => {
     if (light() || !AST.init || AST.drag) return;
-    document.documentElement.style.cursor = Math.hypot(e.clientX - AST.x, e.clientY - AST.y) < 46 ? "grab" : "";
+    document.documentElement.style.cursor = Math.hypot(e.clientX - AST.x, e.clientY - AST.y) < (HOMEA ? 66 : 46) ? "grab" : "";
   }, { passive: true });
 
   // ================== trascinare la mucca (tema chiaro) ==================
@@ -749,7 +772,7 @@ html.ucanon,html.ucanon body{cursor:crosshair}
       <div><div class="hkick">MILKeX · laboratorio</div><h3>Il laboratorio di Mimì</h3><p class="hs">Quattro esperimenti di meccanica quantistica da fare tra un capitolo e l'altro.</p></div>
       <button class="hx" aria-label="Chiudi">×</button></div>
     <div class="hgrid">
-    ${row('<canvas class="hcow" width="320" height="240"></canvas>', "La mucca", "Vive sui progetti, come su livelli di energia (sugli orbitali solo se non hai progetti). Colpita dai raggi gamma salta <b>al livello subito sopra</b>, poi torna da sola a quello di partenza ed <b>emette un fotone mentre scende</b>.", "E₂ → E₁ + ħω", "#7a4fd0")}
+    ${row('<canvas class="hcow" width="320" height="240"></canvas>', "La mucca", "Nella home sta in cima alla collina, dove trovare l'elettrone è più probabile, oppure nel suo pascolo in fondo all'elenco. Colpita dai raggi gamma <b>sale di livello</b> con un salto, poi torna da sola a quello di partenza ed <b>emette un fotone mentre scende</b>.", "E₂ → E₁ + ħω", "#7a4fd0")}
     ${row(BIG_SLING_SVG.replace(/id="ur([gh])"/g, 'id="urH$1"').replace(/url\(#ur([gh])\)/g, "url(#urH$1)"), "Cannone all'uranio", "Clic sull'icona: compare il cannone in basso al centro. La canna <b>segue il puntatore</b> (col dito: tieni premuto e trascina) e una linea mostra dove andrà il colpo; quando punta vicino alla mucca il mirino diventa verde e la mira si aggancia. Lascia per sparare: un nucleo decade emettendo un raggio gamma. Colpita, salta eccitata al progetto subito sopra, torna indietro ed emette un fotone.", "E = hν", "#3fb87a")}
     ${row(boxSvg(true), "Scatola di Schrödinger", "<b>Trascinala sulla mucca</b> per chiuderla dentro: così non disturba mentre studi. Un clic sulla scatola la apre e la mucca esce.", "|ψ⟩ = α|viva⟩ + β|morta⟩", "#b98048")}
     ${row(scanSvg, "Scanner a raggi X", "Compare quando la mucca è nella scatola. <b>Passalo sopra</b>: vedi dentro solo la parte che copri. Ogni passaggio è una nuova misura: viva o morta, 50% e 50%.", "|α|² = |β|² = ½", "#47c6d6")}
@@ -856,7 +879,7 @@ html.mxplaying .labchest,html.noanim .labchest{display:none!important}@media (ma
     const base = document.querySelector("canvas:not(.milkcat)"); if (base && base.parentNode) base.after(host); else document.body.prepend(host); vis(); setInterval(vis, 500);
   })(0);
   // guida dei giochi del tema attuale: la apre il pulsante «?» comune
-  window.MX_GAME_HELP = () => { helpBox.hidden = darkBox.hidden = true; (document.documentElement.dataset.theme === "dark" ? qDark : tHelp).click(); };
+  window.MX_GAME_HELP = () => { if (window.MX_LAB_GUIDA && window.MX_LAB_GUIDA()) return; helpBox.hidden = darkBox.hidden = true; (document.documentElement.dataset.theme === "dark" ? qDark : tHelp).click(); };
   if (BOX.state === "closing") BOX.state = "boxed";
   paintTools();
   requestAnimationFrame(frame);

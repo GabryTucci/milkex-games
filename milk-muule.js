@@ -223,7 +223,24 @@ function MUULE_ENGINE() {
     for (let k = 0; k < 6; k++) { const I = []; for (let i = 0; i < S.N; i++) if (S.p[i] && S.p[i].s) I.push(i); if (!I.length) break; burst(S, E, X => I.forEach(i => { S.lock[i] = 0; hit(X, i); })); }
   }
   const clone = S => ({ ...S, p: S.p.map(p => p && { ...p }), b: S.b.map(b => b && { ...b }), ice: [...S.ice], lock: [...S.lock], left: { ...S.left } });
-  return { DX, DY, LH, LV, NOVA, BH, NU, start, moves, valid, near, play, aid, finale, clone, snap, won, groups, remain, geo };
+  // un esame si può ancora svuotare? Le mosse che restano, null se è un vicolo cieco, undefined se il conto è troppo lungo
+  function solve(S0, lim = 12000) {
+    const seen = new Set(); let n = 0;
+    const go = S => {
+      if (S.over === 1) return []; if (S.over || S.mv <= 0) return null;
+      const k = S.mv + "|" + S.g + "|" + S.p.map(p => p ? p.c + "." + p.s + "." + p.e : "").join() + S.b.map(b => b ? b.k + (b.hp || b.lit || 0) : "").join() + S.lock.join(""); if (seen.has(k)) return null;
+      for (const m of moves(S)) { if (++n > lim) return undefined; const T = clone(S); if (!play(T, m[0], m[1])) continue; const r = go(T); if (r) return [m, ...r]; if (r === undefined) return undefined; }
+      seen.add(k); return null;
+    };
+    return go(clone(S0));
+  }
+  // livelli normali: fra le mosse possibili quella che avvicina di più all'obiettivo. Il caso è rimescolato: non si sbircia che cosa cadrà
+  function best(S) {
+    let top = null, v = -1; const sum = X => Object.values(X.left).reduce((a, b) => a + Math.max(0, b), 0), prima = sum(S);
+    for (const m of moves(S)) { let q = 0; for (let k = 1; k < 3; k++) { const T = clone(S); T.r = S.r ^ k * 7919; play(T, m[0], m[1]); q += (prima - sum(T)) * 10 + (T.over === 1 ? 500 : 0) + T.p.filter(p => p && p.s).length * 4; } if (q > v) { v = q; top = m; } }
+    return top;
+  }
+  return { solve, best, DX, DY, LH, LV, NOVA, BH, NU, start, moves, valid, near, play, aid, finale, clone, snap, won, groups, remain, geo };
 }
 // i livelli: forma, ostacoli, mosse e obiettivi. Ognuno è stato giocato più volte da un bot prima di finire qui
 const MUULE_LEVELS = [
@@ -390,6 +407,12 @@ const MUULE_LEVELS = [
     { n: "Ponti di Einstein-Rosen", s: "relatività generale", f: "G_{μν} = 8πG T_{μν}/c⁴", c: "#1f8f8a", m: 1, o: "worm", r: "Due vortici dello stesso colore sono la stessa porta: puoi scambiare gli oggetti sulle due caselle come se fossero vicine.", k: [["ponti", "Einstein e Rosen descrissero il ponte nel 1935. Nessuno ne ha mai osservato uno."], ["GPS", "Senza la relatività il GPS sbaglierebbe di circa 10 km al giorno."], ["buchi neri", "La prima immagine di un buco nero, M87*, è del 2019."]] },
     { n: "Gravità variabile", s: "sistemi non inerziali", f: "F = G m M / r²", c: "#b8432f", m: 1, o: "grav", r: "La gravità cambia direzione dopo qualche mossa: la freccia dice dove cadono gli oggetti e fra quante mosse gira.", k: [["Luna", "Sulla Luna peseresti circa un sesto di quello che pesi sulla Terra."], ["orbita", "Sulla Stazione spaziale la gravità c'è quasi tutta: si galleggia perché si cade."], ["Newton", "La stessa legge fa cadere la mela e tiene la Luna in orbita."]] }];
   const NOMI = ["atomi", "beute", "eliche di DNA", "pianeti", "pi greco", "cristalli"], CO = ["#8455dd", "#35a86a", "#e8487f", "#f2a02c", "#3568d8", "#34bccb"];
+  const BREVI = { c0: "atomi", c1: "beute", c2: "DNA", c3: "pianeti", c4: "pi greco", c5: "cristalli", ice: "ghiaccio", rock: "rocce", milk: "latte", lock: "legami", mold: "batteri", box: "scatole", prism: "prismi", uran: "uranio", ent: "coppie", empty: "da togliere" };
+  // toccando un oggetto speciale o un ostacolo il gioco dice che cosa fa
+  const SPIEGA = { 1: "Laser: mettilo in una fila di tre e spazza tutta la riga", 2: "Laser: mettilo in una fila di tre e spazza tutta la colonna", 3: "Supernova: mettila in una fila di tre ed esplode tutt'intorno", 4: "Buco nero: scambialo con un oggetto e toglie tutti quelli uguali", 5: "Neutrino: mettilo in una fila di tre e toglie anche un altro oggetto, dove serve",
+    t: "Latte: libera le caselle sotto e fallo scendere fino alle frecce", u: "Uranio: combinalo prima che il numero arrivi a zero", e: "Entangled: togli uno dei due e sparisce anche l'altro", lock: "Oggetto legato: non si sposta. Mettilo in una combinazione per liberarlo", rock: "Roccia: fai una combinazione nella casella accanto", pb: "Piombo: fai una combinazione nella casella accanto", mold: "Batteri: fai una combinazione accanto, o a ogni turno crescono", box: "Scatola: aprila con una combinazione accanto", prism: "Prisma: si accende solo con un laser o un neutrino", ice: "Ghiaccio: fai una combinazione proprio sopra questa casella" };
+  const spiega = i => { const S = G.S, b = S.b[i], p = S.p[i]; return b ? SPIEGA[b.pb ? "pb" : b.k] : S.lock[i] ? SPIEGA.lock : p && (p.t ? SPIEGA.t : p.s ? SPIEGA[p.s] : p.u ? SPIEGA.u : p.e ? SPIEGA.e : "") || (S.ice[i] ? SPIEGA.ice : ""); };
+  const uno = (n, a, b) => n === 1 ? a : n + " " + b;
   const GOAL = { ice: "ghiaccio da sciogliere", rock: "rocce da rompere", milk: "bottiglie da far scendere", lock: "legami da rompere", mold: "batteri da eliminare", box: "scatole da aprire", prism: "prismi da accendere", uran: "uranio da raccogliere", ent: "coppie entangled da misurare", empty: "caselle da svuotare" };
 
   // ------------------------------------------------------------------ disegni: gli oggetti di scienza al posto delle caramelle
@@ -470,7 +493,7 @@ const MUULE_LEVELS = [
 .mxml .upl{position:absolute;inset:0;padding:calc(64px + env(safe-area-inset-top)) 8px calc(10px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:8px}.mxml .upl[hidden]{display:none}.mxml .upl>*{position:relative}
 .mxml .utop{width:min(560px,100%);display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:stretch;flex:none;padding-top:4px}
 .mxml .ubx{background:var(--u-pan);border:3px solid var(--ink);box-shadow:inset 0 0 0 3px #3a2a66;padding:8px 12px;text-align:center;display:flex;flex-direction:column;justify-content:center;gap:4px}.mxml .ubx small{font:500 12px/1.2 "Geist Mono",monospace;color:var(--u-mut)}
-.mxml .ugl{flex-direction:row;gap:4px 14px;align-items:center;flex-wrap:wrap;min-height:66px}.mxml .ugl span{display:flex;align-items:center;gap:6px}.mxml .ugl svg{width:32px;height:32px}.mxml .ugl b canvas.px{margin:0}.mxml .ugl span.ok{opacity:.6}.mxml .ugl span.bump svg{animation:uB .3s steps(3)}@keyframes uB{50%{transform:scale(1.3)}}
+.mxml .ugl{flex-direction:row;gap:4px 14px;align-items:center;flex-wrap:wrap;min-height:66px}.mxml .ugl span{display:flex;align-items:center;gap:6px}.mxml .ugl svg{width:32px;height:32px;flex:none}.mxml .ugl span>div{display:grid;justify-items:start;gap:3px}.mxml .ugl small{font:500 12px/1.1 "Geist",system-ui,sans-serif;color:var(--u-2);text-align:left}.mxml .ugl.tre{gap:4px 9px}.mxml .ugl.tre svg{width:24px;height:24px}.mxml .ugl.tre span{gap:4px}.mxml .ugl.tre small{font-size:11px}.mxml .ugl b canvas.px{margin:0}.mxml .ugl span.ok{opacity:.6}.mxml .ugl span.bump svg{animation:uB .3s steps(3)}@keyframes uB{50%{transform:scale(1.3)}}
 .mxml .uscr{min-width:84px}.mxml .ubar{position:relative;height:9px;background:var(--ink);margin-top:3px}.mxml .ubar i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(#ffb27a 3px,#e8742f 3px);width:0;transition:width .3s steps(6)}.mxml .ubar u{position:absolute;top:-3px;width:3px;height:15px;background:#ffd35c}
 .mxml .ubd{position:relative;flex:none;border:3px solid var(--ink);box-shadow:0 0 0 3px var(--wc);background:#1a1230}.mxml .ubd canvas:not(.px){display:block;touch-action:none}.mxml .umsg{position:absolute;left:0;right:0;top:38%;text-align:center;pointer-events:none;opacity:0;padding:12px 0;background:rgba(20,12,30,.78)}.mxml .umsg.on{animation:uM 1.15s steps(14) both}@keyframes uM{0%{opacity:0;transform:scale(.6)}18%{opacity:1;transform:scale(1.06)}30%,72%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-14px)}}.mxml .umsg canvas+canvas{margin-top:6px}
 .mxml .ubot{width:min(560px,100%);display:flex;gap:8px;align-items:center;flex:none}.mxml .umas{width:92px!important;height:69px!important;flex:none;image-rendering:pixelated}.mxml .uaid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;flex:1}
@@ -479,6 +502,9 @@ const MUULE_LEVELS = [
 .mxml .ugr{position:absolute;right:6px;top:-16px;background:#ffd35c;color:#1d0d04;border:3px solid var(--ink);padding:2px 8px;font:600 13px "Geist Mono",monospace;z-index:2}.mxml .ugr[hidden]{display:none}
 .mxml.wide .upl{display:grid;grid-template-columns:auto minmax(260px,330px);grid-template-rows:auto auto 1fr auto;justify-content:center;gap:10px 24px;padding:calc(72px + env(safe-area-inset-top)) 20px 16px;align-items:start}.mxml.wide .upl>.ubg{grid-area:auto}.mxml.wide .ubd{grid-column:1;grid-row:1/5}.mxml.wide .utop,.mxml.wide .utip,.mxml.wide .ubot{grid-column:2}.mxml.wide .utop{grid-template-columns:1fr 1fr}.mxml.wide .ugl{grid-column:1/3;grid-row:2;padding:12px}.mxml.wide .ubot{flex-direction:column;align-items:stretch}.mxml.wide .umas{width:208px!important;height:156px!important;align-self:center}.mxml.wide .utip{text-align:left;min-height:44px}
 .mxml.wide:not(.low) .uaid{grid-template-columns:1fr}.mxml.wide:not(.low) .uaid button{display:flex;align-items:center;gap:12px;padding:0 14px;height:48px;font-weight:600}.mxml.wide:not(.low) .uaid small{display:block;font-size:15px}.mxml.wide:not(.low) .uaid i{top:auto;right:12px}.mxml.low .umas{display:none}
+.mxml:not(.wide) .utip{min-height:42px;display:grid;place-items:center;text-wrap:balance}.mxml .utip.no{color:#ffb35c;font-weight:600}
+.mxml .uaid.es,.mxml.wide:not(.low) .uaid.es{grid-template-columns:repeat(3,minmax(0,1fr))}.mxml:not(#_) .uaid.es button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:0 2px;height:62px;font-weight:600}.mxml:not(#_) .uaid.es small{display:block;font-size:13px;line-height:1}.mxml .uaid.es svg{width:24px;height:24px}
+.mxml .uaid button.qui{animation:uQ .9s steps(2) infinite}@keyframes uQ{50%{filter:brightness(1.7)}}
 /* carte */
 .mxml .uov{position:absolute;inset:0;z-index:8;overflow:auto;background:rgba(11,8,20,.72);display:grid;justify-items:center;align-items:safe center;padding:calc(20px + env(safe-area-inset-top)) 14px calc(20px + env(safe-area-inset-bottom));touch-action:pan-y}.mxml .uov[hidden]{display:none}
 .mxml .ucd{width:min(460px,100%);background:var(--u-pan);border:4px solid var(--ink);box-shadow:0 0 0 3px #55438a,0 14px 0 3px rgba(0,0,0,.4);padding:22px;text-align:center}.mxml .ucd h2{margin:8px 0 12px}.mxml .ucd>small{font:500 13px "Geist Mono",monospace;color:var(--u-mut)}.mxml .ucd p{margin:0 0 12px;color:var(--u-2);text-wrap:pretty}
@@ -562,10 +588,11 @@ html.mxmuule .gamebtn{display:none!important}html.mxeco .mxml .nd.now::before{an
   const show = h => { ov.innerHTML = h; ov.hidden = false; ov.scrollTop = 0; ov.querySelectorAll("h2").forEach(e => { const t = e.textContent; e.setAttribute("aria-label", t); e.replaceChildren(pix(t.length < 15 ? t.toUpperCase() : t, { s: t.length < 15 ? 4 : 3 })); }); const u = ov.querySelector(".usc"); if (u) u.replaceChildren(pix(u.textContent, { s: 4, c: "#fff", c2: "#cdb8f2" })); }, hide = () => { ov.hidden = true; ov.innerHTML = ""; };
   const goals = (L, left = L.goal) => Object.keys(L.goal).map(k => [k, left[k]]);
   const RI = w => w === 10 ? "worm" : w === 11 ? null : MONDI[w].o ? MONDI[w].o : null;
-  const ruleCard = w => { const M = MONDI[w], k = RI(w); return `<div class="urule" style="--wc:${M.c}">${k === "worm" ? svg(`<circle cx="50" cy="50" r="42" fill="#1f8f8a"/>` + ART.worm) : k ? gicon(k) : w === 11 ? svg(`<circle cx="50" cy="50" r="42" fill="#b8432f"/><path d="M50 24v46M33 54l17 18 17-18" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>`) : icon("c0h")}<div><b>${M.n}</b><span>${M.r}</span></div></div>`; };
+  const ruleCard = w => { const M = MONDI[w]; return `<div class="urule" style="--wc:${M.c}">${segno(w)}<div><b>${M.n}</b><span>${M.r}</span></div></div>`; };
+  const segno = w => { const k = RI(w); return `${k === "worm" ? svg(`<circle cx="50" cy="50" r="42" fill="#1f8f8a"/>` + ART.worm) : k ? gicon(k) : w === 11 ? svg(`<circle cx="50" cy="50" r="42" fill="#b8432f"/><path d="M50 24v46M33 54l17 18 17-18" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>`) : icon("c0h")}`; };
   function intro(id) {
     const L = LEV[id - 1], w = world(id), M = MONDI[w], r = D.l[id], ex = L.still, first = (id - 1) % 12 === 0; box.style.setProperty("--wc", M.c);
-    const extra = first ? ruleCard(w) : ex && id === 6 ? `<div class="urule">${gicon("empty")}<div><b>Come funziona un esame</b><span>Non cade niente dall'alto e le mosse sono contate: svuota tutta la scacchiera. Puoi annullare quante volte vuoi, ma con meno annullamenti prendi più stelle.</span></div></div>` : "";
+    const extra = first ? ruleCard(w) : ex && !r ? `<div class="urule">${gicon("empty")}<div><b>È un rompicapo</b><span>Devono sparire tutti gli oggetti, e dall'alto non ne cadono altri. Conta l'ordine: pensa a che cosa scende dopo ogni mossa. Se finisci in un vicolo cieco il gioco te lo dice e puoi annullare.</span></div></div><p>Tre stelle se non annulli e non chiedi suggerimenti.</p>` : "";
     show(`<div class="ucd"><small>mondo ${w + 1} · ${M.s}</small><h2>${ex ? (id % 12 ? "Esonero" : "Esame") + " di " + M.n.toLowerCase().replace("mimì", "Mimì").replace("schrödinger", "Schrödinger").replace("einstein-rosen", "Einstein-Rosen").replace("via lattea", "Via Lattea") : "Livello " + id}</h2>${r ? `<div class="ust">${[1, 2, 3].map(q => STAR(q <= r[0])).join("")}</div><p>Il tuo record: ${fmt(r[1])} punti</p>` : isHard(id) ? "<p>Livello difficile.</p>" : ""}
       <div class="ugs">${ex ? `<span>${gicon("empty")}<div>svuota la scacchiera<br><b>${L.n} mosse</b></div></span>` : goals(L).map(([k, n]) => `<span>${gicon(k)}<div><b>${n}</b><br>${k[0] === "c" && k.length === 2 ? NOMI[+k[1]] : GOAL[k]}</div></span>`).join("")}</div>${ex ? "" : `<p>Hai ${L.n} mosse.</p>`}${extra}<div class="urw"><button class="ugo" type="button">Gioca</button><button class="upill" type="button" data-x>Chiudi</button></div></div>`);
     ov.querySelector(".ugo").onclick = () => { SFX("clic"); hide(); begin(id); }; ov.querySelector("[data-x]").onclick = () => { hide(); if (!G) box.style.removeProperty("--wc"); else showMap(id); };
@@ -600,6 +627,7 @@ html.mxmuule .gamebtn{display:none!important}html.mxeco .mxml .nd.now::before{an
     for (const f of A.ghost || []) f(t);
     g.restore();
     if (G.sel >= 0 || G.cur >= 0) for (const [i, c] of [[G.sel, "#ffd35c"], [G.cur, "#a57bff"]]) if (i >= 0) { const X = (i % S.w) * cell, Y = (i / S.w | 0) * cell, q = cell; g.fillStyle = c; for (const [a, b, w, h] of [[3, 0, q - 6, 3], [3, q - 3, q - 6, 3], [0, 3, 3, q - 6], [q - 3, 3, 3, q - 6]]) g.fillRect(X + a, Y + b, w, h); }
+    if (G.sel >= 0 && !G.arm) for (const i of G.dove) { const x = cx(i), y = cy(i), q = cell / 2 - 2, l = Math.round(cell * .26); g.fillStyle = "#7be3a4"; for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { g.fillRect(x + a * q - (a > 0 ? l : 0), y + b * q - (b > 0 ? 4 : 0), l, 4); g.fillRect(x + a * q - (a > 0 ? 4 : 0), y + b * q - (b > 0 ? l : 0), 4, l); } }
     for (const i of G.picks) { g.strokeStyle = "#ffd35c"; g.lineWidth = 3; g.strokeRect((i % S.w) * cell + 3, (i / S.w | 0) * cell + 3, cell - 6, cell - 6); }
     for (const f of A.over || []) f(t);
     G.pt = G.pt.filter(q => q.t1 > t); for (const q of G.pt) { const u = (t - q.t0) / (q.t1 - q.t0); if (u < 0) continue; g.globalAlpha = 1 - u; g.fillStyle = q.c; const x = q.x + q.vx * u, y = q.y + q.vy * u + q.gy * u * u, r = Math.max(1, Math.round(q.r * (1 - u * .6))) * 2; g.fillRect(Math.round(x - r / 2), Math.round(y - r / 2), r, r); } g.globalAlpha = 1;
@@ -610,7 +638,10 @@ html.mxmuule .gamebtn{display:none!important}html.mxeco .mxml .nd.now::before{an
   const ease = u => u * u * (3 - 2 * u);
   function spark(i, c, n = 6, k = 1) { if (calm() || G.pt.length > (eco() ? 24 : 160)) return; const t = performance.now(); for (let q = 0; q < n; q++) { const a = Math.random() * 6.283, v = cell * (.5 + Math.random() * .9) * k; G.pt.push({ x: cx(i), y: cy(i), vx: Math.cos(a) * v, vy: Math.sin(a) * v, gy: cell * .5, r: cell * (.05 + Math.random() * .07), c, t0: t, t1: t + 380 + Math.random() * 260 }); } }
   const say = (a, b) => { const m = $(".umsg"); const w = cv.clientWidth - 12; m.replaceChildren(...(a ? [pix(a, { s: 4, w })] : []), ...(b ? [pix(b, { s: 2, w, c: "#fff", c2: "#d9cdf5" })] : [])); m.classList.remove("on"); void m.offsetWidth; m.classList.add("on"); };
-  const tip = t => { $(".utip").textContent = t || ""; };
+  // la riga sotto la scacchiera non resta mai vuota quando serve: dice l'obiettivo, e negli esami quanto manca o se si è finiti in un vicolo cieco
+  const stato = () => { if (!G || G.S.over) return ""; const S = G.S; if (G.L.still) return G.no ? "Da qui non si svuota più: annulla e prova un'altra mossa" : `Svuota la scacchiera: ${S.left.empty === 1 ? "resta un oggetto" : `restano ${S.left.empty} oggetti`} e ${uno(S.mv, "una mossa", "mosse")}`; return S.turn ? "" : "Obiettivo: " + goals(G.L, S.left).map(([k, n]) => n + " " + (k[0] === "c" && k.length === 2 ? NOMI[+k[1]] : GOAL[k])).join(", "); };
+  const tip = t => { const e = $(".utip"); e.textContent = t || stato(); e.classList.toggle("no", !t && !!(G && G.no)); };
+  const vicolo = () => { if (G.L.still) G.no = !G.S.over && E.solve(G.S) === null; };
   const PRAISE = ["", "", "", "Reazione a catena", "Massa critica", "Eureka", "Da Nobel"];
 
   async function wavefx(e) {
@@ -659,26 +690,37 @@ html.mxmuule .gamebtn{display:none!important}html.mxeco .mxml .nd.now::before{an
     for (const [k, n] of goals(L, V.left)) { const e = $(`.ugl [data-k="${k}"]`), v = Math.max(0, n), b = e.querySelector("b"), s = v ? String(v) : "OK"; if (b.dataset.t !== s + (v ? "#fff" : "#7be3a4")) { num(b, s, { s: 2, c: v ? "#fff" : "#7be3a4" }); e.classList.toggle("ok", !v); e.classList.remove("bump"); void e.offsetWidth; e.classList.add("bump"); } }
     const q = $(".ugr"); q.hidden = !L.gr; if (L.gr) { const left = L.gr.k - G.S.turn % L.gr.k; q.textContent = `g ${["↓", "←", "↑", "→"][V.g]} gira fra ${left}`; }
   }
+  const LAMP = "....bbbbb..../...bcccccb.../..bcccccccb../..bccacaccb../..bccacaccb../..bcccacccb../...bccaccb.../....bcacb..../....bbbbb..../....aaaaa..../.............../....aaaaa..../.....aaa.....".replace("...............", "............."), CAPO = ".....aaaa..a./...aa....aaa./..a......aaa./.a......aaaa./.a.........../a............/a............/a...........a/.a.........a./.a.........a./..a.......a../...aa...aa.../.....aaa.....";
+  function esame() {   // tre aiuti che servono davvero, con il nome: quelli dei livelli normali qui non valgono
+    const el = $(".uaid"); el.classList.add("es"); el.innerHTML = [["u", "Annulla", AIDS.find(a => a[0] === "tempo")[3], !G.H.length], ["s", "Suggerisci", LAMP], ["r", "Da capo", CAPO, !G.H.length]].map(([k, n, p, no]) => `<button type="button" data-k="${k}"${no ? " disabled" : ""}${k === "u" && G.no ? ' class="qui"' : ""} aria-label="${{ u: "Annulla l'ultima mossa", s: "Suggerisci la prossima mossa", r: "Ricomincia da capo" }[k]}">${ai(p)}<small>${n}</small></button>`).join("");
+    el.onclick = e => { const b = e.target.closest("button"); if (!b || b.disabled || G.busy) return; SFX("clic"); wake(); const k = b.dataset.k; if (k === "u") undo(); else if (k === "r") begin(G.id); else suggerisci(); };
+  }
+  function suggerisci() {
+    if (G.no) return tip(""); const r = E.solve(G.S, 60000); if (!r || !r.length) return tip("Qui non trovo un suggerimento: prova ad annullare"); if (G.sug !== G.S.turn) { G.und++; G.sug = G.S.turn; }   // conta come un annullamento, una volta sola per mossa
+    G.sel = -1; const A = G.A = { hint: r[0] }; tip("Scambia i due oggetti che si muovono"); anim(2400, () => { }).then(() => { if (G && G.A === A && !G.busy) { G.A = {}; draw(); } });
+  }
   function aids() {
+    if (G.L.still) return esame(); $(".uaid").classList.remove("es");
     const el = $(".uaid"), ex = G.L.still; el.innerHTML = AIDS.map(([k, n, d, p]) => { const c = ex && k === "tempo" ? "∞" : D.b[k] || 0, no = ex ? k !== "tempo" || !G.H.length : !c || k === "tempo" && !G.H.length; return `<button type="button" data-k="${k}" class="${G.arm === k ? "on" : ""}"${no ? " disabled" : ""} title="${n}: ${d}" aria-label="${n}: ${d}, ${c} disponibili">${ai(p)}<small>${n}</small><i>${ex && k !== "tempo" ? 0 : c}</i></button>`; }).join("");
     el.onclick = e => { const b = e.target.closest("button"); if (!b || b.disabled || G.busy) return; const k = b.dataset.k; SFX("clic"); wake();
       if (k === "pinza" || k === "tunnel") { G.arm = G.arm === k ? null : k; G.picks = []; G.sel = -1; tip(G.arm ? (k === "pinza" ? "Tocca l'oggetto da togliere" : "Tocca i due oggetti da scambiare, anche lontani") : ""); aids(); draw(); }
       else if (k === "tempo") undo(); else useAid(k); };
   }
-  function undo() { if (!G.H.length) return; if (G.L.still) G.und++; else { D.b.tempo--; save(); } G.S = G.H.pop(); G.V = E.snap(G.S); G.sel = -1; G.picks = []; G.arm = null; SFX("mimi-salto", .8); say("t → −t"); hud(); aids(); draw(); hintSoon(); }
+  function undo() { if (!G.H.length) return; if (G.L.still) G.und++; else { D.b.tempo--; save(); } G.S = G.H.pop(); G.V = E.snap(G.S); G.sel = -1; G.picks = []; G.arm = null; SFX("mimi-salto", .8); say("t → −t"); vicolo(); tip(""); hud(); aids(); draw(); hintSoon(); }
   async function useAid(k, a, b) { const S0 = E.clone(G.S), ev = []; if (!E.aid(G.S, k, a, b, ev)) { tip("Qui non si può usare"); G.picks = []; draw(); return; } const cn = k === "cata" && kab("enzima") ? 5 : 3; if (cn > 3) G.S.mv += 2; D.b[k]--; save(); if (k !== "cata") G.H.push(S0); G.arm = null; G.picks = []; if (k === "cata") { say(`+${cn} mosse`, "energia di attivazione più bassa"); SFX("giusto"); } tip(""); await after(ev); }
-  async function after(ev) { const me = G; G.busy = 1; aids(); await show_(ev); if (G !== me) return; G.busy = 0; hud(); aids(); if (G.S.over) finish(); else hintSoon(); }
+  async function after(ev) { const me = G; G.busy = 1; aids(); await show_(ev); if (G !== me) return; G.busy = 0; vicolo(); const f = ev.flatMap(e => e.made || []).map(i => G.S.p[i]).find(p => p && p.s && !G.visti[p.s]); if (f) G.visti[f.s] = 1; tip(f && !G.no && !G.S.over ? SPIEGA[f.s] : ""); hud(); aids(); if (G.S.over) finish(); else hintSoon(); }
   const wake = () => { clearTimeout(idle); if (G && G.A.hint) { G.A = {}; draw(); } };
-  function hintSoon() { clearTimeout(idle); if (G.L.still) return; idle = setTimeout(async () => { if (!G || G.busy || !ov.hidden || document.hidden || G.S.over) return; const M = E.moves(G.S); if (!M.length) return; const m = M[Math.random() * M.length | 0], me = G; G.A = { hint: m }; await anim(900, () => { if (!G.A.hint) return; }); if (G === me && !G.busy) { G.A = {}; draw(); hintSoon(); } }, 9000); }
+  function hintSoon() { clearTimeout(idle); if (G.L.still) return; idle = setTimeout(async () => { if (!G || G.busy || !ov.hidden || document.hidden || G.S.over) return; const m = E.best(G.S), me = G; if (!m) return; G.A = { hint: m }; await anim(900, () => { if (!G.A.hint) return; }); if (G === me && !G.busy) { G.A = {}; draw(); hintSoon(); } }, 7000); }
   async function move(a, b) {
     G.sel = -1; if (!E.near(G.S, a, b)) return draw(); const S0 = E.clone(G.S), ev = [];
-    if (!E.play(G.S, a, b, ev)) { const w = G.S.w, dx = (b % w) - (a % w), dy = (b / w | 0) - (a / w | 0); if (!G.S.p[a] || !G.S.p[b] || G.S.lock[a] || G.S.lock[b]) { SFX("sbagliato", .3); return draw(); } G.busy = 1; const me = G; SFX("lab-rimbalzo", .5); await anim(240, u => { const k = Math.sin(u * Math.PI) * .55; G.A = { off: { [a]: [dx * k, dy * k], [b]: [-dx * k, -dy * k] } }; }); if (G !== me) return; G.A = {}; G.busy = 0; return draw(); }
-    G.H.push(S0); if (G.H.length > (G.L.still ? 20 : 1)) G.H.shift(); tip(""); await after(ev);
+    if (!E.play(G.S, a, b, ev)) { const w = G.S.w, dx = (b % w) - (a % w), dy = (b / w | 0) - (a / w | 0); if (!G.S.p[a] || !G.S.p[b] || G.S.lock[a] || G.S.lock[b]) { SFX("sbagliato", .3); tip(spiega(G.S.p[a] && !G.S.lock[a] ? b : a) || "Si scambiano due oggetti vicini: non si sposta su una casella vuota"); return draw(); } tip("Questo scambio non forma tre in fila né un quadrato"); G.busy = 1; const me = G; SFX("lab-rimbalzo", .5); await anim(240, u => { const k = Math.sin(u * Math.PI) * .55; G.A = { off: { [a]: [dx * k, dy * k], [b]: [-dx * k, -dy * k] } }; }); if (G !== me) return; G.A = {}; G.busy = 0; return draw(); }
+    G.H.push(S0); if (G.H.length > (G.L.still ? 20 : 1)) G.H.shift(); await after(ev);
   }
   function tap(i) {
     if (i < 0 || G.S.hole[i]) { G.sel = -1; return draw(); }
     if (G.arm === "pinza") return void useAid("pinza", i); if (G.arm === "tunnel") { if (!G.S.p[i] || G.S.lock[i]) return; G.picks.push(i); draw(); if (G.picks.length === 2) { const [a, b] = G.picks; useAid("tunnel", a, b); } return; }
-    if (G.sel >= 0 && G.sel !== i && E.near(G.S, G.sel, i)) return void move(G.sel, i); G.sel = G.sel === i || !G.S.p[i] || G.S.lock[i] ? -1 : i; draw();
+    if (G.sel >= 0 && G.sel !== i && E.near(G.S, G.sel, i)) return void move(G.sel, i); G.sel = G.sel === i || !G.S.p[i] || G.S.lock[i] ? -1 : i;
+    G.dove = G.sel < 0 ? [] : [...Array(G.S.N).keys()].filter(j => j !== i && E.near(G.S, i, j) && E.valid(G.S, i, j)); tip(spiega(i) || (G.sel < 0 ? "" : G.dove.length ? "Toccane uno segnato per scambiarli" : "Da qui nessuno scambio fa una combinazione")); draw();
   }
   const at = e => { const r = cv.getBoundingClientRect(), x = Math.floor((e.clientX - r.left) / r.width * G.S.w), y = Math.floor((e.clientY - r.top) / r.height * G.S.h); return x < 0 || y < 0 || x >= G.S.w || y >= G.S.h ? -1 : y * G.S.w + x; };
   let dn = null;
@@ -686,17 +728,17 @@ html.mxmuule .gamebtn{display:none!important}html.mxeco .mxml .nd.now::before{an
   cv.addEventListener("pointermove", e => { if (!dn || !G || G.busy || e.pointerId !== dn.id || G.arm || dn.i < 0) return; const dx = e.clientX - dn.x, dy = e.clientY - dn.y; if (Math.max(Math.abs(dx), Math.abs(dy)) < cell * .36) return; const w = G.S.w, x = dn.i % w + (Math.abs(dx) > Math.abs(dy) ? Math.sign(dx) : 0), y = (dn.i / w | 0) + (Math.abs(dx) > Math.abs(dy) ? 0 : Math.sign(dy)), i = dn.i; dn = null; if (x >= 0 && y >= 0 && x < w && y < G.S.h && G.S.p[i]) move(i, y * w + x); });
   cv.addEventListener("pointerup", e => { if (!dn || !G || G.busy) return void (dn = null); const i = dn.i; dn = null; tap(i); hintSoon(); }); cv.addEventListener("pointercancel", () => { dn = null; });
   document.addEventListener("keydown", e => {
-    if (box.hidden || /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+    if (box.hidden || /INPUT|TEXTAREA/.test(e.target.tagName)) return; if (M0) return;
     if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); if (!ov.hidden) { if (G && G.S.over) showMap(G.id); hide(); } else if (G) leave(); else close(); return; }
     if (!G || G.busy || !ov.hidden || document.activeElement !== cv) return; if (/^Arrow/.test(e.key)) { e.preventDefault(); wake(); if (G.cur < 0) G.cur = (G.S.h >> 1) * G.S.w + (G.S.w >> 1); else { const [dx, dy] = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key], x = G.cur % G.S.w + dx, y = (G.cur / G.S.w | 0) + dy; if (x >= 0 && y >= 0 && x < G.S.w && y < G.S.h) G.cur = y * G.S.w + x; } draw(); } else if ((e.key === "Enter" || e.key === " ") && G.cur >= 0) { e.preventDefault(); tap(G.cur); }
   }, true);
 
   function begin(id) {
     stopG(); const L = LEV[id - 1], w = world(id), M = MONDI[w]; map.hidden = true; pl.hidden = false; box.classList.add("play"); box.style.setProperty("--wc", M.c); $("#uBack").hidden = false; ttl(L.still ? (id % 12 ? "Esonero " : "Esame ") + id : "Livello " + id);
-    const S = E.start(L, Math.random() * 2 ** 31 | 0), help = !L.still && (D.f[id] || 0) > 2 ? Math.min(6, D.f[id] - 1) : 0, plus = L.still ? 0 : kab("due") ? 2 : kab("mossa") || kab("enzima") ? 1 : 0; S.mv += help + plus;
-    G = { id, L, S, V: E.snap(S), A: {}, H: [], pt: [], picks: [], sel: -1, cur: -1, arm: null, busy: 0, mood: 0, und: 0, wn: {} }; let q = 0; for (let i = 0; i < S.N; i++) if (S.worm[i] > i) { G.wn[i] = G.wn[S.worm[i]] = q++ % 3; }
-    $(".ugl").innerHTML = goals(L, S.left).map(([k, n]) => `<span data-k="${k}" title="${k[0] === "c" && k.length === 2 ? NOMI[+k[1]] : GOAL[k]}">${gicon(k)}<b></b></span>`).join(""); $(".ubar").querySelectorAll("u").forEach(x => x.remove()); if (L.st) for (const v of L.st) { const u = document.createElement("u"); u.style.left = v / (L.st[1] * 1.15) * 100 + "%"; $(".ubar").append(u); }
-    tip(help ? `Un piccolo aiuto: ${help} mosse in più` : L.still ? "Pensaci con calma: qui non cade niente dall'alto" : ""); if (L.still && D.f[id] > 2 && L.sol) { const m = L.sol.split(" ")[0].split("-").map(Number); G.first = m; }
+    const nuovo = () => E.start(L, Math.random() * 2 ** 31 | 0); let S = nuovo(); if (L.still) for (let k = 0; k < 80 && E.solve(S) === null; k++) S = nuovo();   /* un esame con i neutrini può nascere impossibile: si riparte finché si può svuotare */ const help = !L.still && (D.f[id] || 0) > 2 ? Math.min(6, D.f[id] - 1) : 0, plus = L.still ? 0 : kab("due") ? 2 : kab("mossa") || kab("enzima") ? 1 : 0; S.mv += help + plus;
+    G = { id, L, S, V: E.snap(S), A: {}, H: [], pt: [], picks: [], sel: -1, cur: -1, arm: null, busy: 0, mood: 0, und: 0, wn: {}, no: false, visti: {}, sug: -1, dove: [] }; let q = 0; for (let i = 0; i < S.N; i++) if (S.worm[i] > i) { G.wn[i] = G.wn[S.worm[i]] = q++ % 3; }
+    $(".ugl").innerHTML = goals(L, S.left).map(([k, n]) => `<span data-k="${k}" title="${k[0] === "c" && k.length === 2 ? NOMI[+k[1]] : GOAL[k]}">${gicon(k)}<div><b></b><small>${BREVI[k]}</small></div></span>`).join(""); $(".ugl").classList.toggle("tre", goals(L).length > 2); $(".ubar").querySelectorAll("u").forEach(x => x.remove()); if (L.st) for (const v of L.st) { const u = document.createElement("u"); u.style.left = v / (L.st[1] * 1.15) * 100 + "%"; $(".ubar").append(u); }
+    tip(help ? `Un piccolo aiuto: ${help} mosse in più` : ""); if (L.still && D.f[id] > 2 && L.sol) { const r = E.solve(S); G.first = r && r.length ? r[0] : null; }
     layout(); hud(); aids(); cow($(".umas"), w, 0, 1200); imgs().then(() => { if (!G || G.id !== id) return; SP.clear(); draw(); hintSoon(); if (G.first) { tip("Suggerimento: la prima mossa è quella che si muove"); G.A = { hint: G.first }; anim(1800, () => { }).then(() => { if (G && !G.busy) { G.A = {}; draw(); } }); } });
   }
   function stopG() { clearTimeout(idle); G = null; }
@@ -718,10 +760,21 @@ html.mxmuule .gamebtn{display:none!important}html.mxeco .mxml .nd.now::before{an
     if (KX) [...ov.querySelectorAll(".urw")].pop().before(KX.row("muule", muu));
     if ($("#uL")) { if (window.MX_SCORE_UI) window.MX_SCORE_UI($("#uL"), "muule", total()); else $("#uL").remove(); } const on = (s, f) => { const b = ov.querySelector(s); if (b) b.onclick = () => { SFX("clic"); hide(); f(); }; }; on("[data-n]", () => { stopG(); if ((id) % 12 === 0) showMap(id + 1); intro(id + 1); if (!pl.hidden) { showMap(id + 1); } }); on("[data-r]", () => begin(id)); on("[data-m]", () => showMap());
   }
+  const PCS = [["c0h", "Laser", "4 in fila: elimina tutta la riga o la colonna"], ["c1n", "Neutrino", "4 in quadrato: attraversa tutto e va dove serve all'obiettivo"], ["c3s", "Supernova", "5 a L o a T: esplode sulle caselle intorno"], ["bh", "Buco nero", "5 in fila: scambialo con un oggetto e risucchia tutti quelli uguali"]];
+  // dalla mappa e dalla partita: la stessa pagina del menu, poi si torna dov'eri
   function rules() {
-    const pcs = [["c0h", "Laser", "4 in fila: elimina tutta la riga o la colonna"], ["c1n", "Neutrino", "4 in quadrato: attraversa tutto e va dove serve all'obiettivo"], ["c3s", "Supernova", "5 a L o a T: esplode sulle caselle intorno"], ["bh", "Buco nero", "5 in fila: scambialo con un oggetto e risucchia tutti quelli uguali"]];
-    show(`<div class="ucd big"><h2>Regole</h2><p>Scambia due oggetti vicini per allinearne almeno tre uguali. Completa gli obiettivi prima di finire le mosse.</p><div class="udex">${pcs.map(([k, n, d]) => `<div class="urule">${icon(k)}<div><b>${n}</b><span>${d}</span></div></div>`).join("")}<div class="urule">${icon("c4v")}<div><b>Combinazioni di speciali</b><span>Scambia fra loro due oggetti speciali: due laser fanno una croce, laser e supernova tre righe e tre colonne, due buchi neri svuotano tutto.</span></div></div>
-      ${MONDI.map((M, w) => w && (w <= world(top())) ? ruleCard(w) : "").join("")}<div class="urule">${ai(AIDS[0][3])}<div><b>Aiuti</b><span>${AIDS.map(a => `${a[1]}: ${a[2]}`).join(". ")}. Ne guadagni altri con tre stelle e superando gli esami.</span></div></div></div><div class="urw"><button class="ugo" type="button">Ho capito</button></div></div>`); ov.querySelector(".ugo").onclick = () => { SFX("clic"); hide(); if (G && !G.busy) hintSoon(); };
+    const fine = () => { viaMenu(); if (G && !G.busy) hintSoon(); }; M0 = window.MX_LAB.menu(box, { id: "muule", t: "Muulecole", esci: close, solo: { t: "Come si gioca", html: regole(), dietro: fine, tasti: [{ n: "Ho capito", pri: 1, k: "ok", go: fine }] } });
+  }
+  // il menu: l'oggetto del gioco nel laboratorio (milk-lab.js), davanti alla mappa già pronta
+  let M0 = null; let manca = null; const viaMenu = () => { const f = manca; manca = null; if (f) f(); if (M0) { M0.via(); M0 = null; } };
+  const riga = (i, n, d) => `<div>${i}<b>${n}</b><p>${d}</p></div>`, punto = s => s.trim().replace(/^./, c => c.toUpperCase()).replace(/[^.]$/, "$&.");
+  const regole = () => { const n = top(); return `<p>Scambia due oggetti vicini per allinearne almeno tre uguali. Completa gli obiettivi prima di finire le mosse.</p><h3>Oggetti speciali</h3><div class="chp-el gm-ic">${PCS.map(([k, n, d]) => riga(icon(k), n, punto(d))).join("")}${riga(icon("c4v"), "Combinazioni di speciali", "Scambia fra loro due oggetti speciali: due laser fanno una croce, laser e supernova tre righe e tre colonne, due buchi neri svuotano tutto.")}</div>
+        <h3>Aiuti</h3><p>Ne guadagni altri con tre stelle e superando gli esami.</p><div class="chp-el gm-ic">${AIDS.map(a => riga(ai(a[3]), a[1], punto(a[2]))).join("")}</div>${world(n) ? `<h3>I mondi che hai raggiunto</h3><div class="chp-el gm-ic">${MONDI.map((M, w) => w && w <= world(n) ? riga(segno(w), M.n, M.r) : "").join("")}</div>` : ""}`; };
+  function menu() {
+    const n = top(), fatti = Object.keys(D.l).length, tutti = !!D.l[LEV.length], vai = { n: fatti ? `Gioca il livello ${n}` : "Inizia", pri: 1, k: "go", go: () => { viaMenu(); intro(n); } };
+    M0 = window.MX_LAB.menu(box, { id: "muule", t: "Muulecole", casse: "muule", esci: close, tasti: [vai, { n: "Mappa dei livelli", k: "mappa", go: () => { viaMenu(); showMap(); } }, { n: "Come si gioca", k: "regole", go: () => M0.foglio({ t: "Come si gioca", tasti: [vai],
+      html: regole() }) }],
+      record: () => fatti ? { t: "Rompicapo superati", v: `${fatti}/${LEV.length}`, s: stars() === 1 ? "1 stella" : stars() + " stelle" } : null });
   }
   $("#uHelp").onclick = () => { SFX("clic"); if (ov.hidden) rules(); }; $("#uBack").onclick = () => { SFX("clic"); if (ov.hidden && !(G && G.busy)) leave(); };
 
@@ -731,12 +784,12 @@ html.mxmuule .gamebtn{display:none!important}html.mxeco .mxml .nd.now::before{an
     KX.art.muule = (c, it, s) => { if (it.s !== "oggetti") return; const cv = c.canvas, m = c.getTransform(); [0, 3, 4, 5].forEach((k, i) => { const im = new Image(), q = s / 2; im.onload = () => { if (!cv.isConnected) return; c.save(); c.setTransform(m); c.drawImage(im, (i & 1) * q + 3, (i >> 1) * q + 3, q - 6, q - 6); c.restore(); }; im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg(look(BASE[k], it.v))); }); return true; }; }
   function layout() {
     if (box.hidden || !G) return; const W = box.clientWidth, H = box.clientHeight, wide = W > H * 1.05 && W > 620, low = wide && H < 600; box.classList.toggle("wide", wide); box.classList.toggle("low", low); const top = $(".uhud").offsetHeight, S = G.S, fw = wide ? W - 40 - 24 - Math.min(330, Math.max(260, W * .3)) - 12 : W - 20;
-    const fh = wide ? H - top - 46 : H - top - 10 - $(".utop").offsetHeight - 24 - 24 - Math.max(58, $(".ubot").offsetHeight) - 38; dpr = Math.min(eco() ? 1.5 : 2, devicePixelRatio || 1); cell = Math.max(24, Math.floor(Math.min(fw / S.w, fh / S.h, 84))); cv.width = S.w * cell * dpr; cv.height = S.h * cell * dpr; cv.style.width = S.w * cell + "px"; cv.style.height = S.h * cell + "px"; SP.clear(); const c = getComputedStyle(box); G.cs = [c.getPropertyValue("--u-cell"), c.getPropertyValue("--u-cell2")]; const bk = W + "|" + H + "|" + world(G.id) + "|" + box.classList.contains("mxcsky"), bc = pl.querySelector(".ubg"); if (bc.dataset.k !== bk) { bc.dataset.k = bk; ground(bc, world(G.id), W, H, world(G.id)); } draw();
+    const fh = wide ? H - top - 46 : H - top - 10 - $(".utop").offsetHeight - 24 - 44 - Math.max(58, $(".ubot").offsetHeight) - 38; dpr = Math.min(eco() ? 1.5 : 2, devicePixelRatio || 1); cell = Math.max(24, Math.floor(Math.min(fw / S.w, fh / S.h, 84))); cv.width = S.w * cell * dpr; cv.height = S.h * cell * dpr; cv.style.width = S.w * cell + "px"; cv.style.height = S.h * cell + "px"; SP.clear(); const c = getComputedStyle(box); G.cs = [c.getPropertyValue("--u-cell"), c.getPropertyValue("--u-cell2")]; const bk = W + "|" + H + "|" + world(G.id) + "|" + box.classList.contains("mxcsky"), bc = pl.querySelector(".ubg"); if (bc.dataset.k !== bk) { bc.dataset.k = bk; ground(bc, world(G.id), W, H, world(G.id)); } draw();
   }
   let mapW = 0; addEventListener("resize", () => { if (!box.hidden) requestAnimationFrame(() => { layout(); if (!map.hidden && mapW !== map.clientWidth) { mapW = map.clientWidth; paintMap(); } }); }); 
   const veil = f => window.MX_VEIL && !RC.contains("noanim") ? window.MX_VEIL(f) : f();
-  function close() { if (box.hidden) return; veil(() => { stopG(); hide(); box.hidden = true; map.innerHTML = ""; RC.remove("mxplaying", "mxmuule"); document.documentElement.style.overflow = ""; }); }
+  function close() { if (box.hidden) return; veil(() => { manca = null; viaMenu(); stopG(); hide(); box.hidden = true; map.innerHTML = ""; RC.remove("mxplaying", "mxmuule"); document.documentElement.style.overflow = ""; }); }
   $(".mxhome").onclick = e => { e.stopPropagation(); close(); };
-  window.MX_MUULE_CLOSE = close; window.MX_MUULE_OPEN = () => veil(() => { D = load(); RC.add("mxplaying", "mxmuule"); document.documentElement.style.overflow = "hidden"; box.hidden = false; if (skyGo) skyGo(); imgs(); showMap(); if (window.MX_SFX_PRELOAD) window.MX_SFX_PRELOAD("clic", "nightmare-colpito", "nightmare-raccolto", "nightmare-sparo", "lab-cannone", "mimi-tunnel", "record"); });
+  window.MX_MUULE_CLOSE = close; window.MX_MUULE_OPEN = () => veil(() => { D = load(); RC.add("mxplaying", "mxmuule"); document.documentElement.style.overflow = "hidden"; box.hidden = false; if (skyGo) skyGo(); imgs(); if (window.MX_LAB.inVolo()) { manca = showMap; menu(); window.MX_LAB.dopo(() => { const f = manca; manca = null; if (f) f(); }); } else { showMap(); menu(); }   /* disegnare la mappa è lungo: se il menu arriva in volo dalla stanza la si prepara all'arrivo */ if (window.MX_SFX_PRELOAD) window.MX_SFX_PRELOAD("clic", "nightmare-colpito", "nightmare-raccolto", "nightmare-sparo", "lab-cannone", "mimi-tunnel", "record"); });
   window.MX_MUULE_TEST = { E, LEV, get G() { return G; }, begin, move, busy: () => !!(G && G.busy), svg: k => SRC[k] };
 })();

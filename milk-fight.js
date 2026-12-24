@@ -20,19 +20,20 @@ html.mxfight .gamebtn{display:none!important}
 .mxft .tb{pointer-events:auto;border:1px solid var(--f-line);background:var(--f-glass);color:var(--f-ink);border-radius:999px;padding:7px 13px;font:500 11px "Geist Mono",ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;}
 .mxft .ftpad{position:absolute;bottom:calc(14px + env(safe-area-inset-bottom));z-index:3;display:none}
 .mxft.touch .ftpad{display:block}.mxft.ftmenu .ftpad{display:none!important}
-.mxft .ftpad.l{left:calc(12px + env(safe-area-inset-left));width:176px;height:96px}
-.mxft .ftpad.r{right:calc(10px + env(safe-area-inset-right));width:222px;height:222px;touch-action:none}
-.mxft .kb{position:absolute;display:grid;place-items:center;border-radius:50%;border:1.5px solid var(--f-line);background:var(--f-glass);color:var(--f-ink);
-  font:500 13px "Geist",system-ui,sans-serif;background:rgba(22,15,40,.72);touch-action:none;transition:transform .05s,background .05s;box-sizing:border-box}
-.mxft .kb.on{transform:scale(.92);background:rgba(177,140,255,.42)}
-.mxft .kb svg{width:28px;height:28px;pointer-events:none}.mxft .kb.big svg{width:32px;height:32px}
-.mxft .kb small{display:block;font:500 9px "Geist Mono",ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--f-mut);margin-top:-2px}
-.mxft .kb.big{width:74px;height:74px}.mxft .kb.med{width:56px;height:56px}.mxft .kb.dir{width:84px;height:84px;border-radius:24px}.mxft .kb.sh{width:56px;height:56px}
-.mxft .kb.u{border-color:rgba(125,255,176,.7)}.mxft .kb.d,.mxft .kb.x{border-color:rgba(159,208,255,.75)}.mxft .ftpad.r .kb{pointer-events:none}
-.mxft .kb.p{border-color:rgba(255,154,92,.7)}.mxft .kb.k{border-color:rgba(177,140,255,.8)}
-.mxft .kb.hint{border-color:#ffd36b;box-shadow:0 0 0 2px #ffd36b,0 0 18px rgba(255,211,107,.75);color:#ffd36b}
-.mxft .kb.sup{opacity:.45}.mxft .kb.sup.ready{opacity:1;border-color:#ffd36b;box-shadow:0 0 18px rgba(255,211,107,.6);animation:ftSup 1s ease-in-out infinite}
-@keyframes ftSup{50%{box-shadow:0 0 30px rgba(255,211,107,.9)}}
+.mxft .ftpad.l{left:env(safe-area-inset-left);bottom:env(safe-area-inset-bottom);width:178px;height:120px;touch-action:none}
+.mxft .ftpad.r{right:env(safe-area-inset-right);bottom:env(safe-area-inset-bottom);width:224px;height:236px;touch-action:none}
+.mxft .kb{position:absolute;display:block;padding:0;border:0;background:none;color:#fff6e6;--k:239,234,248;pointer-events:none;user-select:none;-webkit-user-select:none;touch-action:none;filter:drop-shadow(0 2px 0 rgba(8,5,16,.45))}
+.mxft .kb svg{position:absolute;pointer-events:none;overflow:visible}
+.mxft .kb .fc{inset:0;width:100%;height:100%}.mxft .kb .fc .f{fill:rgba(20,13,36,.5)}.mxft .kb .fc .e{fill:rgba(var(--k),.85)}
+.mxft .kb .ic{left:calc(50% - 14px);top:calc(50% - 14px);width:28px;height:28px}
+.mxft .kb.on{transform:translateY(2px);filter:none}.mxft .kb.on .fc .f{fill:rgba(var(--k),.6)}
+.mxft .kb.u{--k:125,255,176}.mxft .kb.x{--k:159,208,255}.mxft .kb.p,.mxft .kb.sp{--k:255,154,92}.mxft .kb.k,.mxft .kb.sp.due{--k:177,140,255}
+.mxft .kb.hint{color:#ffd36b;--k:255,211,107}.mxft .kb.hint .fc .f{fill:rgba(90,62,10,.7)}
+.mxft .kb.sp .i2,.mxft .kb.sp.due .i1{display:none}.mxft .kb.sp.due .i2{display:block}
+.mxft .kb.sp::after{content:"";position:absolute;inset:2px;border-radius:50%;background:linear-gradient(rgba(8,5,16,.72) calc(var(--r,0)*100%),transparent 0);pointer-events:none}
+.mxft .kb b{position:absolute;left:-20px;right:-20px;top:calc(100% + 1px);text-align:center;font:600 10.5px/1 Geist,system-ui,sans-serif;color:#fff;text-shadow:0 1px 2px #000,0 0 3px #000;opacity:0;transition:opacity .4s;pointer-events:none}.mxft .ftpad.nomi .kb b{opacity:1}
+.mxft .ftsw{display:flex;flex-wrap:wrap;justify-content:center;gap:0 24px;margin-top:8px}:root:not(#_#_) .mxft .ftsw .mxecow{width:auto;margin:0}:root:not(#_#_) .mxft .ftsw .mxecor{margin:0!important}.mxft .kb.sup{--k:255,211,107;color:#ffd36b;visibility:hidden}.mxft .kb.sup.ready{visibility:visible;animation:ftSup 1s steps(4) infinite}
+@keyframes ftSup{50%{filter:brightness(1.5) drop-shadow(0 0 6px rgba(255,211,107,.9))}}
 .mxft .ftover{position:absolute;inset:0;display:grid;place-items:center;padding:14px;padding-top:calc(56px + env(safe-area-inset-top));padding-bottom:calc(14px + env(safe-area-inset-bottom));box-sizing:border-box;z-index:5;pointer-events:none}
 .mxft .ftover:empty{display:none}
 .mxft .ftover>div{pointer-events:auto;width:min(760px,100%);max-height:100%;overflow:auto;box-sizing:border-box;text-align:center;padding:24px 24px 22px;border-radius:26px;background:var(--f-glass);border:1px solid var(--f-line);
@@ -52,35 +53,17 @@ html.mxfight .gamebtn{display:none!important}
 .mxft .ch canvas{position:static!important;inset:auto!important;width:100%!important;height:auto!important;aspect-ratio:1;display:block}
 .mxft .ch b{display:block;font-weight:400;font-size:15px;line-height:1.1;margin-top:2px}
 .mxft .ch small{display:block;font:500 9.5px "Geist Mono",ui-monospace,monospace;letter-spacing:.06em;color:var(--f-mut);margin-top:3px}
-.mxft .ftcb{display:none!important}.mxft:has(.ftsel) .ftcb{display:inline-flex!important;padding:6px 12px!important}.mxft:has(.ftsel) #ftPause{display:none}
 .mxft.ftnet #ftPause,.mxft.ftnet #ftMoves{display:none}
-.mxft .ftover>div.ftsel{display:flex;flex-direction:column;align-items:center;overflow:hidden}
-.mxft .ftsel>*{flex:none}.mxft .ftsel .chs{justify-content:center;margin:8px 0 6px}.mxft .ftsel #ftDesc{margin:2px auto 8px;min-height:2.9em}
-.mxft .ftover>div.ftsel.scroll{overflow-y:auto;display:block;-webkit-overflow-scrolling:touch;touch-action:pan-y}.mxft .ftsel.scroll .ftact{position:sticky;bottom:-22px;z-index:2;margin:0 -24px -22px;padding:10px 12px 14px;background:#170f2b;border-top:1px solid var(--f-line)}
-.mxft .ftside{width:100%}
-.mxft .ftover>div.ftsel.wide{display:grid;grid-template-columns:auto minmax(220px,300px);column-gap:18px;align-items:center;width:min(980px,100%);padding:14px 18px}
-.mxft .ftsel.wide>.kick,.mxft .ftsel.wide>h2,.mxft .ftsel.wide>.sub,.mxft .ftsel.wide>.ftside{grid-column:2}.mxft .ftsel.wide>h2{font-size:30px;margin:2px 0}.mxft .ftsel.wide>.sub{margin:0 0 6px;font-size:14px}
-.mxft .ftsel.wide .chs{margin:0;grid-column:1;grid-row:1/-1;align-self:center}.mxft .ftover>div.ftsel.wide{grid-template-rows:1fr auto auto auto auto 1fr}
-.mxft .ftsel.wide>.kick{grid-row:2}.mxft .ftsel.wide>h2{grid-row:3}.mxft .ftsel.wide>.sub{grid-row:4}.mxft .ftsel.wide>.ftside{grid-row:5}.mxft .ftsel.wide.lean>.kick{display:none}.mxft .ftsel.wide.lean>h2{font-size:24px;margin:0 0 4px}
-.mxft .ftsel.wide.lean #ftDesc{font-size:12.5px;line-height:1.35;min-height:0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin-bottom:6px}
-.mxft .ftsel.wide.lean .ftact button.go{padding:7px 14px;font-size:15px;margin:2px 0}.mxft .ftsel.wide.lean .ftact button.ghost{padding:5px 12px;font-size:13px;margin-top:3px}.mxft .ftsel.wide.lean .ftact .rec{margin-top:4px;font-size:11.5px}
-.mxft .ftsel.lean .ch small{display:none}.mxft .ftsel.lean .ch b{font-size:12.5px;line-height:1.15}.mxft .ftsel.lean .ch{padding:4px 4px 6px}.mxft .ftsel.wide #ftDesc{font-size:13.5px;margin:0 0 8px;text-align:left}
-.mxft .ftsel.wide .ftact button.go{padding:10px 18px;font-size:16px;margin:3px 0;width:100%}.mxft .ftsel.wide .ftact button.ghost{padding:8px 14px;font-size:14px}
-.mxft .ftover>div.ftsel.wide.scroll{display:grid}.mxft .ftsel.wide.scroll .ftside{position:sticky;top:0;align-self:start}.mxft .ftsel.wide.scroll .ftact{position:static;margin:0;padding:0;background:none;border:0}
-.mxft .ftact #ftEco.on{border-color:#7dffb0;color:#7dffb0}.mxft .ftact #ftEco.on::before{content:"● "}
-.mxft .ftll{list-style:none;margin:8px auto 10px;padding:0;max-width:460px;display:grid;gap:6px;text-align:left}
-.mxft .ftll li{display:grid;grid-template-columns:44px 1fr auto;align-items:center;gap:10px;padding:6px 8px;border-radius:14px;border:1px solid var(--f-line,rgba(255,255,255,.12));background:rgba(255,255,255,.04)}
-.mxft .ftll li.empty{display:block;text-align:center;color:var(--f-mut);font-size:13.5px;padding:12px}
-.mxft .ftll canvas{position:static;width:44px;height:44px;display:block}.mxft .ftll b{display:block;font-weight:500}.mxft .ftll small{display:block;color:var(--f-mut);font-size:12px}
-.mxft .ftover .ftll button.go,.mxft .ftover .ftask button.go,.mxft .ftover .ftask button.ghost{margin:0;padding:8px 14px;font-size:14px;white-space:nowrap;box-shadow:none}.mxft .mxu{color:#ffd36b;font-style:normal}
-.mxft .ftask{display:grid;grid-template-columns:44px 1fr auto auto;min-width:0;align-items:center;gap:8px;max-width:460px;margin:6px auto;padding:8px 10px;border-radius:14px;border:1px solid #ffd36b;background:rgba(255,211,107,.1);text-align:left}
-.mxft .ftask canvas{position:static;width:44px;height:44px;display:block}.mxft .ftask small{display:block;color:var(--f-mut);font-size:12px}
-.mxft .ftlnote{font-size:13.5px;color:var(--f-mut);margin:2px auto 6px;max-width:460px}
-.mxft .ftact .rec{display:block;margin-top:8px;font-size:12.5px;color:var(--f-mut)}
-.mxft .ftover button.go.alt{background:none;border:1.5px solid var(--f-acc);box-shadow:none;color:var(--f-ink)}
+.mxft .gm{--f-ink:var(--g-tx);--f-mut:var(--g-mut);--f-line:var(--g-fil);--f-vio:var(--g-pur);--f-acc:var(--accent-text)}
+.mxft .ftp{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:var(--s-5);align-items:start;margin-top:var(--s-4)!important}
+.mxft .ftc{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--s-2)}.mxft .ftc button{min-width:0;padding:var(--s-1) 2px;border:1px solid var(--g-fil);border-radius:8px;background:none;color:var(--g-tx);font:500 var(--t-body)/1.25 "Geist",system-ui,sans-serif;text-align:center;cursor:pointer}.mxft .ftc button.on{border-color:var(--g-pur);background:var(--g-soft);box-shadow:inset 0 -3px 0 var(--g-pur)}@media (hover:hover){.mxft .ftc button:not(.on):hover{background:var(--g-hov)}}
+.mxft .gm canvas[data-ch]{position:static!important;inset:auto!important;display:block;width:100%;height:auto;aspect-ratio:1;image-rendering:pixelated}
+.mxft .ftd h3{margin:0;font:500 var(--t-section)/1.25 "Geist",system-ui,sans-serif}.mxft .ftd p{margin-top:var(--s-3);color:var(--ink-2)}
+.mxft .ftll{list-style:none;margin-block:var(--s-3);padding:0;display:grid}.mxft .ftll li{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-3);padding:var(--s-2) 0;border-top:1px solid var(--g-fil)}.mxft .ftll li.empty{color:var(--g-mut);min-height:61px}.mxft .ftll li>span{flex:1;min-width:0}.mxft .ftll b{display:block}.mxft .ftll small{display:block}.mxft .gm .ftll canvas[data-ch]{width:44px;height:44px;flex:none}.mxft .mxu{color:var(--accent-text,#ffd36b);font-style:normal}
+:root:not(#_#_) .mxft .gm .ftll li{border:0;border-top:1px solid var(--g-fil);border-radius:0;background:none}:root:not(#_#_) .mxft .gm .ftll li:last-child{border-bottom:1px solid var(--g-fil)}
+.mxft .ftrm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 var(--s-5)}.mxft .ftrm h4{margin:0 0 var(--s-1);font:500 var(--t-body)/1.4 "Geist",system-ui,sans-serif}.mxft .ftrm h4::before{content:"";display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:2px;background:var(--c)}.mxft .ftrm .ftll{margin-block:0 var(--s-2)}
 .mxft .ftnote{font-size:13px!important}.mxft .ftsend ol{display:none}.mxft .ftsend .mxname{margin:6px auto 4px}
-.mxft .ftname input{font:inherit;font-size:16px;padding:9px 14px;border-radius:999px;border:1px solid var(--f-line);background:rgba(255,255,255,.06);color:var(--f-ink);width:200px}
-.mxft .ftname button{margin-left:6px;border:0;border-radius:999px;padding:10px 18px;font:inherit;background:var(--f-acc);color:#1a0f08;cursor:pointer}
+.mxft .ftin{width:100%;max-width:260px;padding:10px 12px;border:1px solid var(--g-fil);border-radius:8px;background:var(--g-pan);color:var(--g-tx);font:inherit;font-size:16px;user-select:text;-webkit-user-select:text}
 .mxft .mv{display:grid;grid-template-columns:auto 1fr;gap:5px 12px;text-align:left;margin:8px auto 12px;max-width:520px;font-size:14.5px;color:var(--f-mut);align-items:baseline}
 .mxft .mv .kk{display:flex;gap:4px;justify-content:flex-end;align-items:center;flex-wrap:wrap}
 .mxft .mv .kk i{font:500 11.5px "Geist",system-ui,sans-serif;font-style:normal;color:var(--f-ink);background:rgba(177,140,255,.14);border:1px solid var(--f-line);border-radius:7px;padding:2px 7px;white-space:nowrap}
@@ -88,13 +71,15 @@ html.mxfight .gamebtn{display:none!important}
 .mxft .mv .kk i.ic{display:inline-grid!important;place-items:center;padding:3px 6px!important;width:auto!important;height:auto!important;border-radius:7px!important;box-sizing:content-box}.mxft .mv .kk i.ic svg{width:17px;height:17px;display:block}
 .mxft .mv .kk .or{font-size:12px;color:var(--f-mut);margin:0 2px}
 .mxft .mv kbd{font:500 12px "Geist Mono",ui-monospace,monospace;color:var(--f-ink);background:rgba(177,140,255,.14);border:1px solid var(--f-line);border-radius:7px;padding:2px 7px;white-space:nowrap;justify-self:end}
+.mxft .gm .mv{max-width:640px;margin-block:0;gap:var(--s-2) var(--s-4);font-size:var(--t-body);color:var(--ink-2)}:root:not(#_#_) .mxft .gm .mv h4{margin:var(--s-4) 0 0;font:500 var(--t-item)/1.4 "Geist",system-ui,sans-serif;letter-spacing:0;text-transform:none;color:var(--ink)}:root:not(#_#_) .mxft .gm .mv .kk i{border:1px solid var(--g-fil);border-image:none;border-radius:6px!important;background:none;color:var(--g-tx)}:root:not(#_#_) .mxft .gm .mv .sx{color:var(--accent-text);font-weight:500}
 .mxft .mv b{font-weight:400;color:var(--f-ink)}.mxft .mv .sx{color:#ffd36b}
 .mxft .mv h4{grid-column:1/-1;margin:8px 0 0;font:500 10.5px "Geist Mono",ui-monospace,monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--f-vio)}
+@media (max-width:699px){.mxft #ftAsk li>span{flex-basis:calc(100% - 60px)}.mxft #ftAsk .lab-btn{flex:1}.mxft .ftp{grid-template-columns:minmax(0,1fr);gap:var(--s-4)}}@media (max-height:499px){.mxft .ftc{grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}.mxft .ftp{grid-template-columns:minmax(0,1fr);gap:var(--s-3);margin-top:var(--s-2)!important}.mxft .ftd p{margin-top:var(--s-1)}}
 @media (max-width:620px){.mxft .chs{grid-template-columns:repeat(4,1fr);gap:6px}.mxft .ch{padding:5px 3px 6px;border-radius:14px}.mxft .ch b{font-size:12.5px}.mxft .ch small{display:none}
   .mxft .ftover>div{padding:18px 14px}.mxft .ftover h2{font-size:34px}.mxft .ftover p{font-size:14px}}
-@media (max-width:460px){.mxft .ftpad.r{transform:scale(.8);transform-origin:right bottom}.mxft .ftpad.l{transform:scale(.8);transform-origin:left bottom}}
-@media (max-height:500px){.mxft .ftpad.r{transform:scale(.84);transform-origin:right bottom}.mxft .ftpad.l{transform:scale(.88);transform-origin:left bottom}
-  .mxft .ftover h2{font-size:30px}}`;
+@media (max-width:350px){.mxft .ftpad.r{transform:scale(.86);transform-origin:right bottom}.mxft .ftpad.l{transform:scale(.8);transform-origin:left bottom}}
+@media (max-height:500px){
+  .mxft .ftover h2{font-size:30px}.mxft .ftover>div{padding:12px 20px 14px}.mxft .ftover>div>.chs{max-width:124px!important;margin-block:4px!important}.mxft .ftsend+.ftnote{display:none}:root:not(#_#_) .mxft .ftover :is(.sub,.big,p){margin-block:2px 4px}:root:not(#_#_) .mxft .ftover .big{font-size:30px}:root:not(#_#_) .mxft .ftover .mxcr{margin-block:4px}}`;
   document.head.append(css);
 
   // ------------------------------------------------------------------ personaggi
@@ -146,26 +131,38 @@ html.mxfight .gamebtn{display:none!important}
   // ------------------------------------------------------------------ pagina
   const box = document.createElement("div"); box.className = "mxgame mxft"; box.hidden = true;
   const ico = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
-  const ICON = {
-    P: ico('<path d="M6.5 9.5V8a2 2 0 0 1 4 0v1 M10.5 8.5V7a2 2 0 0 1 4 0v2 M14.5 8.5a2 2 0 0 1 4 0V13a6 6 0 0 1-6 6h-1.5A5.5 5.5 0 0 1 5 13.5V11a1.75 1.75 0 0 1 3.5 0v1.5"/><path d="M8.5 12.5c1.5-.6 3.5-.4 4.5 1"/>'),
-    K: ico('<path d="M7 3h5l1 8 6.2 2.4a2 2 0 0 1 1.3 1.9V18H6.5L7 11z"/><path d="M6.5 15h14 M13 11l-1.5 2"/>'),
-    U: ico('<path d="M12 15V4 M6.5 9.5 12 4l5.5 5.5"/><path d="M5 20h14" opacity=".6"/>'),
-    D: ico('<path d="M6.5 6l5.5 5 5.5-5 M6.5 12l5.5 5 5.5-5"/><path d="M5 21h14" opacity=".6"/>'),
-    X: ico('<path d="M4 15c3-6 9-8 16-6 M16 5l4 4-4.5 3"/><path d="M4 20h6 M4 9h3" opacity=".6"/>'),
-    S: ico('<path d="M13.5 2.5 5 14h6l-1.5 7.5L19 10h-6z" fill="currentColor" fill-opacity=".25"/>'),
-    F: ico('<path d="M5 12h13 M13 6l6 6-6 6"/>'), B: ico('<path d="M19 12H6 M11 6l-6 6 6 6"/>') };
+  // icone a pixel, 14 × 14: # pieno, + mezzo tono
+  const bmp = (t, cls = "") => { let a = "", b = ""; t.trim().split(/\s+/).forEach((r, y) => { for (let x = 0; x < r.length; x++) { if (r[x] === "#") a += `M${x} ${y}h1v1h-1z`; else if (r[x] === "+") b += `M${x} ${y}h1v1h-1z`; } }); return `<svg class="ic ${cls}" viewBox="0 0 14 14" shape-rendering="crispEdges" fill="currentColor"><path d="${b}" opacity=".45"/><path d="${a}"/></svg>`; };
+  const PIX = {
+    P: `.............. ...##.##.##... ..#++#++#++#.. ..#++#++#++##. ..#++#++#++#+# .####++#++#++# #++++##.##+++# #+++++++#++++# .####+++#++++# ..#+++++++++#. ..#+++++++++#. ...#+++++++#.. ...#########.. ..............`,
+    K: `.............. ..######...... ..#++++#...... ..######...... ..#++++#...... ..#++++#...... ..#++++##..... ..#++++++##... ..#++++++++##. ..#++++++++++# ..############ ..##..####.### .............. ..............`,
+    U: `.............. ......##...... .....####..... ....######.... ...########... ..####..####.. ..##..##..##.. .....####..... ....######.... ...###..###... ...#......#... .............. ..++++++++++.. ..............`,
+    X: `.............. .....#####.... ...##.....#... ..#.........#. ..#.........#. .#.........### .#........#### ............## .+.........#.. .............. +++.+++....... .............. ++++++.+++.... ..............`,
+    S: `.............. .......###.... ......###..... .....###...... ....###....... ...########... ..########.... .....####..... ....###....... ....##........ ...##......... ...#.......... .............. ..............`,
+    1: `.............. .............. .......####... .....##++++#.. +++.#++##++#.. ....#+####++#. ++++#+####++#. ....#++##+++#. +++.#++++++#.. .....#++++#... ......####.... .............. .............. ..............`,
+    2: `......##...... ......##...... .....#++#..... .....#++#..... ....#++++#.... .###++##++###. #++++####++++# #++++####++++# .###++##++###. ....#++++#.... .....#++#..... .....#++#..... ......##...... ......##......`,
+    G: `.............. .......+...... .......+...... ...#.......#.. ...##.....##.. ...###...###.. ##########.... ##########.... ...###...###.. ...##.....##.. ...#.......#.. .......+...... .......+...... ..............`,
+    D: `.............. ..##......##.. ..###....###.. ...###..###... ....######.... .....####..... ..##..##..##.. ..###....###.. ...###..###... ....######.... .....####..... ......##...... .............. ..++++++++++..`,
+    F: `.............. .............. ......##...... ......###..... .......###.... ........###... .###########.. .###########.. ........###... .......###.... ......###..... ......##...... .............. ..............`,
+    B: `.............. .............. ......##...... .....###...... ....###....... ...###........ ..###########. ..###########. ...###........ ....###....... .....###...... ......##...... .............. ..............` };
+  PIX.G = `.............. .............. ...#......#... ...##....##... ...###..###... #######..##### #######..##### ...###..###... ...##....##... ...#......#... .............. .....++++..... .............. ..............`;
+  const ICON = Object.fromEntries(Object.entries(PIX).map(([k, t]) => [k, bmp(t)])); ICON.E = ICON[1];
+  // la faccia del tasto: un tondo a pixel da 2, con il filo colorato
+  const face = d => { const n = d / 2, r = n / 2, dentro = (x, y) => x >= 0 && y >= 0 && x < n && y < n && Math.hypot(x + .5 - r, y + .5 - r) <= r; let f = "", e = "";
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (dentro(x, y)) { const p = `M${x} ${y}h1v1h-1z`; if (dentro(x - 1, y) && dentro(x + 1, y) && dentro(x, y - 1) && dentro(x, y + 1)) f += p; else e += p; }
+    return `<svg class="fc" viewBox="0 0 ${n} ${n}" shape-rendering="crispEdges"><path class="f" d="${f}"/><path class="e" d="${e}"/></svg>`; };
+  // un tasto: x e y sono il centro, contati dall'angolo in basso (a destra per i colpi, a sinistra per le frecce)
+  const tasto = (k, cls, nome, d, x, y, lato, ic) => `<button class="kb ${cls}" type="button" data-k="${k}" aria-label="${nome}" style="width:${d}px;height:${d}px;${lato}:${x - d / 2}px;bottom:${y - d / 2}px">${face(d)}${ic || ICON[k]}${lato === "right" ? `<b>${nome}</b>` : ""}</button>`;
   const dirSvg = r => `<svg viewBox="0 0 24 24" style="transform:rotate(${r}deg)"><path d="M8 5l8 7-8 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   box.innerHTML = '<canvas class="wld"></canvas><canvas class="hudc"></canvas><div class="fthud"><span class="mxleft"><button class="mxhome" type="button" title="Torna alla home (Esc)" aria-label="Torna alla home">' + (window.MX_HOME_ICON || "⌂") + '<span>Home</span></button></span><span class="sp"></span>' +
     '<button class="tb" id="ftMoves" type="button">Mosse</button><button class="tb" id="ftPause" type="button">Pausa</button></div>' +
-    '<div class="ftpad l"><button class="kb dir" data-k="L" style="left:0;top:6px" aria-label="Indietro">' + ICON.B + '</button><button class="kb dir" data-k="R" style="left:92px;top:6px" aria-label="Avanti">' + ICON.F + '</button></div>' +
-    // rombo: Salto in alto, Pugno a sinistra, Calcio a destra, Schiva in basso; nell'angolo in alto la Super
-    '<div class="ftpad r"><button class="kb big u" data-k="U" style="left:74px;top:30px" aria-label="Salta">' + ICON.U + '</button>' +
-    '<button class="kb big p" data-k="P" style="left:0;top:94px" aria-label="Pugno">' + ICON.P + '</button><button class="kb big k" data-k="K" style="left:148px;top:94px" aria-label="Calcio">' + ICON.K + '</button>' +
-    '<button class="kb big x" data-k="X" style="left:74px;top:148px" aria-label="Schiva">' + ICON.X + '</button>' +
-    '<button class="kb sh sup" data-k="S" style="left:162px;top:0" aria-label="Super">' + ICON.S + '</button></div>' +
+    '<div class="ftpad l">' + tasto("L", "dir", "Indietro", 62, 47, 50, "left", ICON.B) + tasto("R", "dir", "Avanti", 62, 121, 50, "left", ICON.F) + '</div>' +
+    // ad arco attorno al pollice: Pugno al centro, gli altri a pari distanza. Presa: Pugno e Calcio insieme, o il punto in mezzo. La Super compare solo quando è pronta
+    '<div class="ftpad r">' + tasto("P", "p", "Pugno", 62, 104, 70, "right") + tasto("K", "k", "Calcio", 54, 46, 130, "right") + tasto("E", "sp", "Speciale", 48, 116, 152, "right", bmp(PIX[1], "i1") + bmp(PIX[2], "i2")) +
+    tasto("U", "u", "Salta", 48, 173, 112, "right") + tasto("X", "x", "Schiva", 48, 180, 46, "right") + tasto("S", "sup", "Super", 46, 46, 204, "right") + '</div>' +
     '<div class="ftover" id="ftO"></div>';
   document.body.append(box);
-  const cv = box.querySelector("canvas.wld"), wg = cv.getContext("2d", { willReadFrequently: true }), hc = box.querySelector("canvas.hudc"), hg = hc.getContext("2d"), over = box.querySelector("#ftO"), supBtn = box.querySelector(".kb.sup");
+  const cv = box.querySelector("canvas.wld"), wg = cv.getContext("2d", { willReadFrequently: true }), hc = box.querySelector("canvas.hudc"), hg = hc.getContext("2d"), over = box.querySelector("#ftO"), supBtn = box.querySelector(".kb.sup"), spBtn = box.querySelector(".kb.sp");
   // il mondo si disegna su due tele piccole: lo sfondo (wg) e, sopra, ombre ed effetti (eg). g è quella su cui si disegna adesso
   const PXL = window.MX_PX, ec = PXL.mk(8, 8), eg = ec.getContext("2d", { willReadFrequently: true });
   const bc = PXL.mk(8, 8), bg = bc.getContext("2d", { willReadFrequently: true }); let bgAt = { x: 0, s: 0, t: -1e9, g: null };   // lo sfondo già pronto
@@ -181,7 +178,7 @@ html.mxfight .gamebtn{display:none!important}
   // misure: lo schermo può ruotare, quindi si ricontrollano a ogni fotogramma
   let W = 0, H = 0, D = 1, PX = 1, S = 1, SB = 1, GY = 0, CAMX = 750, SAFE = 0;
   // risparmio energetico (lo stesso interruttore di tutti i giochi): 30 fotogrammi al secondo e meno pixel da disegnare
-  let ECO = window.MX_ECO.on(); addEventListener("mxeco", () => { ECO = window.MX_ECO.on(); if (!box.hidden) size(); const b = over.querySelector("#ftEco"); if (b) { b.classList.toggle("on", ECO); b.setAttribute("aria-pressed", ECO); } });
+  let ECO = window.MX_ECO.on(); addEventListener("mxeco", () => { ECO = window.MX_ECO.on(); if (!box.hidden) size(); });
   const safeTop = (() => { const p = document.createElement("div"); p.style.cssText = "position:fixed;top:0;height:env(safe-area-inset-top);visibility:hidden"; document.body.append(p); return () => p.offsetHeight || 0; })();
   const size = () => {
     TOUCH = matchMedia("(pointer:coarse)").matches || navigator.maxTouchPoints > 0 && matchMedia("(max-width:1024px)").matches; box.classList.toggle("touch", TOUCH);
@@ -240,7 +237,9 @@ html.mxfight .gamebtn{display:none!important}
     DK: { an: "sweep", st: 120, ac: 110, rc: 300, dmg: 64, reach: 140, h: "low", kb: 160, stun: 600, kd: true, crouch: true },
     JP: { an: "airp", st: 50, ac: 160, rc: 60, dmg: 46, reach: 96, h: "air", kb: 180, stun: 340, air: true },
     JK: { an: "airk", st: 70, ac: 180, rc: 80, dmg: 60, reach: 120, h: "air", kb: 260, stun: 380, air: true },
-    UP: { an: "upper", st: 80, ac: 100, rc: 300, dmg: 64, reach: 92, h: "mid", kb: 160, stun: 520, up: 820, crouch: false } };
+    UP: { an: "upper", st: 80, ac: 100, rc: 300, dmg: 64, reach: 92, h: "mid", kb: 160, stun: 520, up: 820, crouch: false },
+    // la presa: afferra chi para, ma da vicino e solo chi è in piedi. A vuoto lascia scoperte. Chi è afferrata si libera con lo stesso tasto (vedi catchIt)
+    GR: { an: "grab", st: 95, ac: 70, rc: 340, dmg: 0, reach: 72, h: "mid", kb: 0, stun: 0, grab: true, step: 160 } };
 
   // ------------------------------------------------------------------ stato del gioco
   let G = null, raf = 0, last = 0, CK = 0, hudAt = 0;
@@ -286,7 +285,7 @@ html.mxfight .gamebtn{display:none!important}
   // ------------------------------------------------------------------ comandi
   // la direzione dei comandi è relativa a dove guarda la mucca: F avanti, B indietro
   const KEYS = { ArrowLeft: "L", a: "L", A: "L", ArrowRight: "R", d: "R", D: "R", ArrowUp: "U", w: "U", W: "U", ArrowDown: "D", s: "D", S: "D",
-    j: "P", J: "P", z: "P", Z: "P", k: "K", K: "K", x: "K", X: "K", l: "X", L: "X", c: "X", C: "X", i: "S", I: "S", v: "S", V: "S" };
+    j: "P", J: "P", z: "P", Z: "P", k: "K", K: "K", x: "K", X: "K", l: "X", L: "X", c: "X", C: "X", i: "S", I: "S", v: "S", V: "S", u: "1", U: "1", o: "2", O: "2", h: "G", H: "G" };
   const roundIntro = () => { G.phase = "intro"; G.t0 = now(); G.banner = { a: "Round " + G.round, b: "Combatti!", t: rt() }; };
   // ------------------------------------------------------------------ scene filmate (milk-fight-cine.js)
   // fine di una scena: la presentazione passa alla prossima e poi al round, la mossa finale chiude l'incontro
@@ -320,8 +319,13 @@ html.mxfight .gamebtn{display:none!important}
     f.buf.push([tok, now()]); if (f.buf.length > 14) f.buf.shift();
     const fin = G.phase === "finish" && f.slot === G.fin.a; if (G.phase !== "fight" && !fin) return;
     if (k === "S") return fin ? ultimate(f) : trySuper(f);
+    // Pugno e Calcio insieme valgono come il tasto Presa: il colpo già partito diventa una presa
+    const ins = !fin && (k === "P" || k === "K") && f.buf.some(([q, at]) => q === (k === "P" ? "K" : "P") && now() - at <= 80);
+    if ((k === "G" || ins) && f.st === "hit" && now() < (f.techUntil || 0)) return tech(f);
+    if (ins && f.want && f.want.k !== k && /[PK]/.test(f.want.k)) k = "G";
+    else if (ins && f.st === "attack" && !f.hitDone && !f.mv.air && /^(P1|K1|FK|DP|DK)$/.test(f.mv.id) && now() - f.mvT <= 90) { startMove(f, "GR"); return; }
     // pugno, calcio, salto e schivata: se la mucca è occupata il tasto resta in memoria per un attimo e parte appena può
-    if (k === "P" || k === "K" || k === "U" || k === "X") { f.want = { k, at: now() }; act(f); return; }
+    if ("PKUX12G".includes(k)) { f.want = { k, at: now() }; act(f); return; }
     // due volte avanti (o indietro): scatto
     if (tok === "F" && seq(f, ["F", "F"], 300)) dashStep(f, 1);
     if (tok === "B" && seq(f, ["B", "B"], 300)) dashStep(f, -1);
@@ -330,7 +334,7 @@ html.mxfight .gamebtn{display:none!important}
   function act(f) {
     const w = f.want; if (!w) return;
     if (now() - w.at > BUFFER) { f.want = null; return; }
-    const ok = w.k === "U" ? jump(f) : w.k === "X" ? dodge(f) : attack(f, w.k, w.at);
+    const ok = w.k === "U" ? jump(f) : w.k === "X" ? dodge(f) : w.k === "G" ? grab(f) : w.k === "1" || w.k === "2" ? cast(f, "s" + w.k) : attack(f, w.k, w.at);
     if (ok) f.want = null;
   }
   // movimento della croce prima del tasto: l'ultima direzione deve essere quella finale, le altre in ordine (anche con altre in mezzo)
@@ -363,11 +367,42 @@ html.mxfight .gamebtn{display:none!important}
     const t = now();
     if (f.st === "ko" || f.st === "down" || f.st === "hit") return false;
     if (t < f.dodgeCd) return true;   // ancora in ricarica: il tasto si scarta
-    if (f.st === "attack" && t - f.mvT < (f.mv.st || 0)) { /* annulla l'avvio */ } else if (f.st === "attack" || f.st === "cast") return false;
+    if (f.st === "attack" && !f.mv.lock && t - f.mvT < (f.mv.st || 0)) { /* annulla l'avvio */ } else if (f.st === "attack" || f.st === "cast") return false;
     const fwd = (f.dir > 0 ? f.held.R : f.held.L) ? 1 : -1;   // avanti: rotola attraverso l'avversaria
     f.st = "dodge"; f.t0 = t; f.iUntil = t + 330; f.dodgeCd = t + 650; f.mv = null;
     f.vx = fwd * f.dir * (fwd > 0 ? 820 : 640); f.rollF = fwd > 0; if (!onGround(f)) f.vy = Math.max(f.vy, 200);
     return true;
+  }
+  // specialità con un tasto solo: valgono negli stessi momenti di quelle fatte con la croce
+  function cast(f, slot) {
+    if (busy(f) && f.st !== "attack") return false;
+    const m = f.mv, free = f.st !== "attack", cancel = !free && f.hitDone && !m.air && m.id !== "dash" && now() - f.mvT > m.st;
+    return (free && onGround(f)) || cancel ? special(f, slot) : false;
+  }
+  function grab(f) {
+    if (G.phase !== "fight") return true;
+    return busy(f) || !onGround(f) ? false : startMove(f, "GR");
+  }
+  // si può afferrare chi è a terra e in sé: non chi è stordita, sta parando un colpo proprio adesso, rotola o si sta rialzando
+  const canCatch = (o, t) => o.y < 8 && o.iUntil <= t && t >= (o.stunUntil || 0) + 180 && t >= (o.noGr || 0) && !/^(hit|down|ko|dodge|dizzy|jump)$/.test(o.st);
+  const HOLD = 330;
+  function catchIt(a, o) {
+    const t = now(); a.comboT = 0; o.st = "hit"; o.t0 = t; o.mv = o.want = null; o.hitH = "mid"; o.vx = o.vy = o.y = 0; o.counterUntil = 0; o.stunUntil = t + HOLD + 230; o.dir = -a.dir; o.x = a.x + a.dir * 70;
+    o.heldBy = a.slot; o.techUntil = t + 270; a.vx = 0; a.mv = { an: "toss", st: HOLD, ac: 120, rc: 210, id: "GT", lock: true, kd: true }; a.mvT = t; a.hitDone = false; o.grd = 0;
+    // la stessa mucca che afferra di continuo: ogni presa fa meno male e chi la subisce se l'aspetta. Dopo sette secondi senza prese si riparte da capo
+    a.grN = t - (a.grT || -1e9) < 7000 ? Math.min(3, (a.grN || 0) + 1) : 0; a.grT = t; o.noGr = t + 2200; const forza = [1, .7, .45, .3][a.grN];
+    G.hitstop = rt() + 60; SFX("clic", .8); say(o, "presa!", "#ffd36b");
+    if (o.cpu && Math.random() < .06 + (o.lvl || .5) * .4 + a.grN * .15) later(110 + Math.random() * 120, () => tech(o));
+    later(HOLD, () => {
+      const mia = o.heldBy === a.slot; if (mia) o.heldBy = null;
+      if (mia && G.phase === "fight" && o.st === "hit" && a.st === "attack" && a.mv && a.mv.id === "GT") { a.hitDone = true; hurt(o, 110 * forza * a.ch.pow * (a.auraUntil > now() ? a.ch.sup.mul || 1.6 : 1), a, { h: "mid", kb: 620, stun: 620, up: 520, kd: true }); }
+    });
+  }
+  // chi è afferrata si libera: nessuna perde vita e si torna a distanza
+  function tech(o) {
+    const t = now(), a = o.heldBy != null && G.F[o.heldBy]; if (!a || G.phase !== "fight" || o.st !== "hit" || t >= o.techUntil) return;
+    o.heldBy = null; o.techUntil = 0; for (const [f, d] of [[o, a.dir], [a, -a.dir]]) { f.st = "block"; f.t0 = t; f.stunUntil = t + 180; f.mv = f.want = null; f.vx = d * 420; }
+    sparks((o.x + a.x) / 2, 130, "#9fd0ff", 10); say(o, "libera!", "#9fd0ff"); SFX("mimi-salto", .6);
   }
   // specialità: ↓ → Pugno (S1), ← → Calcio (S2), ↓ ↓ Pugno o tasto Super (Super).
   // Si fanno da ferme o subito dopo un colpo andato a segno (cancel, come nei picchiaduro da sala giochi).
@@ -502,7 +537,7 @@ html.mxfight .gamebtn{display:none!important}
     const blocked = canBlock && !(o.h === "low" && !crouching && !d.touch) && !(o.h === "air" && crouching);   // d.touch: sul telefono non ci si abbassa, la parata prende anche i colpi bassi
     if (blocked) {
       const chip = dmg * (o.chip || .12);
-      d.hp = Math.max(1, d.hp - chip); d.st = "block"; d.t0 = t; d.stunUntil = t + 160; d.vx = -d.dir * 220;
+      d.hp = Math.max(1, d.hp - chip); d.st = "block"; d.t0 = t; d.stunUntil = t + 160; d.grd = Math.min(5, (d.grd || 0) + 1); d.vx = -d.dir * 220;
       sparks(d.x + gap(d, a) / 2, 120, "#9fd0ff", 6); a.meter = Math.min(100, a.meter + 3); d.meter = Math.min(100, d.meter + 5);
       G.fx.push({ k: "bspark", x: d.x + d.dir * 36, y: o.h === "low" ? 50 : 130, t, col: "#9fd0ff", dur: 180 }); a.vx = -a.dir * 160;
       G.hitstop = rt() + 70; SFX("clic", .6);
@@ -576,6 +611,7 @@ html.mxfight .gamebtn{display:none!important}
     const id = atk ? o.mvT : shot ? shot.born + .5 : 0;
     if (id && ai.saw !== id) {
       ai.saw = id;
+      if (atk && o.mv.grab) { if (R() < .08 + L * .42 + (o.grN || 0) * .15) { away(); tap(R() < .6 ? "X" : "U"); ai.next = t + 320; } else ai.next = t + 90; return; }   // da una presa non ci si para: si salta o si rotola via
       const rep = atk ? Math.min(.35, ((f.seen || {})[o.mv.id] || 0) * .13 * (L + .2)) : 0, r = R();
       if (r < .16 + L * .5 + rep) { ai.blk = t + 340; ai.crouch = o.mv && o.mv.h === "low" ? t + 340 : 0; holdBack(f); if (ai.crouch) f.held.D = 1; ai.next = t + 110; ai.pun = R() < L ? t + 700 : 0; return; }
       if (r < .24 + L * .62 + rep) { if (R() < .3 + L * .3) toward(); tap("X"); ai.next = t + 330; ai.pun = t + 800; return; }
@@ -593,6 +629,10 @@ html.mxfight .gamebtn{display:none!important}
       toward(); if (R() < .01) tap("U"); else if (L > .45 && dist > 330 && R() < L * .08) dashStep(f, 1);
       ai.next = t + 60; return;
     }
+    // chi para spesso, o sta ferma in guardia, si fa afferrare
+    if (dist < 106 && canCatch(o, t) && R() < .005 + L * .015 + (o.grd || 0) * (.012 + L * .025) + (o.held[dx > 0 ? "R" : "L"] ? .01 + L * .03 : 0)) { grab(f); ai.next = t + 420; return; }
+    // chi arretra in guardia resta sempre appena fuori portata: scatto e presa
+    if (dist >= 106 && dist < 215 && o.held[dx > 0 ? "R" : "L"] && canCatch(o, t) && R() < .006 + L * .03) { dashStep(f, 1); later(95, () => { if (G.phase === "fight" && Math.abs(gap(f, o)) < 135) grab(f); }); ai.next = t + 520; return; }
     if (dist < 150) {
       const r = R(), go = .025 + L * .13;
       if (r < go) { const c = (L < .3 ? ["P", "P", "K", "PP", "DP"] : L < .65 ? ["P", "PP", "PPP", "PPK", "K", "KK", "DK", "DP"] : ["PPP", "PPK", "PPK", "PK", "KK", "DK", "PPS", "PPS", "KKS"])[Math.floor(R() * (L < .3 ? 5 : L < .65 ? 8 : 9))];
@@ -626,6 +666,7 @@ html.mxfight .gamebtn{display:none!important}
     if (f.st === "dodge" && t - f.t0 > 360) f.st = "idle";
     if (f.st === "attack") {
       const m = f.mv, e = (t - f.mvT) * sl;
+      if (m.grab && e > m.st && e < m.st + m.ac) { const o = foes(f).find(o => canCatch(o, t) && gap(f, o) * f.dir > -10 && gap(f, o) * f.dir < m.reach + 36); if (o) { catchIt(f, o); return; } }
       if (e > m.st && e < m.st + m.ac && !f.hitDone && m.dmg) {
         for (const o of foes(f)) {
           if (o.st === "ko") continue;
@@ -641,12 +682,14 @@ html.mxfight .gamebtn{display:none!important}
     }
     // movimento
     const free = f.st === "idle" || f.st === "walk" || f.st === "crouch" || f.st === "jump";
-    if (onGround(f) && free) {
+    if (onGround(f) && free && !(f.vy > 0)) {   // appena saltata non torna a camminare
       f.dir = gap(f, o) > 0 ? 1 : -1;
       if (f.held.D) { f.st = "crouch"; f.vx *= .7; }
       else {
         const hx = f.held.R - f.held.L, back = hx * f.dir < 0;
-        if (hx && !(f.dashT && t - f.dashT < 180)) { f.vx = hx * 270 * spd(f) * (back ? .78 : 1); f.st = "walk"; }
+        // colpo o presa in arrivo da vicino: chi tiene indietro si ferma in guardia invece di camminare via
+        if (back && o.st === "attack" && o.mv && !o.mv.lock && Math.abs(gap(f, o)) < 190 && t - o.mvT < o.mv.st + o.mv.ac) { f.vx *= .3; f.st = "idle"; }
+        else if (hx && !(f.dashT && t - f.dashT < 180)) { f.vx = hx * 270 * spd(f) * (back ? .78 : 1); f.st = "walk"; }
         else if (!(f.dashT && t - f.dashT < 180)) { f.vx *= .6; f.st = "idle"; }
       }
     }
@@ -735,6 +778,8 @@ html.mxfight .gamebtn{display:none!important}
     airp: [{ legF: 1, kneeF: 2, legB: .4, kneeB: 1.8, armFa: .5, armFb: 2.4 }, { legF: 1, kneeF: 2, legB: .4, kneeB: 1.8, armFa: 1.25, armFb: .05, lean: .25 }],
     airk: [{ legF: 1, kneeF: 2.2, legB: .5, kneeB: 1.9, lean: -.05 }, { legF: 1.15, kneeF: -.05, legB: .45, kneeB: 2, lean: -.3, armFa: 1.1, armFb: 2.1, armBa: .7, armBb: 2.3 }],
     cast: [{ armFa: .2, armFb: 1.7, armBa: .1, armBb: 1.8, lean: -.22, crouch: .25, legB: -.5, kneeF: .7 }, { armFa: 1.57, armFb: .02, armBa: 1.5, armBb: .06, lean: .3, legF: .62, kneeF: .45, legB: -.62, kneeB: .15 }],
+    grab: [{ armFa: .9, armFb: 1.3, armBa: .8, armBb: 1.4, lean: -.08, crouch: .25 }, { armFa: 1.5, armFb: .35, armBa: 1.4, armBb: .4, lean: .34, legF: .62, kneeF: .6, legB: -.55 }],
+    toss: [{ armFa: 1.45, armFb: .55, armBa: 1.35, armBb: .6, lean: -.12, crouch: .4, kneeF: .9, kneeB: .8 }, { armFa: 2.5, armFb: .15, armBa: 2.3, armBb: .2, lean: .3, legF: .6, legB: -.6, kneeB: .2 }],
     super: [{ armFa: 2.9, armFb: .35, armBa: 2.75, armBb: .45, lean: -.18, crouch: .28, head: -.25 }, { armFa: 1.57, armFb: .02, armBa: 1.5, armBb: .06, lean: .3, legF: .62, kneeF: .4, legB: -.62 }],
   };
   function attackPose(f, t, an, st, ac, rc) {
@@ -892,8 +937,12 @@ html.mxfight .gamebtn{display:none!important}
   const px = v => Math.max(1, Math.round(v * D)) / D;   // grandezza di un pixel delle scritte: sempre un numero intero di punti
   const fit = (str, w, want) => { const m = PXL.width(str); let v = px(want); while (m * v > w && v > 1 / D) v = Math.max(1 / D, v - 1 / D); return v; };
   const T5 = (str, x, y, o) => PXL.text(hg, str, x, y, o);
+  // telefono in orizzontale: vite e tempo sono piccoli e stanno nella riga dei tasti in alto, fra quelli di sinistra e «Mosse». Così il ring resta libero
+  const basso = () => H < 500 && W > H;
+  let riga = null, rigaT = -1e9;
+  const fra = t => { if (t - rigaT > 500 || t < rigaT) { rigaT = t; const a = box.querySelector(".fthud .mxleft").getBoundingClientRect(), b = box.querySelector("#ftMoves").getBoundingClientRect(), o = box.getBoundingClientRect(), x0 = a.right - o.left + 14, x1 = b.left - o.left - 14, m = Math.min(W / 2 - x0, x1 - W / 2); riga = m >= 125 ? { pad: W / 2 - m, top: SAFE + 16 } : { pad: W * .16, top: SAFE + 58 }; } return riga; };
   function bars(t) {
-    const g = hg, small = W < 700, u = px(small ? 1.4 : 2.4), top = SAFE + 54, pad = small ? 10 : 18, cw = small ? 60 : 92, w = Math.floor((W - pad * 2 - cw) / 2);
+    const g = hg, low = basso(), R = low ? fra(t) : null, small = W < 700 || low, u = px(low ? 1 : small ? 1.4 : 2.4), top = R ? R.top : SAFE + 54, pad = R ? R.pad : small ? 10 : 18, cw = low ? 48 : small ? 60 : 92, w = Math.floor((W - pad * 2 - cw) / 2);
     const box4 = (x, y, w, h) => { g.fillStyle = "#0a0612"; g.fillRect(x - u * 2, y - u * 2, w + u * 4, h + u * 4); g.fillStyle = "#f4efe6"; g.fillRect(x - u, y - u, w + u * 2, h + u * 2); g.fillStyle = "#4a0f1e"; g.fillRect(x, y, w, h); };
     const bar = (f, x, flip, top, hb, dots) => {
       g.globalAlpha = f.st === "ko" && G.roster ? .5 : 1; box4(x, top, w, hb);
@@ -903,17 +952,17 @@ html.mxfight .gamebtn{display:none!important}
       // energia per la Super: quattro tacche
       const m = f.meter / 100, my = top + hb + u * 4, mw = Math.round(w * .6), mh = u * 3, mx = flip ? x + w - mw : x; g.fillStyle = "#0a0612"; g.fillRect(mx - u, my - u, mw + u * 2, mh + u * 2); g.fillStyle = "#1d2a5a"; g.fillRect(mx, my, mw, mh);
       g.fillStyle = m >= 1 ? (Math.floor(t / 90) % 2 ? "#ffffff" : "#6be0ff") : "#3a9bff"; const mm = Math.round(mw * m / u) * u; g.fillRect(flip ? mx + mw - mm : mx, my, mm, mh); g.fillStyle = "#0a0612"; for (let i = 1; i < 4; i++) g.fillRect(Math.round(mx + mw * i / 4), my, u, mh);
-      const nm = ((f.pname ? f.pname + " · " + f.ch.name.split(" ").pop() : f.ch.name) + (G.roster && f.cpu ? " · bot" : "")).toUpperCase(), ts = fit(nm, w - (dots ? 34 : 0), small ? 1.4 : 2), ny = my + mh + u * 3;
+      const nm = ((f.pname ? f.pname + " · " + f.ch.name.split(" ").pop() : f.ch.name) + (G.roster && f.cpu ? " · bot" : "")).toUpperCase(), ts = fit(nm, w - (dots ? low ? 24 : 34 : 0), low ? 1.2 : small ? 1.4 : 2), ny = my + mh + u * 3;
       T5(nm, flip ? x + w : x, ny, { s: ts, a: flip ? "r" : "l", c: f === mine() ? "#ffe14a" : "#ffffff" }); g.globalAlpha = 1;
       if (dots) for (let i = 0; i < G.wins[f.tm]; i++) { const sx = PXL.width(nm, ts) + ts * (4 + i * 8); T5("★", flip ? x + w - sx : x + sx, ny, { s: ts, a: flip ? "r" : "l", c: "#ffe14a", c2: "#f07a1e" }); }
     };
-    const hb = px(small ? 11 : 17);
+    const hb = px(low ? 8 : small ? 11 : 17);
     if (G.roster) {   // 2 contro 2: due barre più sottili per lato
-      const h2 = px(small ? 7 : 11), st = h2 + (small ? 30 : 44);
+      const h2 = px(low ? 5 : small ? 7 : 11), st = h2 + (low ? 24 : small ? 30 : 44);
       bar(G.F[0], pad, false, top, h2, true); bar(G.F[1], pad, false, top + st, h2, false);
       bar(G.F[2], W - pad - w, true, top, h2, true); bar(G.F[3], W - pad - w, true, top + st, h2, false);
     } else { bar(G.A, pad, false, top, hb, true); bar(G.B, W - pad - w, true, top, hb, true); }
-    const n = Math.max(0, Math.ceil(G.timer)), ts = px(small ? 3.4 : 5); T5(String(n).padStart(2, "0"), W / 2, top - u * 3, { s: ts, a: "c", c: n < 10 && Math.floor(t / 200) % 2 ? "#ff5a4a" : "#fff6c8", c2: n < 10 ? "#ff5a4a" : "#ffb02e" });
+    const n = Math.max(0, Math.ceil(G.timer)), ts = px(low ? 2.4 : small ? 3.4 : 5); T5(String(n).padStart(2, "0"), W / 2, top - u * 3, { s: ts, a: "c", c: n < 10 && Math.floor(t / 200) % 2 ? "#ff5a4a" : "#fff6c8", c2: n < 10 ? "#ff5a4a" : "#ffb02e" });
     const sub = G.roster ? "2 VS 2" : G.net ? "ONLINE" : `${G.stage + 1}/${G.ladder.length}`, s2 = px(small ? 1 : 1.6), sy = top - u * 3 + ts * 9 + 3;
     T5(sub, W / 2, sy, { s: s2, a: "c", c: "#b9e0ff" }); if (!G.net) T5(String(G.score), W / 2, sy + s2 * 10, { s: s2, a: "c", c: "#ffffff" });
     if (H > W * 1.1) {   // in verticale c'è spazio sopra l'arena: il suo nome
@@ -986,14 +1035,14 @@ html.mxfight .gamebtn{display:none!important}
       const sp = A.hitDone && !m.air && m.id !== "dash";
       if (keys.length || sp) now2 = { keys, sp };
     }
-    kbP.classList.toggle("hint", !!now2 && (now2.keys.includes("P") || now2.sp)); kbK.classList.toggle("hint", !!now2 && now2.keys.includes("K"));
+    kbP.classList.toggle("hint", !!now2 && (now2.keys.includes("P") || now2.sp && !TOUCH)); if (TOUCH) spBtn.classList.toggle("hint", !!now2 && now2.sp && !(((A.cd || {})[spK() === "2" ? "s2" : "s1"] || 0) > CK)); kbK.classList.toggle("hint", !!now2 && now2.keys.includes("K"));
     let msg = null, col = "#ffd36b";
-    if (now2) { msg = "Adesso: " + (now2.keys.length ? now2.keys.map(nm).join(" o ") : "") + (now2.sp ? (now2.keys.length ? " · oppure " : "") + (TOUCH ? "← → Pugno" : "↓ → Pugno") : ""); G.lastHint = t; }
+    if (now2) { msg = "Adesso: " + (now2.keys.length ? now2.keys.map(nm).join(" o ") : "") + (now2.sp ? (now2.keys.length ? " · oppure " : "") + (TOUCH ? "una mossa speciale" : "↓ → Pugno") : ""); G.lastHint = t; }
     else if (G.phase === "fight") {
       if (!G.tip || t - G.tip.t > 3400) { G.tip = null;
         if (t - (G.lastTip || G.t0) > 7500 && (A.st === "idle" || A.st === "walk")) {
-          const ch = A.ch, L = A.meter >= 100 ? ["Barra gialla piena: tocca Super!"] : ["Pugno · Pugno · Pugno: montante che lancia in aria", "Pugno · Pugno · Calcio: calcio rotante che butta a terra", "Calcio · Calcio: doppio calcio",
-            "→ Calcio: calcio che spinge via", `${TOUCH ? "←" : "↓"} → Pugno: ${ch.s1.name}`, `← → Calcio: ${ch.s2.name}`, `Pugno e subito ${TOUCH ? "←" : "↓"} → Pugno: colpo più mossa speciale`, ...(TOUCH ? [] : ["↓ Calcio: spazzata, si para solo abbassati"]), "Schiva quando l'avversaria carica un colpo"];
+          const ch = A.ch, L = A.meter >= 100 ? ["Barra azzurra piena: è pronta la Super!"] : ["Pugno · Pugno · Pugno: montante che lancia in aria", "Pugno · Pugno · Calcio: calcio rotante che butta a terra", "Calcio · Calcio: doppio calcio",
+            "→ Calcio: calcio che spinge via", ...(TOUCH ? [`Speciale: ${ch.s1.name}`, `Freccia premuta + Speciale: ${ch.s2.name}`] : [`↓ → Pugno: ${ch.s1.name}`, `← → Calcio: ${ch.s2.name}`]), "Un colpo a segno e subito una mossa speciale", "L'avversaria para sempre? Da vicino Pugno e Calcio insieme: presa", "Ti afferra? Subito Pugno e Calcio insieme per liberarti", ...(TOUCH ? [] : ["↓ Calcio: spazzata, si para solo abbassati"]), "Schiva quando l'avversaria carica un colpo"];
           G.tip = { s: L[Math.floor(Math.random() * L.length)], t }; G.lastTip = t;
         } }
       if (G.tip) { msg = "Prova: " + G.tip.s; col = "#efeaf8"; }
@@ -1009,7 +1058,7 @@ html.mxfight .gamebtn{display:none!important}
   }
   function comboHud(t) {
     const c = G.comboShow; if (!c) return; const e = t - c.t; if (e > 1100) { G.comboShow = null; return; }
-    const x = c.side ? W - 16 : 16, y = SAFE + (W < 700 ? 128 : 150), big = px((W < 700 ? 4 : 6) * (e < 90 ? 1.35 : 1)), a = c.side ? "r" : "l";
+    const x = c.side ? W - 16 : 16, y = SAFE + (basso() ? 72 : W < 700 ? 128 : 150), big = px((W < 700 || basso() ? 4 : 6) * (e < 90 ? 1.35 : 1)), a = c.side ? "r" : "l";
     if (e > 900 && Math.floor(e / 50) % 2) return;
     const w = T5(String(c.n), x, y, { s: big, a, c: "#fff6c8", c2: "#ff9a1e" });
     T5(c.n > 4 ? "COLPI!!" : "COLPI!", c.side ? x - w - 8 : x + w + 8, y + big * 3, { s: px(W < 700 ? 1.6 : 2.4), a, c: "#ffffff", c2: "#ff7a5a" });
@@ -1040,10 +1089,20 @@ html.mxfight .gamebtn{display:none!important}
     g.restore();
   }
 
+  // vibrazione sul telefono (non c'è su iPhone): si ricava dallo stato, così online vale anche per chi è ospite
+  const VK = "milkex.games.vibra", vib = () => { try { return localStorage.getItem(VK) !== "0"; } catch { return true; } };
+  let BZ = {};
+  function buzz() {
+    if (!TOUCH || !navigator.vibrate || !vib()) return;
+    const m = mine(), o = foes(m).reduce((s, f) => s + f.hp, 0), p = BZ, held = m.heldBy != null, para = m.st === "block" ? m.t0 : 0; BZ = { g: G, r: G.round, m: m.hp, o, ph: G.phase, para, held };
+    if (p.g !== G || p.r !== G.round) return;
+    const via = p.m - m.hp, v = p.ph !== G.phase && /^(koing|finish)$/.test(G.phase) ? [70, 50, 120] : via >= 25 ? via > 80 ? 55 : 28 : held && !p.held ? 35 : para && para !== p.para ? 14 : p.o - o > 80 ? 20 : 0;
+    if (v) navigator.vibrate(v);
+  }
   // ------------------------------------------------------------------ ciclo
   function frame(t) {
     if (box.hidden) return;
-    raf = requestAnimationFrame(frame);
+    raf = requestAnimationFrame(frame); if (M0 && !(G && G.net)) return;
     // schermi a 90-120 Hz: senza limite il telefono disegnerebbe il doppio dei fotogrammi per niente
     const idle = !G || !G.A || G.paused || G.phase === "over";
     // telefono e tablet: 30 fotogrammi al secondo (il gioco va a tempo reale, quindi alla stessa velocità) e la metà del lavoro; 24 con il risparmio energetico
@@ -1070,6 +1129,7 @@ html.mxfight .gamebtn{display:none!important}
     if (G.net === "host" && G.phase !== "over") NET.send(t);
     }
     if (!G || !G.A) return;
+    buzz();
     const T = CK;
     if (G.phase === "cine" && G.cine) {   // scena filmata: la disegna tutta la regia
       CINE.draw(wg, G.cine, G.F, T, G.net !== "guest"); bgAt.t = -1e9;
@@ -1116,7 +1176,10 @@ html.mxfight .gamebtn{display:none!important}
     if (T < G.flashUntil) { g.fillStyle = `rgba(255,250,235,${Math.min(1, (G.flashUntil - T) / 300)})`; g.fillRect(0, 0, W, H); }
     if (hud) { bars(T); nameTags(); floatTxt(T); comboHud(t); banner(t); }
     const fin = G.phase === "finish" && G.fin && G.fin.a === mine().slot; supBtn.classList.toggle("ready", fin || mine().meter >= 100);
-    if (hud && fin && T - G.fin.t > 900) { const u = px(W < 700 ? 2 : 3), y = SAFE + (W < 700 ? 150 : 170), k = 1 - (T - G.fin.t) / 6500, bw = Math.min(W * .6, 340); if (Math.floor(T / 260) % 4) T5(TOUCH ? "tocca SUPER: mossa finale" : "premi il tasto I per la mossa finale", W / 2, y, { s: u, a: "c", c: "#ffffff", c2: "#ffd36b" }); hg.fillStyle = "#0a0612"; hg.fillRect(W / 2 - bw / 2 - 2, y + u * 13 - 2, bw + 4, u * 3 + 4); hg.fillStyle = "#ff5a3c"; hg.fillRect(W / 2 - bw / 2, y + u * 13, bw * Math.max(0, k), u * 3); }
+if (TOUCH) { const m = mine(), due = spK() === "2", k = due ? "s2" : "s1", r = Math.round(Math.max(0, Math.min(1, (((m.cd || {})[k] || 0) - CK) / (due ? 2600 : 1100))) * 12) / 12, n = "Speciale: " + m.ch[k].name;
+      spBtn.classList.toggle("due", due); if (spBtn._r !== r) spBtn.style.setProperty("--r", spBtn._r = r); if (spBtn._n !== n) spBtn.setAttribute("aria-label", spBtn._n = n);
+      supBtn.parentNode.classList.toggle("nomi", G.stage === 0 && (G.wins[0] + G.wins[1]) === 0 && (G.phase === "intro" || G.timer > 52)); }   // i nomi dei tasti solo all'inizio del primo round
+    if (hud && fin && T - G.fin.t > 900) { const u = px(W < 700 ? 2 : 3), y = SAFE + (basso() ? 84 : W < 700 ? 150 : 170), k = 1 - (T - G.fin.t) / 6500, bw = Math.min(W * .6, 340); if (Math.floor(T / 260) % 4) T5(TOUCH ? "tocca SUPER: mossa finale" : "premi il tasto I per la mossa finale", W / 2, y, { s: u, a: "c", c: "#ffffff", c2: "#ffd36b" }); hg.fillStyle = "#0a0612"; hg.fillRect(W / 2 - bw / 2 - 2, y + u * 13 - 2, bw + 4, u * 3 + 4); hg.fillStyle = "#ff5a3c"; hg.fillRect(W / 2 - bw / 2, y + u * 13, bw * Math.max(0, k), u * 3); }
     if (G.phase === "intro") warm();
   }
   // online: sopra ogni mucca il nome (oro e «tu» per la propria, «bot» per i bot) nel colore del suo lato e un triangolino;
@@ -1160,13 +1223,13 @@ html.mxfight .gamebtn{display:none!important}
   let turnR = 0; const spinFace = (c, ch) => { cancelAnimationFrame(turnR); if (ECO || document.documentElement.classList.contains("noanim")) return; const t0 = performance.now(); let l = 0; const go = t => { const k = Math.min(1, (t - t0) / 620); if (!c.isConnected) return; if (t - l > 38 || k === 1) { l = t; portrait(c, ch, false, k < 1 ? easeIO(k) * 2 * Math.PI : 0); } if (k < 1) turnR = requestAnimationFrame(go); }; turnR = requestAnimationFrame(go); };
   function movesHtml(ch) {
     // i tasti come appaiono sullo schermo: frecce, Pugno (arancio) e Calcio (viola)
-    const NM = { P: "Pugno", K: "Calcio", S: "Super", X: "Schiva", F: "Avanti", B: "Indietro", D: "Abbassati", U: "Salta" }, CL = { P: "bp", K: "bk", S: "bs", X: "bx" };
-    const kb = s => s.split(" ").map(k => k === "·" ? '<span class="or">o</span>' : ICON[k] ? `<i class="ic ${CL[k] || ""}" title="${NM[k]}" aria-label="${NM[k]}">${ICON[k]}</i>` : `<i>${k}</i>`).join("");
+    const NM = { P: "Pugno", K: "Calcio", S: "Super", X: "Schiva", G: "Presa", E: "Speciale", F: "Avanti", B: "Indietro", D: "Abbassati", U: "Salta" }, CL = { P: "bp", K: "bk", S: "bs", X: "bx", E: "bp" };
+    const kb = s => s.split(" ").map(k => k === "·" ? '<span class="or">o</span>' : k === "+" ? '<span class="or">+</span>' : ICON[k] ? `<i class="ic ${CL[k] || ""}" title="${NM[k]}" aria-label="${NM[k]}">${ICON[k]}</i>` : `<i>${k}</i>`).join("");
     const row = (keys, what, sx) => `<div class="kk">${kb(keys)}</div>${sx ? `<b class="sx">${what}</b>` : `<span>${what}</span>`}`;
     // sul telefono non c'è il tasto per abbassarsi: le mosse si fanno con avanti e indietro
     return `<div class="mv"><h4>${esc(ch.name)} · ispirata a ${esc(ch.who)}</h4>
-      ${row(TOUCH ? "B F P" : "D F P · B F P", esc(ch.s1.name), 1)}${row("B F K", esc(ch.s2.name), 1)}
-      ${row(TOUCH ? "S" : "S · D D P", esc(ch.sup.name) + ' <span style="color:var(--f-mut)">(quando la barra gialla è piena)</span>', 1)}
+      ${row(TOUCH ? "E · B F P" : "D F P · B F P", esc(ch.s1.name), 1)}${row(TOUCH ? "F + E · B F K" : "B F K", esc(ch.s2.name), 1)}
+      ${row(TOUCH ? "S" : "S · D D P", esc(ch.sup.name) + ' <span style="color:var(--f-mut)">(quando la barra azzurra è piena)</span>', 1)}
       ${row(TOUCH ? "S" : "S · D D P", esc(CINE.name(ch.id)) + ' <span style="color:var(--f-mut)">(mossa finale: quando compare «Finiscila!», alla fine dell’incontro)</span>', 1)}
       <h4>Combo per tutte le mucche</h4>
       ${row("P P P", "uno, due e montante che lancia in aria")}
@@ -1174,66 +1237,32 @@ html.mxfight .gamebtn{display:none!important}
       ${row("K K", "doppio calcio, il secondo alto")}
       ${row("F K", "calcio frontale che spinge via")}
       ${TOUCH ? "" : row("D P", "pugno basso") + row("D K", "spazzata: si para solo abbassati") + row("F D F P", "montante contro chi salta")}
-      ${row(TOUCH ? "P B F P" : "P D F P", "colpo e subito mossa speciale: se il primo colpo arriva, la speciale parte senza pausa")}
+      ${row(TOUCH ? "P E" : "P D F P", "colpo e subito mossa speciale: se il primo colpo arriva, la speciale parte senza pausa")}
+      ${row(TOUCH ? "P + K" : "G · P + K", `presa, da vicino${TOUCH ? " (tocca in mezzo ai due tasti)" : ""}: afferra e lancia anche chi para. Si evita saltando o schivando; se ti afferrano premila subito per liberarti. Ripetuta di seguito fa sempre meno male`)}
       ${row("F F", "scatto in avanti (← ← indietro)")}
       ${row("X", "rotola indietro senza farsi colpire; con → rotola oltre l'avversaria")}
       ${row("B", TOUCH ? "tieni premuto per parare, anche i colpi bassi" : "tieni premuto per parare: abbassata pari anche i colpi bassi")}
       ${row("U P · U K", "colpi in salto: si parano solo in piedi")}</div>
-      <p style="font-size:13px">Le frecce sono relative alla tua mucca: → verso l'avversaria, ← lontano da lei. Le combo si fanno premendo i tasti uno dopo l'altro, a ritmo.${TOUCH ? "" : "<br>Tastiera: frecce o WASD per muoverti, J Pugno, K Calcio, L Schiva, I Super, Esc pausa."}</p>`;
+      <p style="font-size:13px">Le frecce sono relative alla tua mucca: → verso l'avversaria, ← lontano da lei. Le combo si fanno premendo i tasti uno dopo l'altro, a ritmo.${TOUCH ? "" : "<br>Tastiera: frecce o WASD per muoverti, J Pugno, K Calcio, L Schiva, H Presa (o J e K insieme), U e O mosse speciali, I Super, Esc pausa."}</p>`;
   }
-  // scelta della mucca: tutte e otto e il tasto per combattere stanno nello schermo senza scorrere;
-  // se non c'è abbastanza spazio (ritratti troppo piccoli) si scorre, ma i tasti restano sempre in basso
-  function selectScreen() {
-    MUSIC(false); NET.quit();
-    if (G && G.net) G = null;
-    const sel = G && G.me ? G.me.id : (localStorage.getItem("milkex.fight.ch") || CH[0].id);
-    over.innerHTML = `<div class="ftsel"><div class="kick">MILKeX · picchiaduro</div><h2>Muurtal <em>Kombat</em></h2><div class="sub">la fisica si decide sul ring</div>
-      <div class="chs">${CH.map(c => `<button class="ch${c.id === sel ? " sel" : ""}" data-id="${c.id}" type="button"><canvas></canvas><b>${esc(c.name)}</b><small>${esc(c.tag)}</small></button>`).join("")}</div>
-      <div class="ftside"><p id="ftDesc"></p>
-      <div class="ftact"><button class="go" id="ftGo" type="button">Contro i bot</button> <button class="go alt" id="ftNet" type="button">Online 1 contro 1</button> <button class="go alt" id="ftNet2" type="button">Online 2 contro 2</button><br>
-      <button class="ghost" id="ftMv" type="button">Mosse</button> <button class="ghost${ECO ? " on" : ""}" id="ftEco" type="button" aria-pressed="${ECO}">Risparmio energetico</button>
-      <small class="rec">Record personale ${rec()}</small></div></div></div>`;
-    let cur = byId(sel) ? sel : CH[0].id; if (KX && !box.querySelector(".ftcb")) box.querySelector("#ftPause").after(KX.button("fight", { small: 1, cls: "ftcb", done: () => { if (over.querySelector(".ftsel")) fitSel(); } }));   // sta al posto di Pausa: nel pannello toglierebbe spazio alle mucche
-    const desc = () => { const c = byId(cur); over.querySelector("#ftDesc").innerHTML = `<b style="color:var(--f-ink)">${esc(c.name)}</b> · ${esc(DESC[c.id])}`; try { localStorage.setItem("milkex.fight.ch", cur); } catch { } };
-    over.querySelectorAll(".ch").forEach(b => {
-      b.onclick = e => { e.stopPropagation(); cur = b.dataset.id; over.querySelectorAll(".ch").forEach(x => x.classList.toggle("sel", x === b)); desc(); SFX("clic"); spinFace(b.querySelector("canvas"), dress(byId(cur))); };
-      b.ondblclick = () => start(cur); });
-    desc(); fitSel();
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (over.querySelector(".ftsel")) fitSel(); });
-    setTimeout(() => { if (over.querySelector(".ftsel")) fitSel(); }, 350);   // dopo la rotazione o l'ingresso a tutto schermo le misure cambiano
-    over.querySelector("#ftGo").onclick = () => start(cur);
-    over.querySelector("#ftEco").onclick = () => window.MX_ECO.set(!ECO);
-    over.querySelector("#ftNet").onclick = () => { SFX("clic"); NET.find(cur); };
-    over.querySelector("#ftNet2").onclick = () => { SFX("clic"); NET.find2(cur); };
-    over.querySelector("#ftMv").onclick = () => movesScreen(byId(cur), selectScreen);
+  // menu, scelta della mucca, sala online e mosse sono pagine del laboratorio (milk-lab.js) davanti al ring
+  let M0 = null; const viaMenu = () => { if (M0) { M0.via(); M0 = null; } }, $ = q => box.querySelector(q);
+  const mia = () => { let v = ""; try { v = localStorage.getItem("milkex.fight.ch"); } catch { } return byId(v) || CH[0]; };
+  function menu(solo) {
+    const r = rec();
+    M0 = window.MX_LAB.menu(box, { id: "fight", t: "Muurtal Kombat", casse: "fight", esci: close, solo, tasti: [{ n: "Contro i bot", pri: 1, k: "bot", go: () => scelta("bot") }, { n: "Online 1 contro 1", k: "net", go: () => scelta("net") }, { n: "Online 2 contro 2", k: "net2", go: () => scelta("net2") }, { n: "Mosse", k: "mosse", go: () => movesScreen(mia(), home) }],
+      record: () => r ? { t: "Record", v: r.toLocaleString("it-IT", { useGrouping: "always" }), s: "punti" } : null });
   }
-  function fitSel() {
-    const pan = over.querySelector(".ftsel"); if (!pan) return;
-    const grid = pan.querySelector(".chs"), n = CH.length, gap = 8;
-    const bw = box.clientWidth || W, bh = box.clientHeight || H, wide = bw > bh * 1.15 && bw >= 560;   // schermo largo e basso: mucche a sinistra, descrizione e tasti a destra
-    pan.classList.toggle("wide", wide);
-    pan.classList.remove("scroll", "lean"); pan.querySelectorAll(".sub").forEach(x => x.hidden = false);
-    const fits = () => pan.scrollHeight <= pan.clientHeight + 1;
-    const avail = () => pan.classList.contains("wide") ? pan.clientWidth - 36 - 18 - Math.min(300, Math.max(220, pan.clientWidth * .3)) : pan.clientWidth - (cs => parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight))(getComputedStyle(pan));   // non la griglia: dopo una rotazione è ancora larga come prima
-    const lay = (cols, cw) => { grid.style.gridTemplateColumns = `repeat(${cols},${cw}px)`; grid.dataset.cols = cols; };
-    let ok = false;
-    // prima con i nomi sotto i ritratti, poi anche senza il sottotitolo
-    for (const lean of [false, true]) {
-      if (lean) { pan.querySelectorAll(".sub").forEach(x => x.hidden = true); pan.classList.add("lean"); }
-      for (const cols of (pan.classList.contains("wide") ? [4, 8] : [4])) {
-        const max = Math.min(150, Math.floor((avail() - gap * (cols - 1)) / cols));
-        for (let cw = max; cw >= 58 && !ok; cw -= 4) { lay(cols, cw); ok = fits(); }
-        if (ok) break;
-      }
-      if (ok) break;
-    }
-    if (!ok) {   // non ci sta: ritratti comodi e si scorre, con i tasti sempre in vista
-      pan.querySelectorAll(".sub").forEach(x => x.hidden = false); pan.classList.remove("lean");
-      const cols = 4; lay(cols, Math.max(66, Math.min(130, Math.floor((avail() - gap * (cols - 1)) / cols)))); pan.classList.add("scroll");
-    }
-    pan.querySelectorAll(".ch").forEach(b => portrait(b.querySelector("canvas"), dress(byId(b.dataset.id))));
+  const foglio = f => { over.innerHTML = ""; if (M0) return M0.foglio(f); menu(f); return $(".gm .chp-tx"); };
+  function home() { MUSIC(false); NET.quit(); G = null; over.innerHTML = ""; if (M0) M0.casa(); else menu(); }
+  function scelta(come = "bot") {
+    MUSIC(false); NET.quit(); if (G && (G.net || G.phase === "over")) G = null; let cur = mia().id; const go = () => { if (come === "bot") start(cur); else { SFX("clic"); (come === "net" ? NET.find : NET.find2)(cur); } };
+    const c = foglio({ t: "Chi combatte?", dietro: home, tasti: [{ n: come === "bot" ? "Combatti" : come === "net" ? "Vai alla sala" : "Vai alle stanze", pri: 1, k: "ok", go }, { n: "Mosse", k: "mosse", go: () => movesScreen(byId(cur), () => scelta(come)) }],
+      html: `<div class="ftp"><div class="ftc">${CH.map(c => `<button type="button" data-id="${c.id}" aria-label="${esc(c.name)}" title="${esc(c.name)}"><canvas data-ch="${c.id}"></canvas></button>`).join("")}</div><div class="ftd" id="ftDesc" aria-live="polite"></div></div>` }), B = c.querySelectorAll(".ftc button");
+    const desc = () => { const q = byId(cur); B.forEach(b => { b.classList.toggle("on", b.dataset.id === cur); b.setAttribute("aria-pressed", String(b.dataset.id === cur)); }); $("#ftDesc").innerHTML = `<h3>${esc(q.name)}</h3><small>${esc(q.tag)}</small><p>${esc(DESC[q.id])}</p>`; try { localStorage.setItem("milkex.fight.ch", cur); } catch { } };
+    B.forEach(b => { portrait(b.querySelector("canvas"), dress(byId(b.dataset.id))); b.onclick = () => { cur = b.dataset.id; desc(); SFX("clic"); spinFace(b.querySelector("canvas"), dress(byId(cur))); }; b.ondblclick = go; }); desc();
   }
-  addEventListener("resize", () => { if (!box.hidden) requestAnimationFrame(() => { size(); fitSel(); }); });
+  addEventListener("resize", () => { if (!box.hidden) requestAnimationFrame(size); });
 
   // ------------------------------------------------------------------ classifiche
   const FIGHT_URL = (window.MX_SCORES_URL || "https://milkex-auth.gabrieletucci05.workers.dev/scores").replace(/scores$/, "fight");
@@ -1254,30 +1283,18 @@ html.mxfight .gamebtn{display:none!important}
     const out = o => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); };
     function quit() { if (ws) { const w = ws; ws = null; try { w.close(); } catch { } } role = null; snap = null; }
     // il nome con cui si compare: lo stesso della classifica dei giochi; la prima volta si sceglie
-    function askName(then) {
-      over.innerHTML = `<div><div class="kick">online · 1 contro 1</div><h2>Come ti <em>chiami</em>?</h2><p>Il nome che vede chi gioca contro di te e che compare in classifica.</p>
-        <div class="mxname ftname"><div><input maxlength="18" placeholder="es. Marco" autocomplete="nickname"><button type="button">Entra</button></div></div>
-        <button class="ghost" type="button" id="ftBk">Indietro</button></div>`;
-      const inp = over.querySelector("input"), go = () => { const v = inp.value.trim(); if (v.length < 2) { inp.focus(); return; } try { localStorage.setItem(window.MX_NAME_KEY || "milkex.games.name", v); } catch { } then(); };
-      over.querySelector(".ftname button").onclick = go;
-      inp.addEventListener("keydown", e => { e.stopPropagation(); if (e.key === "Enter") go(); });
-      over.querySelector("#ftBk").onclick = () => selectScreen();
-      setTimeout(() => inp.focus(), 50);
+    function askName(then, come) {
+      const go = () => { const v = i.value.trim(); if (v.length < 2) return i.focus(); try { localStorage.setItem(window.MX_NAME_KEY || "milkex.games.name", v); } catch { } then(); };
+      const i = foglio({ t: "Come ti chiami?", dietro: () => scelta(come), html: `<p>Il nome che vede chi gioca contro di te e che compare in classifica. Meglio un soprannome che il tuo nome vero.</p><p><input class="ftin" maxlength="18" placeholder="es. Mucca di Fermi" autocomplete="nickname" aria-label="Soprannome"></p>`, tasti: [{ n: "Entra", pri: 1, k: "ok", go }] }).querySelector("input");
+      i.addEventListener("keydown", e => { if (e.key === "Enter") { e.stopPropagation(); go(); } }); i.focus();
     }
     async function find(ch) {
       myCh = ch;
-      if (!name() && !(await ghTok())) return askName(() => find(ch));   // con l'account GitHub il nome c'è già
+      if (!name() && !(await ghTok())) return askName(() => find(ch), "net");   // con l'account GitHub il nome c'è già
       quit(); waitT = Date.now(); me = name();
-      over.innerHTML = `<div class="ftlobby"><div class="kick">online · 1 contro 1</div><h2>Sala <em>d'attesa</em></h2>
-        <p class="ftlnote">Scegli chi sfidare: la sfida arriva a chi è qui in sala, che può accettare o rifiutare. Anche gli altri vedono te.</p>
-        <div id="ftAsk"></div>
-        <ul class="ftll" id="ftList"><li class="empty">mi collego alla sala…</li></ul>
-        <p id="ftWait"></p>
-        <button class="go" id="ftQuick" type="button">Primo disponibile</button> <button class="go alt" id="ftBots" type="button">Gioca con i bot</button> <button class="ghost" id="ftCancel" type="button">Annulla</button></div>`;
-      const info = over.querySelector("#ftWait");
-      over.querySelector("#ftBots").onclick = () => { quit(); start(ch); };
-      over.querySelector("#ftQuick").onclick = e => { SFX("clic"); quick = true; e.currentTarget.disabled = true; out({ t: "quick" }); info.textContent = "entro con il primo che arriva…"; };
-      over.querySelector("#ftCancel").onclick = () => { SFX("clic"); quit(); selectScreen(); };
+      foglio({ t: "Sala d'attesa", dietro: () => scelta("net"), tasti: [{ n: "Primo disponibile", pri: 1, k: "quick", go: () => { quick = true; $(".gm [data-k=quick]").disabled = true; out({ t: "quick" }); info.textContent = "entro con il primo che arriva…"; } }, { n: "Gioca con i bot", k: "bot", go: () => { quit(); start(ch); } }],
+        html: `<p>Scegli chi sfidare: la sfida arriva a chi è qui in sala, che può accettare o rifiutare. Anche gli altri vedono te.</p><div id="ftAsk"></div><ul class="ftll" id="ftList"><li class="empty">mi collego alla sala…</li></ul><p id="ftWait" aria-live="polite"></p>` });
+      const info = $("#ftWait");
       let w; try { w = new WebSocket(FIGHT_URL.replace(/^http/, "ws") + "/ws"); } catch { return fail("la sala non è raggiungibile"); }
       ws = w;
       quick = false; asking = null;
@@ -1297,42 +1314,42 @@ html.mxfight .gamebtn{display:none!important}
     const who = x => `${esc(x.name)}${x.mx ? '<i class="mxu"> μ</i>' : ""}`;
     function lobbyList(list) {
       lastList = list;
-      const ul = over.querySelector("#ftList"); if (!ul) return;
+      const ul = $("#ftList"); if (!ul) return;
       if (!list.length) { ul.innerHTML = `<li class="empty">Per ora non aspetta nessun altro. Resta qui: appena arriva qualcuno compare nell'elenco.</li>`; return; }
       ul.innerHTML = list.map(x => { const c = byId(x.ch) || CH[0];
         return `<li><canvas data-ch="${c.id}"></canvas><span><b>${who(x)}</b><small>${esc(c.name)} · Elo ${+x.elo || 0}</small></span>
-          <button type="button" class="go" data-id="${esc(x.id)}"${asking ? " disabled" : ""}>${asking === x.id ? "Sfida inviata…" : "Sfida"}</button></li>`; }).join("");
+          <button type="button" class="lab-btn" data-id="${esc(x.id)}"${asking ? " disabled" : ""}>${asking === x.id ? "Sfida inviata…" : "Sfida"}</button></li>`; }).join("");
       ul.querySelectorAll("canvas").forEach(c => requestAnimationFrame(() => portrait(c, byId(c.dataset.ch))));
       ul.querySelectorAll("button[data-id]").forEach(b => b.onclick = () => {
         SFX("clic"); asking = b.dataset.id; askT = Date.now(); out({ t: "ask", to: asking }); lobbyList(lastList);
-        const info = over.querySelector("#ftWait"); if (info) info.textContent = "sfida inviata: aspetto la risposta…";
+        const info = $("#ftWait"); if (info) info.textContent = "sfida inviata: aspetto la risposta…";
         setTimeout(() => { if (asking === b.dataset.id && Date.now() - askT >= 17500) refused({ why: "late" }); }, 18000);
       });
     }
     function refused(m) {
       if (m.to && asking && m.to !== asking) return;
       asking = null;
-      const info = over.querySelector("#ftWait");
+      const info = $("#ftWait");
       if (info) info.textContent = m.why === "busy" ? "Sta già rispondendo a un'altra sfida: riprova fra poco." : m.why === "gone" ? "Non è più in sala." : m.why === "late" ? "Nessuna risposta alla sfida." : `${m.name || "Dall'altra parte"} ha rifiutato la sfida.`;
       lobbyList(lastList);
     }
     function asked(f) {
-      const box = over.querySelector("#ftAsk"); if (!box) return out({ t: "answer", from: f.id, ok: false });
+      const box = $("#ftAsk"); if (!box) return out({ t: "answer", from: f.id, ok: false });
       const c = byId(f.ch) || CH[0]; SFX("giusto");
-      box.innerHTML = `<div class="ftask"><canvas></canvas><div><b>${who(f)}</b> ti sfida<small>${esc(c.name)} · Elo ${+f.elo || 0}</small></div>
-        <button class="go" type="button" data-ok="1">Accetta</button><button class="ghost" type="button" data-ok="0">Rifiuta <span>15</span></button></div>`;
+      box.innerHTML = `<ul class="ftll"><li><canvas data-ch="${c.id}"></canvas><span><b>${who(f)} ti sfida</b><small>${esc(c.name)} · Elo ${+f.elo || 0}</small></span>
+        <button class="lab-btn pri" type="button" data-ok="1">Accetta</button><button class="lab-btn" type="button" data-ok="0">Rifiuta <i class="sec" style="font-style:normal;margin-left:.4em">15</i></button></li></ul>`;
       requestAnimationFrame(() => { const cv = box.querySelector("canvas"); if (cv) portrait(cv, c); });
-      let n = 15; const t = setInterval(() => { n--; const sp = box.querySelector("span"); if (sp) sp.textContent = n; if (n <= 0) answer(false); }, 1000);
+      let n = 15; const t = setInterval(() => { n--; const sp = box.querySelector(".sec"); if (sp) sp.textContent = n; if (n <= 0) answer(false); }, 1000);
       const answer = ok => { clearInterval(t); box.innerHTML = ""; out({ t: "answer", from: f.id, ok }); };
       box.querySelectorAll("button").forEach(b => b.onclick = () => { SFX("clic"); answer(b.dataset.ok === "1"); });
     }
     function fail(why) {
-      const info = over.querySelector("#ftWait");
+      const info = $("#ftWait");
       if (info) info.innerHTML = `Partite online non disponibili ora (${esc(why)}). Puoi giocare con i bot.`;
     }
     function msg(raw) {
       let m; try { m = JSON.parse(raw); } catch { return; }
-      if (m.t === "wait") { if (m.you && m.you.name) me = m.you.name; const i = over.querySelector("#ftWait"); if (i && quick) i.textContent = "in attesa di un'altra persona…"; return; }
+      if (m.t === "wait") { if (m.you && m.you.name) me = m.you.name; const i = $("#ftWait"); if (i && quick) i.textContent = "in attesa di un'altra persona…"; return; }
       if (m.t === "lobby") return lobbyList(m.list || []);
       if (m.t === "asked") return asked(m.from);
       if (m.t === "refused") return refused(m);
@@ -1355,7 +1372,7 @@ html.mxfight .gamebtn{display:none!important}
       G = { me: role === "host" ? meCh : opp, ladder: [role === "host" ? opp : meCh], stage: 0, score: 0, revived: true, phase: "menu", shake: 0, freezeUntil: 0, banner: null, fx: [], proj: [], traps: [], clouds: [], parts: [], txt: [],
         flashUntil: 0, nuke: null, slowmo: 0, paused: false, jobs: [], comboShow: null, net: role, sfxq: [], wins: [0, 0], round: 1,
         myName: role === "host" ? me : m.opp.name, oppName: role === "host" ? m.opp.name : me, oppTouch: role === "host" ? !!m.opp.touch : TOUCH, oppLabel: m.opp.name };
-      SFX("giusto");
+      SFX("giusto"); viaMenu();
       over.innerHTML = `<div><div class="kick">online · incontro trovato</div><h2>${esc(me)} <em>contro</em><br>${esc(m.opp.name)}</h2>
         <div class="sub">${esc(meCh.name)} contro ${esc(opp.name)}<br>arena: ${esc(STAGES[G.ladder[0].id])}</div>
         <div class="chs" style="grid-template-columns:1fr 1fr;max-width:300px;margin:10px auto"><div class="ch"><canvas></canvas></div><div class="ch"><canvas style="transform:scaleX(-1)"></canvas></div></div>
@@ -1375,15 +1392,10 @@ html.mxfight .gamebtn{display:none!important}
     let rooms = { list: [], you: "", in: "" };
     async function find2(ch) {
       myCh = ch;
-      if (!name() && !(await ghTok())) return askName(() => find2(ch));
+      if (!name() && !(await ghTok())) return askName(() => find2(ch), "net2");
       quit(); me = name(); rooms = { list: [], you: "", in: "" };
-      over.innerHTML = `<div class="ftlobby"><div class="kick">online · 2 contro 2</div><h2>Stanze <em>2 contro 2</em></h2>
-        <p class="ftlnote">Entra in una stanza dal lato che vuoi: chi sta sul tuo lato è la tua compagna. Con almeno due persone chi ha creato la stanza può iniziare, e i posti vuoti li prendono i bot.</p>
-        <div id="ftRooms"><p class="ftlnote">mi collego alla sala…</p></div>
-        <p id="ftWait"></p>
-        <button class="go" id="ftNew" type="button">Crea una stanza</button> <button class="ghost" id="ftCancel" type="button">Indietro</button></div>`;
-      over.querySelector("#ftNew").onclick = () => { SFX("clic"); out({ t: "rnew" }); };
-      over.querySelector("#ftCancel").onclick = () => { SFX("clic"); quit(); selectScreen(); };
+      foglio({ t: "Stanze 2 contro 2", dietro: () => scelta("net2"), tasti: [{ n: "Crea una stanza", pri: 1, k: "new", go: () => out({ t: "rnew" }) }],
+        html: `<p>Entra in una stanza dal lato che vuoi: chi sta sul tuo lato è la tua compagna. Con almeno due persone chi ha creato la stanza può iniziare, e i posti vuoti li prendono i bot.</p><div id="ftRooms"><p>mi collego alla sala…</p></div><p id="ftWait" aria-live="polite"></p>` });
       let w; try { w = new WebSocket(FIGHT_URL.replace(/^http/, "ws") + "/ws"); } catch { return fail("la sala non è raggiungibile"); }
       ws = w;
       w.onopen = async () => out({ t: "find", name: me, ch, pid: pid(), touch: TOUCH, tok: await ghTok(), team2: 1 });
@@ -1395,20 +1407,18 @@ html.mxfight .gamebtn{display:none!important}
     const SIDE = ["viola", "arancio"], SCOL = ["#9b7bff", "#ff9a5c"];
     function roomList(m) {
       rooms = m; if (m.you && m.you.name) me = m.you.name;
-      const el = over.querySelector("#ftRooms"); if (!el) return;
-      const mine2 = m.list.find(r => r.id === m.in), nb = over.querySelector("#ftNew");
+      const el = $("#ftRooms"); if (!el) return;
+      const mine2 = m.list.find(r => r.id === m.in), nb = $(".gm [data-k=new]");
       if (nb) nb.hidden = !!mine2;
       const slot = (x, sd) => x ? `<li><canvas data-ch="${esc(x.ch)}"></canvas><span><b>${who(x)}${x.id === m.me ? " (tu)" : ""}</b><small>${esc((byId(x.ch) || CH[0]).name)}</small></span></li>`
-        : `<li class="empty" style="padding:8px">posto libero${sd != null ? "" : ""}</li>`;
+        : `<li class="empty">posto libero</li>`;
       const side = (r, sd, act) => { const ms = r.members.filter(x => x.side === sd);
-        return `<div style="flex:1;min-width:150px"><div style="color:${SCOL[sd]};font-size:13px;margin:4px 0">Lato ${SIDE[sd]}</div><ul class="ftll" style="margin:0">${slot(ms[0], sd)}${slot(ms[1], sd)}</ul>
-          ${act && ms.length < 2 && !ms.some(x => x.id === m.me) ? `<button class="go alt" type="button" data-room="${esc(r.id)}" data-side="${sd}" style="margin-top:6px">${m.in === r.id ? "Passa qui" : "Entra qui"}</button>` : ""}</div>`; };
-      const room = r => `<div class="ftroom" style="max-width:520px;margin:8px auto;padding:10px;border-radius:14px;border:1px solid ${r.id === m.in ? "#ffd36b" : "rgba(255,255,255,.12)"};text-align:left">
-          <div style="font-size:13px;color:var(--f-mut)">stanza di ${who(r.host)} · ${r.members.length} di 4</div>
-          <div style="display:flex;gap:10px;flex-wrap:wrap">${side(r, 0, true)}${side(r, 1, true)}</div>
-          ${r.id === m.in ? `<div style="margin-top:8px">${r.host.id === m.me ? `<button class="go" type="button" id="ftStart"${r.members.length < 2 ? " disabled" : ""}>${r.members.length < 2 ? "Aspetta almeno un'altra persona" : r.members.length < 4 ? `Inizia (${4 - r.members.length} bot)` : "Inizia"}</button> ` : `<small style="color:var(--f-mut)">inizia chi ha creato la stanza</small> `}<button class="ghost" type="button" id="ftLeave">Esci dalla stanza</button></div>` : ""}</div>`;
+        return `<div><h4 style="--c:${SCOL[sd]}">Lato ${SIDE[sd]}</h4><ul class="ftll">${slot(ms[0], sd)}${slot(ms[1], sd)}</ul>
+          ${act && ms.length < 2 && !ms.some(x => x.id === m.me) ? `<button class="lab-btn" type="button" data-room="${esc(r.id)}" data-side="${sd}">${m.in === r.id ? "Passa qui" : "Entra qui"}</button>` : ""}</div>`; };
+      const room = r => `<h3>${r.id === m.in ? "La tua stanza" : `Stanza di ${who(r.host)}`} <small>${r.members.length} di 4</small></h3><div class="ftrm">${side(r, 0, true)}${side(r, 1, true)}</div>
+          ${r.id === m.in ? `<p style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:16px">${r.host.id === m.me ? `<button class="lab-btn pri" type="button" id="ftStart"${r.members.length < 2 ? " disabled" : ""}>${r.members.length < 2 ? "Aspetta almeno un'altra persona" : r.members.length < 4 ? `Inizia (${4 - r.members.length} bot)` : "Inizia"}</button>` : "<span>Inizia chi ha creato la stanza.</span>"}<button class="lab-btn" type="button" id="ftLeave">Esci dalla stanza</button></p>` : ""}`;
       const others = m.list.filter(r => r.id !== m.in);
-      el.innerHTML = (mine2 ? room(mine2) : "") + (others.length ? others.map(room).join("") : mine2 ? "" : `<p class="ftlnote">Nessuna stanza aperta: creane una e aspetta che entri qualcun altro.</p>`);
+      el.innerHTML = (mine2 ? room(mine2) : "") + (others.length ? others.map(room).join("") : mine2 ? "" : `<p>Nessuna stanza aperta: creane una e aspetta che entri qualcun altro.</p>`);
       el.querySelectorAll("canvas").forEach(c => requestAnimationFrame(() => portrait(c, byId(c.dataset.ch) || CH[0])));
       el.querySelectorAll("button[data-room]").forEach(b => b.onclick = () => { SFX("clic"); out({ t: "rjoin", room: b.dataset.room, side: +b.dataset.side }); });
       const st = el.querySelector("#ftStart"); if (st) st.onclick = () => { SFX("clic"); st.disabled = true; out({ t: "rstart" }); };
@@ -1420,7 +1430,7 @@ html.mxfight .gamebtn{display:none!important}
       G = { me: byId(myCh) || CH[0], ladder: [arena], stage: 0, score: 0, revived: true, phase: "menu", shake: 0, freezeUntil: 0, banner: null, fx: [], proj: [], traps: [], clouds: [], parts: [], txt: [],
         flashUntil: 0, nuke: null, slowmo: 0, paused: false, jobs: [], comboShow: null, net: role, sfxq: [], wins: [0, 0], round: 1,
         roster: m.roster, mySlot: m.slot, myName: me, oppName: "" };
-      SFX("giusto");
+      SFX("giusto"); viaMenu();
       const team = sd => m.roster.slice(sd * 2, sd * 2 + 2).map(r => `<div class="ch"><canvas data-ch="${esc(r.ch)}"></canvas><b>${r.cpu ? "bot" : esc(r.name)}</b></div>`).join("");
       over.innerHTML = `<div><div class="kick">online · 2 contro 2</div><h2>Lato <em>viola</em> contro lato <em>arancio</em></h2>
         <div class="sub">arena: ${esc(STAGES[arena.id])}</div>
@@ -1437,7 +1447,7 @@ html.mxfight .gamebtn{display:none!important}
       if (G.net === "host") newMatch();
     }
     // host: lo stato della partita, compatto (numeri arrotondati, niente bot né memoria dei tasti)
-    const SKIP = { ai: 1, seen: 1, buf: 1, cd: 1, want: 1, jobs: 1, sfxq: 1, me: 1, ladder: 1, ghost: 1 };
+    const SKIP = { ai: 1, seen: 1, buf: 1, want: 1, jobs: 1, sfxq: 1, me: 1, ladder: 1, ghost: 1 };
     function send(t) {
       if (!ws || ws.readyState !== 1 || t - lastSend < 33) return; lastSend = t;
       const fz = f => { const o = {}; for (const k in f) if (!SKIP[k]) o[k] = k === "ch" ? f.ch.id : f[k]; return o; };
@@ -1485,12 +1495,12 @@ html.mxfight .gamebtn{display:none!important}
       over.innerHTML = `<div><div class="kick">online · fine dell'incontro</div><h2>${won ? (t2 ? "Avete" : "Hai") + " <em>vinto</em>!" : "<em>K.O.</em>"}</h2>
         <div class="sub">${t2 ? `in squadra con ${esc(mates)}` : `${won ? "hai battuto" : "ha vinto"} ${esc(opp)}`} · round ${G.wins[mt]} a ${G.wins[1 - mt]}</div>
         <p id="ftElo">${t2 ? "il 2 contro 2 non conta per la classifica" : "aggiorno la classifica…"}</p>
-        <button class="go" id="ftAgainN" type="button">Un altro incontro</button> <button class="ghost" id="ftSel" type="button">Cambia mucca</button></div>`;
+        <button class="ghost" id="ftSel" type="button">Cambia mucca</button> <button class="go" id="ftAgainN" type="button">Un altro incontro</button></div>`;
       if (!t2) elo(over.querySelector("#ftElo"));
-      if (KX) over.querySelector("#ftAgainN").before(KX.row("fight", KX.earn("fight", won ? 40 : 15)));
+      if (KX) over.querySelector("#ftSel").before(KX.row("fight", KX.earn("fight", won ? 40 : 15)));
       const ch = myCh;
       over.querySelector("#ftAgainN").onclick = () => { SFX("clic"); G = null; (t2 ? find2 : find)(ch); };
-      over.querySelector("#ftSel").onclick = () => { SFX("clic"); quit(); G = null; selectScreen(); };
+      over.querySelector("#ftSel").onclick = () => { SFX("clic"); quit(); const m = t2 ? "net2" : "net"; G = null; scelta(m); };
     }
     function lost(why) {
       if (!G) return;
@@ -1500,17 +1510,18 @@ html.mxfight .gamebtn{display:none!important}
         <button class="go" id="ftAgainN" type="button">Cerca un altro incontro</button> <button class="ghost" id="ftSel" type="button">Cambia mucca</button></div>`;
       const ch = myCh, t2 = !!G.roster;
       over.querySelector("#ftAgainN").onclick = () => { SFX("clic"); G = null; (t2 ? find2 : find)(ch); };
-      over.querySelector("#ftSel").onclick = () => { SFX("clic"); G = null; selectScreen(); };
+      over.querySelector("#ftSel").onclick = () => { SFX("clic"); G = null; scelta(t2 ? "net2" : "net"); };
       void wasHost;
     }
     return { find, find2, quit, send, apply, key, over: over_, name };
   })();
+  // senza back si torna dov'eri: all'incontro in corso o alla finestra che era aperta
   function movesScreen(ch, back) {
-    over.innerHTML = `<div><div class="kick">mosse</div><h2>${esc(ch.name)}</h2>${movesHtml(ch)}<button class="go" type="button">${back ? "Indietro" : "Riprendi"}</button></div>`;
-    over.querySelector("button.go").onclick = () => { SFX("clic"); if (back) back(); else { over.innerHTML = ""; G.paused = false; } };
+    const fine = back || (() => { viaMenu(); if (G) G.paused = false; }), f = { t: "Le mosse di " + ch.name, indietro: false, dietro: fine, html: movesHtml(ch), tasti: [{ n: "Ho capito", pri: 1, k: "ok", go: fine }] };
+    if (M0) M0.foglio(f); else menu(f);
   }
   function start(id) {
-    SFX("clic"); newRun(id); stageScreen();
+    SFX("clic"); viaMenu(); newRun(id); stageScreen();
   }
   function stageScreen() {
     const opp = G.ladder[G.stage];
@@ -1537,7 +1548,7 @@ html.mxfight .gamebtn{display:none!important}
       setTimeout(() => {
         const host = document.createElement("div"); over.replaceChildren(host);
         window.MX_QUIZ(host, ok => {
-          if (ok === "restart") { over.innerHTML = ""; if (KX) KX.earn("fight", 10); return selectScreen(); }
+          if (ok === "restart") { over.innerHTML = ""; if (KX) KX.earn("fight", 10); return scelta(); }
           if (!ok) { over.innerHTML = ""; return endScreen(false); }
           over.innerHTML = "";
           // si rigioca il round decisivo con l'energia piena per tutte e due
@@ -1560,25 +1571,26 @@ html.mxfight .gamebtn{display:none!important}
       <div class="ftsend"><ol id="ftTop"></ol></div><p class="ftnote">Il punteggio va nella classifica dei giochi: la trovi con la coppa nella schermata dei giochi.</p>
       <button class="go" id="ftAgain" type="button">Gioca ancora</button></div>`;
     if (KX) { G.muu = (G.muu || 0) + KX.earn("fight", won ? 150 : 10); over.querySelector("#ftAgain").before(KX.row("fight", G.muu)); }
-    over.querySelector("#ftAgain").onclick = () => { SFX("clic"); selectScreen(); };
+    over.querySelector("#ftAgain").onclick = () => { SFX("clic"); scelta(); };
     if (window.MX_SCORE_UI) window.MX_SCORE_UI(over.querySelector("#ftTop"), "fight", Math.max(best, G.score)); else over.querySelector("#ftTop").remove();
   }
   function pause(on) {
     if (!G || !G.A || G.phase === "over" || G.net) return;   // online non ci si ferma
     G.paused = on;
     if (on) {
-      over.innerHTML = `<div><div class="kick">pausa</div><h2>Muurtal <em>Kombat</em></h2><p>${esc(G.me.name)} contro ${esc(G.B.ch.name)} · round ${G.round}</p>
-        <button class="go" id="ftRes" type="button">Riprendi</button> <button class="ghost" id="ftMv2" type="button">Mosse</button> <button class="ghost" id="ftQuit" type="button">Cambia mucca</button></div>`;
-      over.firstElementChild.append(window.MX_ECO.row());
+      over.innerHTML = `<div><h2>Pausa</h2><p>${esc(G.me.name)} contro ${esc(G.B.ch.name)} · round ${G.round}</p>
+        <button class="ghost" id="ftQuit" type="button">Cambia mucca</button> <button class="ghost" id="ftMv2" type="button">Mosse</button> <button class="go" id="ftRes" type="button">Riprendi</button></div>`;
+      const sw = document.createElement("div"); sw.className = "ftsw"; sw.append(window.MX_ECO.row()); over.firstElementChild.append(sw);
+      if (TOUCH && navigator.vibrate) { const w = document.createElement("div"), b = document.createElement("button"), dip = () => { const on = vib(); b.classList.toggle("on", on); b.setAttribute("aria-checked", String(on)); }; w.className = "mxecow ftvib"; b.type = "button"; b.className = "mxecor"; b.setAttribute("role", "switch"); b.innerHTML = "Vibrazione<i></i>"; b.onclick = () => { const on = !vib(); try { localStorage.setItem(VK, on ? "1" : "0"); } catch { } dip(); if (on) navigator.vibrate(30); }; dip(); w.append(b); sw.append(w); }
       over.querySelector("#ftRes").onclick = () => pause(false);
-      over.querySelector("#ftMv2").onclick = () => movesScreen(G.me, () => pause(true));
-      over.querySelector("#ftQuit").onclick = () => { G.paused = false; G.phase = "over"; selectScreen(); };
+      over.querySelector("#ftMv2").onclick = () => { SFX("clic"); movesScreen(G.me, () => { viaMenu(); pause(true); }); }; over.querySelector("#ftRes").focus({ preventScroll: true });
+      over.querySelector("#ftQuit").onclick = () => { G.paused = false; G.phase = "over"; scelta(); };
     } else over.innerHTML = "";
   }
 
   // ------------------------------------------------------------------ tastiera e tasti sullo schermo
   addEventListener("keydown", e => {
-    if (box.hidden) return;
+    if (box.hidden || M0) return;
     if (G && G.phase === "cine" && !G.paused && !e.repeat && /^(Escape|Enter| )$/.test(e.key)) { e.preventDefault(); return cineSkip(); }
     if (e.key === "Escape") { if (G && G.phase === "fight" && !G.paused) return pause(true); return close(); }
     const k = KEYS[e.key]; if (!k || !G || !G.A) return;
@@ -1586,25 +1598,27 @@ html.mxfight .gamebtn{display:none!important}
     myPress(k);
   });
   addEventListener("keyup", e => { if (box.hidden || !G || !G.A) return; const k = KEYS[e.key]; if (k) myRelease(k); });
+  const spK = () => box.querySelector(".ftpad.l .kb.on") ? "2" : "1";   // Speciale: da solo la prima mossa, con una freccia premuta la seconda
   const padR = box.querySelector(".ftpad.r"), rKeys = [...padR.querySelectorAll(".kb")], fingers = new Map();
-  const keysAt = (x, y) => {
-    const out = [];
-    for (const b of rKeys) {
-      const r = b.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, d = Math.hypot(x - cx, y - cy), rad = r.width / 2;
-      if (b.classList.contains("sh") ? d < rad * 1.05 : d < rad * 1.36) out.push(b);   // il pollice in mezzo a due tasti li preme tutti e due
-    }
-    return out;
+  const kP = rKeys.find(b => b.dataset.k === "P"), kK = rKeys.find(b => b.dataset.k === "K");
+  // risponde il tasto più vicino al dito, anche ben fuori dal disegno. Il punto a metà fra Pugno e Calcio li preme insieme (la presa), ma solo se ci si appoggia: scivolando da uno all'altro no
+  const keysAt = (x, y, giu) => {
+    const l = []; for (const b of rKeys) { if (b === supBtn && !b.classList.contains("ready")) continue; const r = b.getBoundingClientRect(); l.push([b, Math.hypot(x - r.left - r.width / 2, y - r.top - r.height / 2), r.width / 2]); }
+    l.sort((a, b) => a[1] - a[2] - b[1] + b[2]); const [a, b] = l;
+    if (a[1] > a[2] + 18) return [];
+    if (giu && [a[0], b[0]].includes(kP) && [a[0], b[0]].includes(kK) && a[1] > a[2] && b[1] < b[2] + 18) return [kP, kK];
+    return [a[0]];
   };
   const syncR = () => {   // un tasto resta premuto finché almeno un dito lo tocca
     const want = new Set(); for (const s of fingers.values()) for (const b of s) want.add(b);
     for (const b of rKeys) {
       const on = b.classList.contains("on");
-      if (want.has(b) && !on) { b.classList.add("on"); if (G && G.A) myPress(b.dataset.k); }
-      else if (!want.has(b) && on) { b.classList.remove("on"); if (G && G.A) myRelease(b.dataset.k); }
+      if (want.has(b) && !on) { b.classList.add("on"); if (G && G.A) myPress(b === spBtn ? spK() : b.dataset.k); }
+      else if (!want.has(b) && on) { b.classList.remove("on"); if (G && G.A && b !== spBtn) myRelease(b.dataset.k); }
     }
   };
-  padR.addEventListener("pointerdown", e => { e.preventDefault(); e.stopPropagation(); try { padR.setPointerCapture(e.pointerId); } catch { } fingers.set(e.pointerId, keysAt(e.clientX, e.clientY)); syncR(); });
-  padR.addEventListener("pointermove", e => { if (!fingers.has(e.pointerId)) return; fingers.set(e.pointerId, keysAt(e.clientX, e.clientY)); syncR(); });
+  padR.addEventListener("pointerdown", e => { e.preventDefault(); e.stopPropagation(); try { padR.setPointerCapture(e.pointerId); } catch { } fingers.set(e.pointerId, keysAt(e.clientX, e.clientY, 1)); syncR(); });
+  padR.addEventListener("pointermove", e => { const ora = fingers.get(e.pointerId); if (!ora) return; const n = keysAt(e.clientX, e.clientY); if (ora.length > 1 && n.length) return; fingers.set(e.pointerId, n); syncR(); });
   for (const ev of ["pointerup", "pointercancel", "lostpointercapture"]) padR.addEventListener(ev, e => { if (fingers.delete(e.pointerId)) syncR(); });
   padR.addEventListener("contextmenu", e => e.preventDefault());
   // croce sinistra: ogni dito è seguito dall'appoggio fino a quando si alza, e si può scivolare da una freccia all'altra
@@ -1613,7 +1627,7 @@ html.mxfight .gamebtn{display:none!important}
     let best = null, bd = 1e9;
     for (const b of lKeys) { const r = b.getBoundingClientRect(), d = Math.hypot(x - (r.left + r.width / 2), y - (r.top + r.height / 2)); if (d < bd) { bd = d; best = b; } }
     const r = best && best.getBoundingClientRect();
-    return best && bd < r.width * 1.1 ? best : null;
+    return best && bd < r.width * 1.25 ? best : null;
   };
   const syncL = () => {
     const want = new Set([...lFingers.values()].filter(Boolean));
@@ -1633,7 +1647,7 @@ html.mxfight .gamebtn{display:none!important}
   box.addEventListener("touchcancel", e => { if (!e.touches.length) freeAll(); }, { passive: true });
   addEventListener("blur", freeAll);
   cv.addEventListener("pointerdown", cineSkip);
-  box.querySelector("#ftMoves").onclick = e => { e.stopPropagation(); if (G && G.net && G.A && G.phase !== "over") return; if (G && G.A && G.phase === "fight") { G.paused = true; movesScreen(G.me, null); } else movesScreen(byId(G && G.me ? G.me.id : CH[0].id), selectScreen); };
+  box.querySelector("#ftMoves").onclick = e => { e.stopPropagation(); if (G && G.net && G.A && G.phase !== "over") return; if (G && G.A && G.phase === "fight") { G.paused = true; movesScreen(G.me, null); } else movesScreen(G && G.me ? G.me : mia(), null); };
   box.querySelector("#ftPause").onclick = e => { e.stopPropagation(); if (G && G.A && G.phase === "fight") pause(!G.paused); };
   const myPress = k => { if (G && G.net === "guest") NET.key(k, 1); else if (G && G.A) press(mine(), k); };
   const myRelease = k => { if (G && G.net === "guest") NET.key(k, 0); else if (G && G.A) release(mine(), k); };
@@ -1645,14 +1659,14 @@ html.mxfight .gamebtn{display:none!important}
   function close() {
     if (box.hidden) return;
     withVeil(() => {
-      cancelAnimationFrame(raf); box.hidden = true; MUSIC(false); NET.quit();
+      cancelAnimationFrame(raf); viaMenu(); box.hidden = true; MUSIC(false); NET.quit();
       document.documentElement.classList.remove("mxplaying", "mxfight"); document.documentElement.style.overflow = "";
     });
   }
-  window.MX_FIGHT_CLOSE = close;
+  window.MX_FIGHT_CLOSE = close; window.MX_FIGHT_TEST = { get G() { return G; }, press, release, now, passo: ms => { CK += ms; if (G.phase === "intro" && CK - G.t0 > 1500) G.phase = "fight"; if (G.phase === "fight") { G.timer -= ms / 1000; if (G.timer <= 0) timeUp(); } if (G.phase !== "cine") update(ms, CK); } };
   window.MX_FIGHT_OPEN = () => withVeil(() => {
     document.documentElement.classList.add("mxplaying", "mxfight"); document.documentElement.style.overflow = "hidden";
-    box.hidden = false; size(); G = null; selectScreen(); cancelAnimationFrame(raf); last = 0; raf = requestAnimationFrame(frame);
+    box.hidden = false; size(); G = null; home(); cancelAnimationFrame(raf); last = 0; raf = requestAnimationFrame(frame);
     if (window.MX_SFX_PRELOAD) window.MX_SFX_PRELOAD("nightmare-colpito", "nightmare-danno", "nightmare-sparo", "clic");
   });
   // per l'icona del gioco in MILKeX Mobile e Games
