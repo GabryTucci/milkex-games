@@ -239,12 +239,14 @@
     return pool[Math.floor(Math.random() * pool.length)];
   }
   const sm = u => u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u);
+  const dormi = ms => { setTimeout(() => requestAnimationFrame(frame), ms); }; let pulita = 0;
   let last = 0, roofCache = null, roofAt = 0;
   function frame(t) {
-    requestAnimationFrame(frame);
-    if (RCL.contains("mxplaying") && !RCL.contains("mxmini")) return;   // coperta da un gioco: ferma
+    if (RCL.contains("mxplaying") && !RCL.contains("mxmini")) return void dormi(300);   // coperta da un gioco: ferma
+    const fuori = window.MX_PLAYGROUND && !MX_PLAYGROUND(); fuori ? dormi(100) : vivo() || !light() || DRAG ? requestAnimationFrame(frame) : dormi(20);
     if (window.MX_PLAYGROUND) { const on = MX_PLAYGROUND(); dock.style.display = on ? "" : "none"; if (!on) { big.hidden = true; tSling.classList.remove("on"); RCL.remove("ucanon"); RAYS.length = FX.length = 0; } }
     palco(); mostraSpet();
+    if (fuori) { if (!pulita) { pulita = 1; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); } return; } pulita = 0;   // nelle altre schermate la tela resta vuota: si pulisce una volta sola
     const ok = cowFrame(t);
     if (ok !== false && !off() && !(window.MX_PLAYGROUND && !window.MX_PLAYGROUND())) { if (light()) drawGadgets(t); else spaceCow(t); }
   }

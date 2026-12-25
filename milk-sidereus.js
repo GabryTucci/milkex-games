@@ -1888,9 +1888,11 @@ html.mxsid .gamebtn{display:none!important}
     c.restore();
   }
   const ease = (v, to, dt, ms) => v + (to - v) * Math.min(1, dt / ms);
+  // sul telefono la mucca vestita cambia posa circa 15 volte al secondo (SLOW0, in milk-cow.js): se sta ferma sul posto è inutile ridisegnarla di più
+  const COARSE = matchMedia("(pointer:coarse)").matches, ferma = () => COARSE && Math.abs(AI.tx - AI.x) <= .3 && !MUS.length && AI.use < .05 && AI.act < .03 && AI.sky < .03 && moo <= 0; let misR = null, misT = -1e9;
   function paintCow(t) {
     if (!cowCv || !window.MX_COW) return;
-    const r = cowCv.getBoundingClientRect(), dpr = Math.min(window.MX_ECO.on() ? 1.5 : 2.5, devicePixelRatio || 1), w = Math.round(r.width * dpr), h = Math.round(r.height * dpr);
+    if (t - misT > 300 || !misR || !misR.width || misR.cv !== cowCv) { const q = cowCv.getBoundingClientRect(); misR = { width: q.width, height: q.height, off: cowCv.offsetWidth, cv: cowCv }; misT = t; } const r = misR, dpr = Math.min(window.MX_ECO.on() ? 1.5 : 2.5, devicePixelRatio || 1), w = Math.round(r.width * dpr), h = Math.round(r.height * dpr);
     if (!w) return;
     if (cowCv.width !== w || cowCv.height !== h) { cowCv.width = w; cowCv.height = h; }
     const dt = Math.min(100, t - (AI.last || t)); AI.last = t;
@@ -1908,7 +1910,7 @@ html.mxsid .gamebtn{display:none!important}
     AI.act = ease(AI.act, acting ? 1 : 0, dt, 500); AI.sky = ease(AI.sky, sky ? 1 : 0, dt, 700);
     POSE.chew = !moving && AI.st === "graze" ? 1 : 0;
     AI.use = ease(AI.use, using ? 1 : 0, dt, 400);
-    const E = 140 * r.width / (cowCv.offsetWidth || r.width) * dpr, c = cowCv.getContext("2d"), k = (w - 2 * E) / 96;
+    const E = 140 * r.width / (r.off || r.width) * dpr, c = cowCv.getContext("2d"), k = (w - 2 * E) / 96;
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, w, h); c.setTransform(k, 0, 0, k, E + 48 * k, E + 60 * k);
     moo = Math.max(0, moo - .06); POSE.moo = Math.sin(Math.min(1, moo) * Math.PI);
     c.save(); c.translate(AI.x, 0); if (AI.dir < 0) c.scale(-1, 1);
@@ -2253,15 +2255,21 @@ html.mxsid .gamebtn{display:none!important}
 
   // ---------------------------------------------------------------- ciclo
   let raf = 0, prev = 0, saveT = 0;
+  // figure animate del paesaggio (fumo, treni, stelle, studiosi): vanno al passo della mucca, 30 volte al secondo, invece di far ridisegnare tutto lo schermo a ogni immagine
+  const FRA = window.MX_FRA; let FIG = [], figT = -1e9;
+  function figure_(t) {
+    if (t - figT > 900) { figT = t; const W = $("#sdStage"); FIG = W && W.getAnimations ? W.getAnimations({ subtree: true }).filter(a => a.effect && a.effect.getTiming().iterations === Infinity) : []; for (const a of FIG) if (a.sd0 == null) { a.sd0 = t - (a.currentTime || 0); a.pause(); } }
+    for (const a of FIG) a.currentTime = t - a.sd0;
+  }
   function frame(t) {
     const dt = Math.min(1, (t - (prev || t)) / 1000); prev = t;
     add(rate() * dt);
     if (t - (frame.u || 0) > (fxLevel() < 2 ? 250 : 120)) { frame.u = t; tickUi(); drawScene(); }
-    if (t - (frame.c || 0) > 33) { frame.c = t; paintCow(t); }
+    figure_(t); if (t - (frame.c || 0) > (ferma() ? 58 : 30)) { frame.c = t; paintCow(t); }
     if (Date.now() - saveT > 10000) { saveT = Date.now(); save(); }
     if (euT && Date.now() > euT) { euT = 0; spawnEureka(); }
     else if (!euT && !euEl && !box.querySelector(".sd-modal")) nextEureka();   // Eureka chiuso senza rispondere
-    raf = requestAnimationFrame(frame);
+    raf = FRA(frame, 23);
   }
   function offline() {
     const s = Math.min(OFFLINE_MAX, (Date.now() - (S.last || Date.now())) / 1000), wasBoost = S.boost; S.boost = 0;
@@ -2283,7 +2291,7 @@ html.mxsid .gamebtn{display:none!important}
   }
   function gioca() {
     const n = nuova(); viaMenu(); sceneKey = ""; drawScene(); if (skyGo) skyGo(); offline(); renderLists(); tickUi(); nextEureka(); if (n) tutorial();
-    prev = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
+    prev = 0; FRA.via(raf); raf = FRA(frame);
     if (window.MX_SID_PENDING) { const p = window.MX_SID_PENDING; window.MX_SID_PENDING = null; setTimeout(() => window.MX_SIDEREUS_OFFER(p), 700); }   // c'è un'altra partita: si chiede quale tenere
   }
 
@@ -2358,7 +2366,7 @@ html.mxsid .gamebtn{display:none!important}
   function close() {
     if (box.hidden) return;
     if (viva()) save();
-    withVeil(() => { viaMenu(); cancelAnimationFrame(raf); box.hidden = true; box.querySelectorAll(".sd-modal,.sd-eureka,.sd-tut").forEach(x => x.remove()); euEl = null;
+    withVeil(() => { viaMenu(); FRA.via(raf); box.hidden = true; box.querySelectorAll(".sd-modal,.sd-eureka,.sd-tut").forEach(x => x.remove()); euEl = null;
       RC.remove("mxplaying", "mxsid"); document.documentElement.style.overflow = ""; });
   }
   $(".mxhome").onclick = close;

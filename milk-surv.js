@@ -507,14 +507,16 @@ html.mxsurv{overflow:hidden}`;
 
   // ------------------------------------------------------------------ disegno
   const cam = { x: 0, y: 0, ox: 0, oy: 0 };
-  const disc = (x, y, r, c) => { ctx.fillStyle = c; for (let d = -r; d <= r; d++) { const w = round(sqrt(r * r - d * d)); ctx.fillRect(round(x - w), round(y + d), w * 2 + 1, 1); } };
-  const ringP = (x, y, r, c, t = 1) => { ctx.fillStyle = c; const n = max(8, round(r * 5)); for (let i = 0; i < n; i++) { const a = i / n * TAU; ctx.fillRect(round(x + cos(a) * r), round(y + sin(a) * r), t, t); } };
+  // cerchi, anelli e lampade: sempre gli stessi, quindi si disegnano una volta sola e poi si copiano (prima erano migliaia di righe a fotogramma)
+  const TIMBRI = new Map(), timbro = (k, n, f) => { let c = TIMBRI.get(k); if (!c) { if (TIMBRI.size > 400) TIMBRI.clear(); c = PX.mk(n, n); f(c.getContext("2d")); TIMBRI.set(k, c); } return c; }, intero = Number.isInteger;
+  const disc = (x, y, r, c) => { if (intero(r) && r > 1) { ctx.drawImage(timbro("d" + r + c, r * 2 + 1, q => { q.fillStyle = c; for (let d = -r; d <= r; d++) { const w = round(sqrt(r * r - d * d)); q.fillRect(r - w, r + d, w * 2 + 1, 1); } }), round(x) - r, round(y) - r); return; } ctx.fillStyle = c; for (let d = -r; d <= r; d++) { const w = round(sqrt(r * r - d * d)); ctx.fillRect(round(x - w), round(y + d), w * 2 + 1, 1); } };
+  const ringP = (x, y, r, c, t = 1) => { if (intero(r) && intero(x) && intero(y)) { const m = r + 2; ctx.drawImage(timbro("r" + r + "," + t + c, m * 2 + 3, q => { q.fillStyle = c; const n = max(8, r * 5); for (let i = 0; i < n; i++) { const a = i / n * TAU; q.fillRect(m + round(512 + cos(a) * r) - 512, m + round(512 + sin(a) * r) - 512, t, t); } }), x - m, y - m); return; } ctx.fillStyle = c; const n = max(8, round(r * 5)); for (let i = 0; i < n; i++) { const a = i / n * TAU; ctx.fillRect(round(x + cos(a) * r), round(y + sin(a) * r), t, t); } };
   const lineP = (x0, y0, x1, y1, c, t = 1) => { ctx.fillStyle = c; const n = max(1, Math.ceil(max(abs(x1 - x0), abs(y1 - y0)))); for (let i = 0; i <= n; i++) ctx.fillRect(round(x0 + (x1 - x0) * i / n - t / 2), round(y0 + (y1 - y0) * i / n - t / 2), t, t); };
   const tx = (s, x, y, o) => PX.text(ctx, s, x, y, o);
   let shC = null, shK = "";
   function shade(ox, oy) { // buio della notte, con un cerchio di luce a gradini intorno a ogni mucca
     if (!shC || shC.width !== VW || shC.height !== VH) { shC = PX.mk(VW, VH); } const x = shC.getContext("2d"), [r, g, b, a] = night.sh; x.globalCompositeOperation = "source-over"; x.clearRect(0, 0, VW, VH); x.fillStyle = `rgba(${r},${g},${b},${G.pw ? a * .6 : a})`; x.fillRect(0, 0, VW, VH); x.globalCompositeOperation = "destination-out";
-    const lamp = (X, Y, R) => { for (const [k, o] of [[1, .3], [.82, .4], [.62, 1]]) { x.globalAlpha = o; x.fillStyle = "#000"; const q = round(R * k); for (let d = -q; d <= q; d += 2) { const w = round(sqrt(q * q - d * d) / 2) * 2; x.fillRect(round(X) - w, round(Y) + d, w * 2, 2); } } };
+    const lamp = (X, Y, R) => { const m = R + 2; x.drawImage(timbro("l" + R, m * 2, z => { for (const [k, o] of [[1, .3], [.82, .4], [.62, 1]]) { z.globalAlpha = o; z.fillStyle = "#000"; const q = round(R * k); for (let d = -q; d <= q; d += 2) { const w = round(sqrt(q * q - d * d) / 2) * 2; z.fillRect(m - w, m + d, w * 2, 2); } } }), round(X) - m, round(Y) - m); };
     for (const p of G.P) if (!p.dead) lamp(p.x - ox, p.y - 6 - oy, 112 + (p.flash > 0 ? 12 : 0)); for (const h of G.HO) lamp(h.x - ox, h.y - oy, 40); x.globalAlpha = 1; ctx.drawImage(shC, 0, 0); }
   function gun(p) { const w = p.w[p.cur]; if (!w) return; const D = W[w.id], a = p.aim, k = p.flash > 0 ? -1 : 0, x0 = p.x + cos(a) * (4 + k), y0 = p.y - 5 + sin(a) * (4 + k), L = w.id === "laser" ? 7 : 11, x1 = x0 + cos(a) * L, y1 = y0 + sin(a) * L; lineP(x0, y0, x1, y1, INK, 5); lineP(x0, y0, x1, y1, w.u ? GR[w.u].col : "#8d86a5", 3); lineP(x0 + cos(a) * L * .55, y0 + sin(a) * L * .55, x1, y1, D.col, 2); if (p.flash > 0) { disc(x1 + cos(a) * 3, y1 + sin(a) * 3, 3, "#fff"); disc(x1 + cos(a) * 6, y1 + sin(a) * 6, 2, D.col); } }
   function drawCow(p) { const X = round(p.x), Y = round(p.y); if (p.dead) return; ctx.fillStyle = "rgba(16,8,32,.38)"; ctx.fillRect(X - 7, Y + 3, 14, 3); ctx.fillRect(X - 5, Y + 2, 10, 5);
@@ -577,8 +579,9 @@ html.mxsurv{overflow:hidden}`;
   const safe = () => { const d = document.createElement("div"); d.style.cssText = "position:absolute;padding:env(safe-area-inset-top) 0 0 env(safe-area-inset-left)"; box.append(d); const s = getComputedStyle(d); getSafe.t = parseFloat(s.paddingTop) || 0; getSafe.l = parseFloat(s.paddingLeft) || 0; d.remove(); };
 
   const eco = window.MX_ECO.on; let cost = 0;   // se un fotogramma costa troppo su questo dispositivo si passa a 30 al secondo
+  const FRA = window.MX_FRA;
   function frame(t) {
-    raf = requestAnimationFrame(frame); if (!G || M0 && !G.net) return; const step = G.paused && !G.net ? 250 : eco() || cost > 9 ? 30 : 13; if (last && t - last < step) return; const dt = min(.05, last ? (t - last) / 1000 : .016); last = t; const c0 = performance.now(); cv.style.cursor = !touch && !G.over && !G.paused && !shopT ? "none" : "";
+    if (!G || M0 && !G.net) { raf = FRA(frame, 100); return; } const step = G.paused && !G.net ? 250 : eco() || cost > 9 ? 30 : 13; const presto = last && t - last < step; raf = FRA(frame, presto || step < 20 ? 0 : min(step - 10, 90)); if (presto) return; const dt = min(.05, last ? (t - last) / 1000 : .016); last = t; const c0 = performance.now(); cv.style.cursor = !touch && !G.over && !G.paused && !shopT ? "none" : "";
     if (!G.over) { input(); if (G.net === "guest") NET.guest(dt); else if (!G.paused && !(shopT && !G.net)) { for (let r = dt; r > 0 && !G.over; r -= .025) update(min(r, .025)); } if (G && G.net === "host") NET.state(t); } else visual(dt);
     if (G) draw(); cost += (min(40, performance.now() - c0) - cost) * .03;
   }
@@ -682,11 +685,11 @@ html.mxsurv{overflow:hidden}`;
 
   // ------------------------------------------------------------------ apertura e chiusura
   const RC = document.documentElement.classList, sndB = $("#svS"), sndOn = () => ls.get("milkex.sound") !== "0";
-  function close() { if (box.hidden) return; viaMenu(); NET.quit(); keep(); G = null; shopT = ""; calm(); cancelAnimationFrame(raf); raf = 0; over.replaceChildren(); box.hidden = true; RC.remove("mxplaying", "mxsurv"); }
+  function close() { if (box.hidden) return; viaMenu(); NET.quit(); keep(); G = null; shopT = ""; calm(); FRA.via(raf); raf = 0; over.replaceChildren(); box.hidden = true; RC.remove("mxplaying", "mxsurv"); }
   $("#svH").onclick = () => { SFX("clic"); if (G && !G.over && !G.paused) return pause(); if (G) return home(); close(); };
   $("#svP").onclick = () => { SFX("clic"); pause(); }; $("#svB").onclick = () => { SFX("clic"); shopT ? closeShop() : shop(); };
   const sndPaint = () => { sndB.innerHTML = svg(sndOn() ? "snd" : "mute"); sndB.setAttribute("aria-pressed", String(sndOn())); }; sndB.onclick = () => { ls.set("milkex.sound", sndOn() ? "0" : "1"); sndPaint(); SFX("clic"); };
   document.addEventListener("visibilitychange", () => { if (document.hidden && G && !G.net && !G.over && !G.paused && !box.hidden) pause(); });
-  window.MX_SURV_OPEN = () => { RC.add("mxplaying", "mxsurv"); box.hidden = false; sndPaint(); night = NIGHT[eqId("notte")] || NIGHT[""]; size(); safe(); if (window.MX_SFX_PRELOAD) window.MX_SFX_PRELOAD("nightmare-sparo", "nightmare-colpito", "nightmare-danno", "nightmare-raccolto", "lab-cannone"); home(); if (!raf) raf = requestAnimationFrame(frame); };
+  window.MX_SURV_OPEN = () => { RC.add("mxplaying", "mxsurv"); box.hidden = false; sndPaint(); night = NIGHT[eqId("notte")] || NIGHT[""]; size(); safe(); if (window.MX_SFX_PRELOAD) window.MX_SFX_PRELOAD("nightmare-sparo", "nightmare-colpito", "nightmare-danno", "nightmare-raccolto", "lab-cannone"); home(); if (!raf) raf = FRA(frame); };
   window.MX_SURV_CLOSE = close; window.MX_SURV_TEST = { get G() { return G; } };
 })();

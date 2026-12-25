@@ -1100,13 +1100,14 @@ html.mxfight .gamebtn{display:none!important}
     if (v) navigator.vibrate(v);
   }
   // ------------------------------------------------------------------ ciclo
+  const FRA = window.MX_FRA;
   function frame(t) {
     if (box.hidden) return;
-    raf = requestAnimationFrame(frame); if (M0 && !(G && G.net)) return;
+    if (M0 && !(G && G.net)) { raf = FRA(frame, 100); return; }
     // schermi a 90-120 Hz: senza limite il telefono disegnerebbe il doppio dei fotogrammi per niente
     const idle = !G || !G.A || G.paused || G.phase === "over";
     // telefono e tablet: 30 fotogrammi al secondo (il gioco va a tempo reale, quindi alla stessa velocità) e la metà del lavoro; 24 con il risparmio energetico
-    if (last && t - last < (idle ? 120 : ECO ? 40 : TOUCH ? 31 : 15)) return;
+    const passo = idle ? 120 : ECO ? 40 : TOUCH ? 31 : 15, presto = last && t - last < passo; raf = FRA(frame, presto || passo < 20 ? 0 : Math.min(passo - 10, 90)); if (presto) return;
     if (box.clientWidth !== W || box.clientHeight !== H) size();
     box.classList.toggle("ftmenu", !!over.firstElementChild);   // con una finestra aperta i tasti non la coprono
     box.classList.toggle("ftcine", !!(G && G.A && G.phase === "cine"));
@@ -1659,14 +1660,14 @@ if (TOUCH) { const m = mine(), due = spK() === "2", k = due ? "s2" : "s1", r = M
   function close() {
     if (box.hidden) return;
     withVeil(() => {
-      cancelAnimationFrame(raf); viaMenu(); box.hidden = true; MUSIC(false); NET.quit();
+      FRA.via(raf); viaMenu(); box.hidden = true; MUSIC(false); NET.quit();
       document.documentElement.classList.remove("mxplaying", "mxfight"); document.documentElement.style.overflow = "";
     });
   }
   window.MX_FIGHT_CLOSE = close; window.MX_FIGHT_TEST = { get G() { return G; }, press, release, now, passo: ms => { CK += ms; if (G.phase === "intro" && CK - G.t0 > 1500) G.phase = "fight"; if (G.phase === "fight") { G.timer -= ms / 1000; if (G.timer <= 0) timeUp(); } if (G.phase !== "cine") update(ms, CK); } };
   window.MX_FIGHT_OPEN = () => withVeil(() => {
     document.documentElement.classList.add("mxplaying", "mxfight"); document.documentElement.style.overflow = "hidden";
-    box.hidden = false; size(); G = null; home(); cancelAnimationFrame(raf); last = 0; raf = requestAnimationFrame(frame);
+    box.hidden = false; size(); G = null; home(); FRA.via(raf); last = 0; raf = FRA(frame);
     if (window.MX_SFX_PRELOAD) window.MX_SFX_PRELOAD("nightmare-colpito", "nightmare-danno", "nightmare-sparo", "clic");
   });
   // per l'icona del gioco in MILKeX Mobile e Games

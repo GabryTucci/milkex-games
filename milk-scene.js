@@ -301,7 +301,7 @@
   if (LABO) {
     /* la buca vista un po' più dall'alto: si fissa dove poggia Mimì a terra (y1) e dove arriva al quinto livello (y5), e la camera viene da sé. Così i cinque livelli stanno
        sempre tra la barra e il cannone, su qualunque schermo */
-    const Z1 = -20; let y1 = 0, y5 = 0, k0 = 1.2, tm = 0, vista = ""; opt = { empty: true }; list = [];
+    const Z1 = -20; let gt = 0, y1 = 0, y5 = 0, k0 = 1.2, tm = 0, vista = ""; opt = { empty: true }; list = [];
     const cielo = () => { const v = window.MX_CHEST && MX_CHEST.eq("lab", "cielo"); return v ? v.id || v[0] || 1 : ""; };   // lo sfondo delle casse sta nel cielo, a colori pieni
     const dim = () => {
       const W = innerWidth, H = innerHeight, p = window.MX_PALCO && MX_PALCO(); if (!p) return false; k0 = p.k; tel = W < 700; const basso = H < 500; P = W > 1100 ? 3 : 2; w = ceil(W / P); h = ceil(H / P); theme = "light"; rise = 0; S.cielo = cielo(); key = [W, H, S.cielo].join(); COL.clear(); luci.clear(); acceso = null;
@@ -316,8 +316,8 @@
     };
     const fai = () => { if (!dim()) return; const t0 = performance.now(); ground(); shadeGround([]); nomi(); root.style.setProperty("--cielo", ceil((proj(0, 3 * DE, -AZ * R_[3])[1] + 4) * P) + "px"); root.classList.toggle("mxcielo", !!S.cielo); dispatchEvent(new Event("resize")); S.times.build = performance.now() - t0; draw(0); };
     S.spot = () => bg && !box.hidden ? { x: innerWidth / 2, y: y1, k: k0 } : null; S.build = fai;
-    const giro = () => { requestAnimationFrame(giro); const v = !!MX_PLAYGROUND() && !dark(); if (v === box.hidden) { box.hidden = !v; root.classList.toggle("mxgrad", v); if (bg) dispatchEvent(new Event("resize")); } if (!v) return; const n = [innerWidth, innerHeight, cielo()].join(); if (!bg) return fai(); if (n !== key && n !== vista) { vista = n; clearTimeout(tm); tm = setTimeout(() => { vista = ""; fai(); }, 90); } };
-    const st = document.createElement("style"); st.textContent = "html.mxgrad .milkbg{visibility:hidden}html.mxgrad .labsky{top:61px;bottom:auto;height:calc(var(--cielo,40vh) - 61px)}html.mxgrad .labsky .mxcbg{opacity:1!important}html.mxgrad.mxcielo .labhint{color:#fff;opacity:1;text-shadow:1px 0 #1d1430,-1px 0 #1d1430,0 1px #1d1430,0 -1px #1d1430,1px 1px #1d1430,-1px -1px #1d1430}"; document.head.append(st); cv.addEventListener("contextrestored", fai); giro(); return;
+    const giro = () => { clearTimeout(gt); gt = setTimeout(giro, RCL.contains("mxplaying") ? 300 : 50); const v = !!MX_PLAYGROUND() && !dark(); if (v === box.hidden) { box.hidden = !v; root.classList.toggle("mxgrad", v); if (bg) dispatchEvent(new Event("resize")); } if (!v) return; const n = [innerWidth, innerHeight, cielo()].join(); if (!bg) return fai(); if (n !== key && n !== vista) { vista = n; clearTimeout(tm); tm = setTimeout(() => { vista = ""; fai(); }, 90); } };
+    const st = document.createElement("style"); st.textContent = "html.mxgrad .milkbg{visibility:hidden}html.mxgrad .labsky{top:61px;bottom:auto;height:calc(var(--cielo,40vh) - 61px)}html.mxgrad .labsky .mxcbg{opacity:1!important}html.mxgrad.mxcielo .labhint{color:#fff;opacity:1;text-shadow:1px 0 #1d1430,-1px 0 #1d1430,0 1px #1d1430,0 -1px #1d1430,1px 1px #1d1430,-1px -1px #1d1430}"; document.head.append(st); cv.addEventListener("contextrestored", fai); new MutationObserver(giro).observe(root, { attributes: true, attributeFilter: ["data-theme"] }); giro(); return;
   }
 
   let over = false; box.addEventListener("mouseover", e => { const a = e.target.closest("a.can"); over = !!a; S.hot(a ? a.dataset.id : null); }); box.addEventListener("mouseleave", () => { over = false; S.hot(null); });
@@ -325,7 +325,7 @@
   const T = document.querySelector("main table"); for (const ev of ["mouseover", "focusin"]) T.addEventListener(ev, e => { const tr = e.target.closest("#list tr"); S.hot(tr ? tr.dataset.id : null); }); T.addEventListener("mouseleave", () => S.hot(null)); T.addEventListener("focusout", () => S.hot(null));
   new IntersectionObserver(e => { inView = e[0].isIntersecting; }).observe(box);
   function loop(t) {   // al massimo dodici fotogrammi al secondo; fermo se non si vede
-    requestAnimationFrame(loop); if (document.hidden || !inView || !bg || RCL.contains("mxplaying") && !RCL.contains("mxmini") || still() || t - seenT < (RCL.contains("bglite") || RCL.contains("mxeco") ? 160 : 82)) return;
+    const coperta = RCL.contains("mxplaying") && !RCL.contains("mxmini"); setTimeout(() => requestAnimationFrame(loop), coperta ? 300 : 50); if (document.hidden || !inView || !bg || coperta || still() || t - seenT < (RCL.contains("bglite") || RCL.contains("mxeco") ? 160 : 82)) return;
     const dt = min(200, t - seenT); seenT = t; if (theme === "dark" && !hotId) { phase += dt / 1000; place(); pos(); } draw(t);
   }
   new MutationObserver(() => { if ((dark() ? "dark" : "light") !== theme) build(); else if (still()) draw(performance.now()); }).observe(root, { attributes: true, attributeFilter: ["data-theme", "class", "style"] });

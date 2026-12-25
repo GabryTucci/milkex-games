@@ -220,11 +220,14 @@ html.mxplaying.mxmini{overflow:auto!important}
   // sul telefono si spara di continuo: suoni più corti e poche voci insieme, così non si accavallano
   const LIMIT = { "nightmare-sparo": { phone: .12, voices: 2, gap: 70 }, "nightmare-colpito": { phone: .2, voices: 3, gap: 40 }, "lab-rimbalzo": { voices: 3, gap: 60 } };
   let AC = null, master = null; const bufs = {}, live = {}, lastT = {};
-  const ac = () => { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); master = AC.createGain(); master.gain.value = .8; master.connect(AC.destination); } catch { AC = null; } } return AC; };
+  const ac = () => { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); master = AC.createGain(); master.gain.value = .8; master.connect(AC.destination); } catch { AC = null; } } riposo(); return AC; };
+  // l'audio acceso consuma anche in silenzio: dopo qualche secondo senza suoni si ferma, e riparte da solo al suono dopo. Con la pagina nascosta si fermano subito anche le musiche
+  let ripT = 0; const riposo = () => { clearTimeout(ripT); ripT = setTimeout(() => { if (AC && AC.state === "running") AC.suspend().catch(() => { }); }, 6000); };
+  document.addEventListener("visibilitychange", () => { if (document.hidden) { clearTimeout(ripT); if (AC && AC.state === "running") AC.suspend().catch(() => { }); if (music) music.pause(); } else if (musicOn()) unlockMusic(); });
   const loadSnd = name => bufs[name] || (bufs[name] = fetch(sndBase + name + ".mp3").then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => new Promise((ok, ko) => ac().decodeAudioData(b, ok, ko))).catch(() => null));
   window.MX_SFX = (name, vol = 1) => {
     if (!soundOn() || !SOUNDS.includes(name) || !ac()) return;
-    if (AC.state === "suspended") AC.resume().catch(() => { });
+    if (AC.state !== "running") AC.resume().catch(() => { });
     const L = LIMIT[name] || {}, now = performance.now();
     if (L.gap && now - (lastT[name] || 0) < L.gap) return;
     live[name] = (live[name] || []).filter(s => s.on);
@@ -267,6 +270,9 @@ html.mxplaying.mxmini{overflow:auto!important}
   const ecoSet = v => { try { localStorage.setItem(EK, v ? "1" : "0"); } catch { } ecoPaint(); dispatchEvent(new Event("mxeco")); };
   const ecoPaint = () => { const on = ecoOn(); ecoCl.toggle("mxeco", on); document.querySelectorAll(".mxecor").forEach(b => { b.classList.toggle("on", on); b.setAttribute("aria-checked", on); }); paintSnd(); };
   const ecoRow = () => { const w = document.createElement("div"), b = document.createElement("button"); w.className = "mxecow"; b.type = "button"; b.className = "mxecor" + (ecoOn() ? " on" : ""); b.setAttribute("role", "switch"); b.setAttribute("aria-checked", ecoOn()); b.title = "Meno immagini al secondo e meno effetti, in tutti i giochi: la batteria dura di più e il dispositivo scalda meno"; b.innerHTML = "Risparmio energetico<i></i>"; b.onclick = e => { e.stopPropagation(); ecoSet(!ecoOn()); }; b.addEventListener("pointerdown", e => e.stopPropagation()); w.append(b); return w; };
+  /* prossimo fotogramma, ma non prima di ms millisecondi: intanto il processore dorme, invece di svegliarsi a ogni immagine dello schermo per non fare niente */
+  window.MX_FRA = (f, ms = 0) => { const h = { t: 0, r: 0 }; if (ms > 4) h.t = setTimeout(() => { h.t = 0; h.r = requestAnimationFrame(f); }, ms); else h.r = requestAnimationFrame(f); return h; };
+  window.MX_FRA.via = h => { if (!h) return; clearTimeout(h.t); cancelAnimationFrame(h.r); };
   window.MX_ECO = { on: ecoOn, set: ecoSet, row: ecoRow };
   const BAT = on => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 8h15v8.500h-15zM21 10.500v3.500" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>${on ? '<path d="M8 14.300c-.3-3 2-4.600 6-4.400.2 3.600-1.700 5.300-4.300 4.700M7.300 15.200l3.400-2.900" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linecap="round" stroke-linejoin="round"/>' : '<path d="M6.500 11v2.500M9.700 11v2.500M12.900 11v2.500" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>'}</svg>`;
   setTimeout(ecoPaint); new MutationObserver(() => { if (ecoCl.contains("mxeco") !== ecoOn()) { ecoPaint(); dispatchEvent(new Event("mxeco")); } }).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
@@ -514,9 +520,9 @@ html.mxplaying.mxmini{overflow:auto!important}
   }
   function frame(t) {
     if (box.hidden) return;
-    requestAnimationFrame(frame);
+    if (menuN && G.vista) return void window.MX_FRA(frame, 100);   // il menu copre tutto: dietro basta un'immagine ferma
     // al massimo 60 immagini al secondo; 30 col risparmio energetico e dietro ai menu, dove si muovono solo le stelle
-    const idle = G.over && !G.boom.length; if (G.last && t - G.last < (idle ? ECO ? 200 : 45 : ECO ? 31 : 13)) return;
+    const idle = G.over && !G.boom.length, passo = idle ? ECO ? 200 : 45 : ECO ? 31 : 13, presto = !!G.last && t - G.last < passo; window.MX_FRA(frame, presto || passo < 20 ? 0 : passo - 10); if (presto) return; G.vista = 1;
     // rotazione dello schermo: il telefono cambia le misure dopo l'evento resize, quindi si controllano a ogni fotogramma
     if (box.clientWidth !== W || box.clientHeight !== H) { const ow = W; size(); if (ow && G.ship) G.ship.x = Math.max(30, Math.min(W - 30, G.ship.x * W / ow)); }
     const dt = Math.min(40, t - (G.last || t)); G.last = t;

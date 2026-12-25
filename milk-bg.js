@@ -147,7 +147,8 @@
     if (all || HOME) return ctx.putImageData(img, 0, 0); const X = Math.ceil(66 * GO / 19), Y = Math.ceil((ST ? 60 : 44) * GO / 19), x = max(0, cx - X), y = max(0, cy - Y); ctx.putImageData(img, 0, 0, x, y, min(w - x, 2 * X), min(h - y, 2 * Y));
   }
   let last = 0;
-  function loop(t) { requestAnimationFrame(loop); if (!HOME && String(!!palco()) !== stk) size(); if (ST && !dark() && window.MX_GRADONI) return; if (hidden || document.hidden || root.classList.contains("mxplaying") && !root.classList.contains("mxmini") || still() || HOME && !big && host.scrollTop > HPX || t - last < (root.classList.contains("bglite") || root.classList.contains("mxeco") ? 160 : 82) && t - tj > 600) return; last = t; draw(t); }
+  const dormi = ms => setTimeout(() => requestAnimationFrame(loop), ms);   // tra un disegno e l'altro non si sveglia a ogni immagine dello schermo
+  function loop(t) { if (root.classList.contains("mxplaying") && !root.classList.contains("mxmini")) return void dormi(300); t - tj > 600 ? dormi(50) : requestAnimationFrame(loop); if (!HOME && !dark() && window.MX_GRADONI && palco()) return; if (!HOME && String(!!palco()) !== stk) size(); if (hidden || document.hidden || still() || HOME && !big && host.scrollTop > HPX || t - last < (root.classList.contains("bglite") || root.classList.contains("mxeco") ? 160 : 82) && t - tj > 600) return; last = t; draw(t); }
   let ro = null;
   window.MX_SCENE = () => {
     const q = window.MX_STATE; if (!q) return; const s = q.n - 1, move = q.plate !== plate, t = performance.now();
