@@ -54,7 +54,7 @@ html.mxflappy .gamebtn{display:none!important}
   document.head.append(css);
 
   const box = document.createElement("div"); box.className = "mxgame mxfl"; box.hidden = true;
-  box.innerHTML = '<canvas></canvas><div class="flhud"><span><button class="mxhome" type="button" title="Torna alla home (Esc)" aria-label="Torna alla home">' + (window.MX_HOME_ICON || "⌂") + '<span>Home</span></button></span>' +
+  box.innerHTML = '<canvas></canvas><div class="flhud"><span><button class="mxhome" type="button" title="Esci dal gioco (Esc)" aria-label="Esci dal gioco">' + (window.MX_HOME_ICON || "⌂") + '<span>Home</span></button></span>' +
     '<span class="hc"><span class="pill sc">Punti <b id="flS">0</b></span><span class="pill tun" id="flT">tunnel <i><b></b></i></span></span><span class="pill">Record <b id="flR">0</b></span></div>' +
     '<div class="flover" id="flO"></div>';
   document.body.append(box);

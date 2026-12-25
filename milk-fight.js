@@ -154,7 +154,7 @@ html.mxfight .gamebtn{display:none!important}
   // un tasto: x e y sono il centro, contati dall'angolo in basso (a destra per i colpi, a sinistra per le frecce)
   const tasto = (k, cls, nome, d, x, y, lato, ic) => `<button class="kb ${cls}" type="button" data-k="${k}" aria-label="${nome}" style="width:${d}px;height:${d}px;${lato}:${x - d / 2}px;bottom:${y - d / 2}px">${face(d)}${ic || ICON[k]}${lato === "right" ? `<b>${nome}</b>` : ""}</button>`;
   const dirSvg = r => `<svg viewBox="0 0 24 24" style="transform:rotate(${r}deg)"><path d="M8 5l8 7-8 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-  box.innerHTML = '<canvas class="wld"></canvas><canvas class="hudc"></canvas><div class="fthud"><span class="mxleft"><button class="mxhome" type="button" title="Torna alla home (Esc)" aria-label="Torna alla home">' + (window.MX_HOME_ICON || "⌂") + '<span>Home</span></button></span><span class="sp"></span>' +
+  box.innerHTML = '<canvas class="wld"></canvas><canvas class="hudc"></canvas><div class="fthud"><span class="mxleft"><button class="mxhome" type="button" title="Esci dal gioco (Esc)" aria-label="Esci dal gioco">' + (window.MX_HOME_ICON || "⌂") + '<span>Home</span></button></span><span class="sp"></span>' +
     '<button class="tb" id="ftMoves" type="button">Mosse</button><button class="tb" id="ftPause" type="button">Pausa</button></div>' +
     '<div class="ftpad l">' + tasto("L", "dir", "Indietro", 62, 47, 50, "left", ICON.B) + tasto("R", "dir", "Avanti", 62, 121, 50, "left", ICON.F) + '</div>' +
     // ad arco attorno al pollice: Pugno al centro, gli altri a pari distanza. Presa: Pugno e Calcio insieme, o il punto in mezzo. La Super compare solo quando è pronta

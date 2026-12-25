@@ -5,7 +5,7 @@
 <script>try{document.documentElement.dataset.theme=localStorage.getItem("mx.theme")||"dark";}catch(e){}document.write('<style>html,body{background:'+(document.documentElement.dataset.theme==="light"?"#f6f1e8":"#100c1b")+'}</style>')</script>
 <meta charset="utf-8">
 <!-- cosa può caricare e dove può parlare questa pagina; alla pubblicazione gli script scritti qui dentro passano a una lista di impronte -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' blob: 'sha256-3FDjhRJkWXG2wAvMFKxBM0vYoNVtS1fUAOSpJS5oMSQ=' 'sha256-4miPBgrR6TeOrQAVcf8Dl3Y5EtQ/HPKd5NuZixCJujw=' 'sha256-DBm4uLLQLLZNiaFBkl+zPF4DJ3fl9dWsP3ZP005qgdA=' 'sha256-MgV+lVC6d+ndYRhlVK7c0G550G/OKZpyZHNA0zeNHDs=' 'sha256-c/18dcXyoNXqpepN/4Y44oMYE8eZLwZF+H4/L7nK2EE=' 'sha256-hfMOhw3+FnlpX2oqizkLw0YKCiwU30ucMIt7omiY9BY=' 'sha256-m9ZYZaW2QC3QwGmAxOEhTjgcrTZZoTM95gx/bnfjUEU=' 'sha256-olUeRRIkQJmHpGNcgFH7KBOnk5YpTMOr7IWAJq4tdt8='; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https://commons.wikimedia.org https://upload.wikimedia.org https://thumb.wikimedia.org; media-src 'self' blob:; connect-src 'self' https://api.github.com https://milkex-auth.gabrieletucci05.workers.dev wss://milkex-auth.gabrieletucci05.workers.dev; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' blob: 'sha256-3FDjhRJkWXG2wAvMFKxBM0vYoNVtS1fUAOSpJS5oMSQ=' 'sha256-DBm4uLLQLLZNiaFBkl+zPF4DJ3fl9dWsP3ZP005qgdA=' 'sha256-MgV+lVC6d+ndYRhlVK7c0G550G/OKZpyZHNA0zeNHDs=' 'sha256-c/18dcXyoNXqpepN/4Y44oMYE8eZLwZF+H4/L7nK2EE=' 'sha256-hfMOhw3+FnlpX2oqizkLw0YKCiwU30ucMIt7omiY9BY=' 'sha256-m9ZYZaW2QC3QwGmAxOEhTjgcrTZZoTM95gx/bnfjUEU=' 'sha256-olUeRRIkQJmHpGNcgFH7KBOnk5YpTMOr7IWAJq4tdt8=' 'sha256-t54yb2gQ7PWE3e7fGXHqa9XQPOw9WVZX+K66kYdkeFk='; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https://commons.wikimedia.org https://upload.wikimedia.org https://thumb.wikimedia.org; media-src 'self' blob:; connect-src 'self' https://api.github.com https://milkex-auth.gabrieletucci05.workers.dev wss://milkex-auth.gabrieletucci05.workers.dev; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#100c1b">
@@ -14,13 +14,13 @@
 <meta name="apple-mobile-web-app-title" content="MILKeX Games">
 <meta name="description" content="I giochi di MILKeX: Mimì e Mumù, Nightmare before the exam, Quantum Mimì, Muurtal Kombat, Muu-Chess, Muulecole, Muurvivor e Mumù Kart. Gratis, senza account.">
 <title>MILKeX Games</title>
-<link rel="manifest" href="games.webmanifest?v=1.1.108"><link rel="apple-touch-icon" href="icon-180.png?v=1.1.108"><link rel="icon" href="favicon.png?v=1.1.108">
+<link rel="manifest" href="games.webmanifest?v=1.1.109"><link rel="apple-touch-icon" href="icon-180.png?v=1.1.109"><link rel="icon" href="favicon.png?v=1.1.109">
 <script>
 // in locale (anteprima dentro MILKeX) i file condivisi stanno nella cartella principale; su GitHub Pages accanto all'app
 window.ROOT = location.pathname.startsWith("/mobile/") ? "/" : "./";
 document.write('<link rel="stylesheet" href="' + ROOT + 'common.css">');
 </script>
-<link rel="stylesheet" href="app.css?v=1.1.108">
+<link rel="stylesheet" href="app.css?v=1.1.109">
 <script>document.write('<link rel="stylesheet" href="' + ROOT + 'milk-lab.css">');</script>
 </head>
 <body>
@@ -32,7 +32,7 @@ document.write('<link rel="stylesheet" href="' + ROOT + 'common.css">');
 <script>document.write('<script src="' + ROOT + 'milk-mascots.js"><\/script>');</script>
 <script>document.write('<script src="' + ROOT + 'icons.js"><\/script>');</script>
 <script>window.MX_GAMES = 1;   // MILKeX Games: solo i giochi, aperti a tutti</script>
-<script src="app.js?v=1.1.108"></script>
-<script>document.write(['milk-veil.js','milk-bg.js','milk-pixel.js','milk-fight3d.js','milk-cow3d.js','milk-cow.js','milk-gui3d.js','milk-game.js','milk-lab.js','milk-tour.js','milk-scrub.js'].map(f => '<script src="' + ROOT + f + '"><\/script>').join(''));</script>
+<script src="app.js?v=1.1.109"></script>
+<script>document.write(['milk-veil.js','milk-bg.js','milk-scene.js','milk-pixel.js','milk-fight3d.js','milk-cow3d.js','milk-cow.js','milk-gui3d.js','milk-game.js','milk-lab.js','milk-tour.js','milk-scrub.js'].map(f => '<script src="' + ROOT + f + '"><\/script>').join(''));</script>
 </body>
 </html>

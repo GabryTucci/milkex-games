@@ -522,7 +522,7 @@ html.mxeco .mxch .rg,html.mxeco .mxch svg.ov .w{animation:none!important}html.no
 
   // ------------------------------------------------------------------ pagina
   const box = document.createElement("div"); box.className = "mxgame mxch"; box.hidden = true;
-  box.innerHTML = `<div class="chud"><span class="mxleft"><button class="mxhome" type="button" title="Torna alla home (Esc)" aria-label="Torna alla home">${window.MX_HOME_ICON || "⌂"}</button></span><h1>Muu<i>-</i>Chess</h1><button class="pill" type="button" id="chRules">Regole</button><button class="pill" type="button" id="chNew">Nuova</button></div>
+  box.innerHTML = `<div class="chud"><span class="mxleft"><button class="mxhome" type="button" title="Esci dal gioco (Esc)" aria-label="Esci dal gioco">${window.MX_HOME_ICON || "⌂"}</button></span><h1>Muu<i>-</i>Chess</h1><button class="pill" type="button" id="chRules">Regole</button><button class="pill" type="button" id="chNew">Nuova</button></div>
     <div class="chmain"><div class="chcol"><div class="pl" id="chOpp"></div><div class="bd" id="chBd" tabindex="0" role="application" aria-label="Scacchiera: frecce per spostarti, Invio per scegliere"></div><div class="pl" id="chMe"></div></div>
     <div class="chside"><div class="msg" id="chMsg" aria-live="polite"></div><div class="ask" id="chAsk"></div><div class="abs" id="chAbs"></div><div class="mvs" id="chMvs"></div><div class="act" id="chAct"></div></div></div>
     <div class="say" id="chSay"></div><div class="cho" id="chO"></div>`;

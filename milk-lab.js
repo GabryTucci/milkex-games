@@ -251,7 +251,7 @@
      → { e, via(): toglie il menu, foglio({ t, html, tasti, dopo }): una pagina con testo o scelte, casa(): torna al menu } */
   function menu(box, o) {
     const g = el("div", { class: "mxlab chp gm", "data-id": o.fig || o.id, tabindex: "-1", role: "group", "aria-label": o.t }), barra = el("div", { class: "gm-bar" }), corpo = el("div", { class: "chp-b" }), piede = el("div", { class: "chp-f" }); let ora = "", foglio = null, chiuso = false, scelto = 0;
-    const casetta = el("button", { type: "button", class: "mxhome", "aria-label": "Torna alla home", title: "Torna alla home (Esc)", onclick: () => torna(() => o.esci()) }), nome = el("b", {}, o.t); casetta.innerHTML = window.MX_HOME_ICON || "";
+    const casetta = el("button", { type: "button", class: "mxhome", "aria-label": "Esci dal gioco", title: "Esci dal gioco (Esc)", onclick: () => torna(() => o.esci()) }), nome = el("b", {}, o.t); casetta.innerHTML = window.MX_HOME_ICON || "";
     barra.append(casetta, ...(window.MX_SOUND_BTN ? [window.MX_SOUND_BTN(), o.musica && window.MX_SOUND_BTN("music")].filter(Boolean) : []), nome, ...(o.barra || [])); g.append(barra, corpo, piede);
     // la partita sotto non deve sentire né dita né tasti; Esc in una pagina torna al menu
     for (const n of ["pointerdown", "pointermove", "pointerup", "touchstart", "touchmove", "touchend", "mousedown", "click", "wheel"]) g.addEventListener(n, e => e.stopPropagation(), { passive: true });
@@ -288,6 +288,20 @@
     if (o.solo) pagina({ indietro: false, ...o.solo }); else casa(); return { e: g, via: g.via, foglio: pagina, casa, get aperto() { return !chiuso; } };
   }
 
+  const voce = ([n, f, d]) => `<div><b>${n}</b><em>${f}</em><span>${d}</span></div>`;
+  // «Che cosa si può fare» nel laboratorio di Mimì e Mumù: telefono (mobile/app.js) e computer (milk-game.js, laboratorio.html)
+  const regole = () => {
+    const mimi = `<h3>Mimì, nel mondo quantistico (tema chiaro)</h3><div class="chp-el gm-voci">${[
+      ["La mucca", "Eₙ → E₁ + ħω", "Colpita sale di un livello, poi ricade a terra ed emette un fotone. Se la colpisci ancora mentre è in alto sale di più, fino a E₅, e il fotone cambia colore."],
+      ["Spettro del giorno", "ν = ΔE / h", "Colpisci i fotoni con il cannone prima che scappino: rosso, giallo, verde e viola. Con le quattro righe complete guadagni 60 muuoni, una volta al giorno."],
+      ["Cannone all'uranio", "E = hν", "Tocca l'icona e il cannone compare in basso al centro. La canna segue il puntatore; col dito, tieni premuto e trascina. Vicino alla mucca o a un fotone la mira si aggancia: lascia per sparare un proiettile."],
+      ["Scatola di Schrödinger", "|ψ⟩ = α|viva⟩ + β|morta⟩", "Trascinala sulla mucca per chiuderla dentro. Tocca la scatola per aprirla e far uscire la mucca."],
+      ["Scanner a raggi X", "|α|² = |β|² = ½", "Compare quando la mucca è nella scatola. Passalo sopra: ogni passaggio è una nuova misura, viva o morta, 50% e 50%."]].map(voce).join("")}</div>`;
+    const mumu = `<h3>Mumù, nel mondo astronomico (tema scuro)</h3><div class="chp-el gm-voci">${[
+      ["Mumù astronauta", "p = m v", "Prendila e lanciala: vola nella direzione in cui la lasci e rimbalza piano sui bordi dello schermo."],
+      ["Gravità delle galassie", "F = G m M / r²", "Se passa vicino a una galassia o a una nebulosa, la gravità la attira: può entrare in orbita e girarci intorno."]].map(voce).join("")}</div>`;
+    return `<p>Nessuna classifica e nessuna fine: si prova e si guarda che cosa succede. Il tasto del tema cambia mondo.</p>` + (document.documentElement.dataset.theme === "dark" ? mumu + mimi : mimi + mumu); };
+
   const ridisegna = () => document.querySelectorAll(".mxlab .lab-box").forEach(b => b.lab && b.lab());
   let gioca = RAD.classList.contains("mxplaying"), tema = RAD.dataset.theme;
   new MutationObserver(() => { const g = RAD.classList.contains("mxplaying"), t = RAD.dataset.theme; if (gioca && !g || t !== tema) ridisegna(); gioca = g; tema = t; }).observe(RAD, { attributes: true, attributeFilter: ["class", "data-theme"] });
@@ -301,5 +315,5 @@
 
   // l'oggetto di un gioco da solo, per esempio nelle classifiche. Accetta anche il vecchio nome del gruppo grafico ("gchess")
   const figura = id => { id = id.replace(/^g(?=[a-z]{3,})/, ""); const m = MISURE.alta[id]; return m && immagine(id, "alta", ...m); };
-  window.MX_LAB = { G, by, casa, figura, ridisegna, apri, el, via, eco, frecce, piano, pezzo, TAVOLO, TZOOM, scala, menu, torna, inVolo, dopo };
+  window.MX_LAB = { regole, G, by, casa, figura, ridisegna, apri, el, via, eco, frecce, piano, pezzo, TAVOLO, TZOOM, scala, menu, torna, inVolo, dopo };
 })();

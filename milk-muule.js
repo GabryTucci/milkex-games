@@ -523,7 +523,7 @@ html.mxmuule .gamebtn{display:none!important}html.mxeco .mxml .nd.now::before{an
 
   // ------------------------------------------------------------------ pagina e salvataggio
   const box = document.createElement("div"); box.className = "mxgame mxml"; box.hidden = true;
-  box.innerHTML = `<div class="uhud"><span class="mxleft"><button class="mxhome" type="button" title="Torna alla home (Esc)" aria-label="Torna alla home">${window.MX_HOME_ICON || "⌂"}</button></span><h1></h1><button class="upill" type="button" id="uHelp">Regole</button><button class="upill" type="button" id="uBack">Mappa</button></div>
+  box.innerHTML = `<div class="uhud"><span class="mxleft"><button class="mxhome" type="button" title="Esci dal gioco (Esc)" aria-label="Esci dal gioco">${window.MX_HOME_ICON || "⌂"}</button></span><h1></h1><button class="upill" type="button" id="uHelp">Regole</button><button class="upill" type="button" id="uBack">Mappa</button></div>
     <div class="umap"></div><div class="upl" hidden><canvas class="ubg" aria-hidden="true"></canvas><div class="utop"><div class="ubx" id="uMv"><small>mosse</small><b></b></div><div class="ubx ugl"></div><div class="ubx uscr"><small>punti</small><b></b><div class="ubar"><i></i></div></div></div>
     <div class="ubd"><div class="ugr" hidden></div><canvas tabindex="0" role="application" aria-label="Scacchiera: frecce per spostarti, Invio per scegliere"></canvas><div class="umsg"></div></div><div class="utip" aria-live="polite"></div><div class="ubot"><canvas class="umas" width="104" height="78" aria-hidden="true"></canvas><div class="uaid"></div></div></div><div class="uov" hidden></div>`;
   document.body.append(box);

@@ -1740,7 +1740,7 @@ html.mxsid .gamebtn{display:none!important}
       <div class="sd-pod" id="sdPod"><button class="sd-cow" id="sdCow" type="button" aria-label="Pensa: aggiungi intuizioni"></button></div>
       <div class="sd-count glass"><span class="sd-k"><var>I</var>(<var>t</var>) =</span><b id="sdIdeas">0</b><span id="sdRate"></span><span class="sd-boost" id="sdBoost" hidden></span></div>
       <button class="sd-medal" id="sdMedal" type="button" hidden aria-label="I tuoi Premi Muubel"></button><div class="sd-time glass" id="sdTime"></div></div>
-    <div class="sd-top"><span class="mxleft" style="display:flex;gap:8px;align-items:center"><button class="mxhome" type="button" title="Torna alla home (Esc)" aria-label="Torna alla home">${window.MX_HOME_ICON || "⌂"}<span>Home</span></button></span>
+    <div class="sd-top"><span class="mxleft" style="display:flex;gap:8px;align-items:center"><button class="mxhome" type="button" title="Esci dal gioco (Esc)" aria-label="Esci dal gioco">${window.MX_HOME_ICON || "⌂"}<span>Home</span></button></span>
       <span class="sd-title glass">Sidereus <i>M<u>uuuu</u>ncius</i></span><button class="sd-help glass" id="sdHelp" type="button" title="Come si gioca" aria-label="Come si gioca">?</button>
       <button class="sd-help glass" id="sdTheme" type="button" title="Tema chiaro o scuro" aria-label="Tema chiaro o scuro"></button><span class="sd-fxw"><button class="sd-help glass" id="sdFx" type="button" title="Effetti e animazioni" aria-label="Effetti e animazioni" aria-expanded="false"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg></button>
       <div class="sd-fxp" id="sdFxP" hidden><div class="k">Effetti</div><div class="sd-bm" id="sdFxB"><button data-f="2">Pieni</button><button data-f="1">Ridotti</button><button data-f="0">Spenti</button></div><p id="sdFxT"></p></div></span></div>
@@ -2334,10 +2334,11 @@ html.mxsid .gamebtn{display:none!important}
   const themeIcon = () => { $("#sdTheme").innerHTML = dark() ? SUNI : MOONI; };
   themeIcon();
   $("#sdTheme").onclick = () => {
-    const t = dark() ? "light" : "dark";
+    const t = dark() ? "light" : "dark", cambia = () => {
     if (typeof settings !== "undefined" && typeof saveSettings === "function") { settings.theme = t; saveSettings(); }
     else { document.documentElement.dataset.theme = t; try { localStorage.setItem("mx.theme", t); } catch { } document.querySelector('meta[name="theme-color"]')?.setAttribute("content", t === "light" ? "#f6f1e8" : "#100c1b"); }
-    themeIcon(); sceneKey = ""; drawScene();
+    themeIcon(); sceneKey = ""; drawScene(); };
+    window.MX_PIX && MX_PIX.tema ? MX_PIX.tema(cambia, t === "dark") : cambia();
   };
   // effetti del gioco: pieni, ridotti (paesaggio fermo, niente sfocature né scintille, mucca più leggera) o spenti (tutto fermo)
   const FXK = "milkex.sidereus.fx", FXT = ["Tutto fermo: la mucca e il paesaggio non si muovono, niente transizioni. Il più leggero per la batteria.",

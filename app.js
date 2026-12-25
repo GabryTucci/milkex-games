@@ -288,17 +288,17 @@ function sheet(title, text, buttons) {
     const body = typeof text === "string" ? h("p", {}, text) : text;
     const list = MOB ? [...buttons].reverse().sort((a, b) => !!b.far - !!a.far) : buttons;
     const btns = list.map(b => h("button", { class: "cta" + (b.ghost ? " ghost" : "") + (MOB && b.danger ? " danger" : "") + (MOB && b.far ? " far" : ""), onclick: () => close(b.value) }, b.label));
-    const box = MOB ? h("div", { class: "sbody" }, body) : body;
+    const box = h("div", { class: "sbody" }, body);   // anche in MILKeX Games: è la parte che scorre, titolo e tasti restano fermi
     const grab = h("div", { class: "grab" }), tit = h("h3", MOB ? { id } : {}, title); tendina(sh, back, [grab, tit], () => close(null));
     sh.append(grab, tit, box, h("div", { class: "row" }, btns));
     // se il contenuto continua sotto, le ultime righe sfumano: si capisce che si può scorrere
     const more = () => box.classList.toggle("more", box.scrollHeight - box.scrollTop - box.clientHeight > 6);
     const L = openLayer(close, gone);
     document.body.append(back, sh);
+    addEventListener("resize", more); box.addEventListener("scroll", more, { passive: true }); new ResizeObserver(more).observe(body); more();
     if (!MOB) return;
     for (const [k, v] of [["role", "dialog"], ["aria-modal", "true"], ["aria-labelledby", id], ["tabindex", "-1"]]) sh.setAttribute(k, v);
-    addEventListener("keydown", key, true); addEventListener("resize", more);
-    box.addEventListener("scroll", more, { passive: true }); new ResizeObserver(more).observe(body); more();
+    addEventListener("keydown", key, true);
     // il focus entra nel foglio; se un tasto toglie qualcosa parte da Annulla
     (list.some(b => b.danger) ? btns[list.findIndex(b => b.ghost && !b.danger)] || sh : sh).focus({ preventScroll: true });
   });
@@ -362,17 +362,21 @@ function welcomeScreen(err) {
 // ---------- tema chiaro (mondo quantistico) / scuro (spazio): ricordato, vale anche per l'avvio
 const SUN = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>';
 const MOON = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>';
-function setTheme(t) {
-  document.documentElement.dataset.theme = t;
-  try { localStorage.setItem("mx.theme", t); } catch { }
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", t === "light" ? "#f6f1e8" : "#100c1b");
+// fatto: quello che si ridisegna insieme al tema. Il cambio avviene dietro alla tenda col sole o la luna (milk-veil.js)
+function setTheme(t, fatto) {
+  const cambia = () => {
+    document.documentElement.dataset.theme = t;
+    try { localStorage.setItem("mx.theme", t); } catch { }
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", t === "light" ? "#f6f1e8" : "#100c1b");
+    if (fatto) fatto();
+  };
+  if (window.MX_PIX?.tema && t !== document.documentElement.dataset.theme) MX_PIX.tema(cambia, t === "dark"); else cambia();
 }
 function themeButton() {
   const b = h("button", { class: "round", "aria-label": "Tema chiaro o scuro" });
   const paint = () => { b.innerHTML = document.documentElement.dataset.theme === "light" ? MOON : SUN; };
   b.onclick = () => {
-    setTheme(document.documentElement.dataset.theme === "light" ? "dark" : "light");
-    paint();
+    setTheme(document.documentElement.dataset.theme === "light" ? "dark" : "light", paint);
   };
   paint(); return b;
 }
@@ -509,7 +513,7 @@ function syncBox() {
 }
 async function accountSheet() {
   const me = store.get(MEK) || {};
-  const theme = h("div", { class: "seg", role: "group", "aria-label": "Tema" }, [["light", "Chiaro"], ["dark", "Scuro"]].map(([k, l]) => h("button", { "data-t": k, onclick: () => { setTheme(k); paint(); } }, h("span", { html: k === "light" ? SUN : MOON }).firstChild, l)));
+  const theme = h("div", { class: "seg", role: "group", "aria-label": "Tema" }, [["light", "Chiaro"], ["dark", "Scuro"]].map(([k, l]) => h("button", { "data-t": k, onclick: () => setTheme(k, paint) }, h("span", { html: k === "light" ? SUN : MOON }).firstChild, l)));
   const paint = () => theme.querySelectorAll("button").forEach(b => { const on = b.dataset.t === document.documentElement.dataset.theme; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
   paint();
   const v = await sheet(me.name || "Account", h("div", { class: "acctb" }, h("p", {}, `Collegato a GitHub come @${me.login}. Puoi scollegare questo dispositivo: i PDF salvati vengono cancellati.`),
@@ -1713,20 +1717,11 @@ window.MX_LAB_GO = () => go(labScreen);
 // il laboratorio della mucca. Il menu e la guida sono quelli comuni dei giochi (milk-lab.js); la classe «lab» accende
 // la mucca e gli strumenti (MX_PLAYGROUND), quindi si mette solo quando si entra davvero
 function labScreen() {
-  const voce = ([n, f, d]) => `<div><b>${n}</b><em>${f}</em><span>${d}</span></div>`, REGOLE = () => {
-    const mimi = `<h3>Mimì, nel mondo quantistico (tema chiaro)</h3><div class="chp-el gm-voci">${[
-      ["La mucca", "E₂ → E₁ + ħω", "Colpita dai raggi gamma sale di livello con un salto, poi torna da sola a quello di partenza ed emette un fotone mentre scende."],
-      ["Cannone all'uranio", "E = hν", "Tocca l'icona e il cannone compare in basso al centro. La canna segue il puntatore; col dito, tieni premuto e trascina. Vicino alla mucca la mira si aggancia: lascia per sparare."],
-      ["Scatola di Schrödinger", "|ψ⟩ = α|viva⟩ + β|morta⟩", "Trascinala sulla mucca per chiuderla dentro. Tocca la scatola per aprirla e far uscire la mucca."],
-      ["Scanner a raggi X", "|α|² = |β|² = ½", "Compare quando la mucca è nella scatola. Passalo sopra: ogni passaggio è una nuova misura, viva o morta, 50% e 50%."]].map(voce).join("")}</div>`;
-    const mumu = `<h3>Mumù, nel mondo astronomico (tema scuro)</h3><div class="chp-el gm-voci">${[
-      ["Mumù astronauta", "p = m v", "Prendila e lanciala: vola nella direzione in cui la lasci e rimbalza piano sui bordi dello schermo."],
-      ["Gravità delle galassie", "F = G m M / r²", "Se passa vicino a una galassia o a una nebulosa, la gravità la attira: può entrare in orbita e girarci intorno."]].map(voce).join("")}</div>`;
-    return `<p>Nessun punteggio e nessuna fine: si prova e si guarda che cosa succede. Il tasto del tema cambia mondo.</p>` + (document.documentElement.dataset.theme === "dark" ? mumu + mimi : mimi + mumu); };
+  const REGOLE = () => window.MX_LAB.regole();
   const scr = h("div", { class: "screen" },
     h("div", { class: "bar" }, h("button", { class: "round", "aria-label": "Indietro", onclick: () => history.back() }, backIcon()),
       h("h1", {}, h("span", { class: "hd" }, "Mumù"), h("span", { class: "hl" }, "Mimì"), h("small", {}, h("span", { class: "hd" }, "nel mondo astronomico"), h("span", { class: "hl" }, "nel mondo quantistico"))), MOB ? helpButton() : null, themeButton()),
-    h("div", { class: "labhint" }, h("span", { class: "hd" }, "Prendi la mucca e lanciala"), h("span", { class: "hl" }, "Strumenti in basso a destra · ? per la guida")));
+    h("div", { class: "labhint" }, h("span", { class: "hd" }, "Prendi la mucca e lanciala"), h("span", { class: "hl" }, "Spara a Mimì e ai suoi fotoni · ? per la guida")));
   let M = null;
   const entra = () => { if (M) { M.via(); M = null; } scr.classList.add("lab"); }, via = n => ({ n, pri: 1, k: "go", go: entra });
   const menu = solo => { scr.classList.remove("lab"); if (M) M.via();

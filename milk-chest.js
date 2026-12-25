@@ -237,7 +237,7 @@
       ["neutri", "raggio", 3, "Neutrini", "«Ho postulato una particella che non si può rivelare.» Wolfgang Pauli, 1930. La rivelarono nel 1956.", { c: "arco" }],
       ["borsa", "abil", 0, "Borsa di ricerca", "Tre anni, prorogabili, soggetti a disponibilità.", 0, "Guadagni il 50% di muuoni in più in laboratorio."],
       ["lungo", "abil", 1, "Stato metastabile", "Il tecnezio-99m resta eccitato per sei ore: abbastanza per una scintigrafia.", 0, "Mimì resta eccitata due volte più a lungo."],
-      ["raffica", "abil", 2, "Cannone a doppio decadimento", "Un nucleo, due elettroni, forse zero neutrini. Lo stiamo ancora cercando.", 0, "Il cannone all'uranio spara due raggi gamma per volta."],
+      ["raffica", "abil", 2, "Cannone a doppio decadimento", "Un nucleo, due elettroni, forse zero neutrini. Lo stiamo ancora cercando.", 0, "Il cannone all'uranio spara due proiettili per volta."],
       ["fionda", "abil", 3, "Fionda gravitazionale", "Voyager 2 l'ha usata con Giove, Saturno, Urano e Nettuno. L'allineamento torna ogni 175 anni circa.", 0, "Mumù va molto più veloce quando la lanci."]] }
   };
   // seconda serie: solo aspetto, nessun vantaggio in partita

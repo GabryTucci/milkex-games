@@ -304,7 +304,7 @@ html.mxplaying.mxmini{overflow:auto!important}
     setTimeout(paintSnd); return b;
   };
   const box = document.createElement("div"); box.className = "mxgame"; box.hidden = true;
-  box.innerHTML = '<canvas></canvas><div class="mxhud"><span><button type="button" class="mxhome" aria-label="Torna alla home" title="Torna alla home (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11.2L12 4l8.5 7.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 10v9a1 1 0 0 0 1 1h3.5v-5.5h3V20H17a1 1 0 0 0 1-1v-9" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg><span>Home</span></button></span><span class="hc"><span id="gL" class="lives"></span><span class="sc">Punti <b id="gS">0</b></span></span><span>Record <b id="gR">0</b></span></div><div class="mxover" id="gO"></div>';
+  box.innerHTML = '<canvas></canvas><div class="mxhud"><span><button type="button" class="mxhome" aria-label="Esci dal gioco" title="Esci dal gioco (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11.2L12 4l8.5 7.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 10v9a1 1 0 0 0 1 1h3.5v-5.5h3V20H17a1 1 0 0 0 1-1v-9" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg><span>Home</span></button></span><span class="hc"><span id="gL" class="lives"></span><span class="sc">Punti <b id="gS">0</b></span></span><span>Record <b id="gR">0</b></span></div><div class="mxover" id="gO"></div>';
   document.body.append(box);
   const cv = box.querySelector("canvas"), ctx = cv.getContext("2d"), over = box.querySelector("#gO");
   box.querySelector(".mxhome").parentNode.classList.add("mxleft"); box.querySelector(".mxhome").after(window.MX_SOUND_BTN(), window.MX_SOUND_BTN("eco"), window.MX_SOUND_POP(true));   // Nightmare: niente musica
@@ -1370,11 +1370,30 @@ html.mxplaying.mxmini{overflow:auto!important}
     if (document.querySelector(".mxgm")) return;
     await Promise.all([css1("milk-lab.css"), window.MX_LAB || load("milk-lab.js")]); if (document.querySelector(".mxgm")) return;
     const d = document.createElement("div"), prima = document.activeElement; d.className = "mxgm mxlab"; d.setAttribute("role", "dialog"); d.setAttribute("aria-modal", "true"); d.setAttribute("aria-label", "MILKeX Games");
-    d.innerHTML = `<div class="lab-bar"><h1>MIL<span class="lxk">K</span><span class="lxe">e</span>X Games<small>giochi di fisica per le pause</small></h1><button class="lab-btn tp" type="button">Classifiche</button><button class="lab-btn x" type="button" title="Chiudi (Esc)">Chiudi</button></div><div class="lab-box"></div><div class="lab-cl" hidden><div></div></div>`;
+    d.innerHTML = `<div class="lab-bar"><button class="lab-ic x" type="button" aria-label="Torna a MILKeX" title="Torna a MILKeX (Esc)">${window.MX_HOME_ICON}</button><h1>MIL<span class="lxk">K</span><span class="lxe">e</span>X Games<small>giochi di fisica per le pause</small></h1><button class="lab-btn tp" type="button">Classifiche</button></div><div class="lab-box"></div><div class="lab-cl" hidden><div></div></div>`;
     const $ = q => d.querySelector(q), tp = $(".tp"), cl = $(".lab-cl"), box = $(".lab-box"), close = back => { d.remove(); removeEventListener("keydown", tasti, true); if (back && prima && prima.focus) prima.focus({ preventScroll: true }); };
     const mostra = on => { cl.hidden = !on; box.hidden = on; $(".lab-striscia").hidden = on; tp.textContent = on ? "Torna ai giochi" : "Classifiche"; if (on) window.MX_BOARD(cl.firstChild, { pic: id => { const g = document.createElement("div"), i = window.MX_LAB.figura(id); g.className = "gpic"; if (i) g.append(i); return g; } }); };
-    const tasti = e => { if (e.key === "Escape") { e.stopPropagation(); if (!cl.hidden) { mostra(false); tp.focus(); } else close(true); } else if (e.key === "Tab") { const q = [...d.querySelectorAll("button")].filter(b => b.offsetParent && !b.disabled), k = q.indexOf(document.activeElement); if (k < 0 || !e.shiftKey && k === q.length - 1 || e.shiftKey && !k) { e.preventDefault(); q[e.shiftKey ? q.length - 1 : 0].focus(); } } };
-    tp.onclick = () => mostra(!box.hidden); $(".x").onclick = () => close(true); addEventListener("keydown", tasti, true); document.body.append(d); window.MX_LAB.casa(box, { prima: () => close() }); $(".lab-ogg")?.focus({ preventScroll: true });
+    // sotto a un gioco la stanza resta aperta e ferma: uscendo dal gioco la si ritrova
+    const tasti = e => { if (document.documentElement.classList.contains("mxplaying") || document.querySelector(".lab-volo")) return; if (e.key === "Escape") { e.stopPropagation(); if (!cl.hidden) { mostra(false); tp.focus(); } else close(true); } else if (e.key === "Tab") { const q = [...d.querySelectorAll("button")].filter(b => b.offsetParent && !b.disabled), k = q.indexOf(document.activeElement); if (k < 0 || !e.shiftKey && k === q.length - 1 || e.shiftKey && !k) { e.preventDefault(); q[e.shiftKey ? q.length - 1 : 0].focus(); } } };
+    tp.onclick = () => mostra(!box.hidden); $(".x").onclick = () => close(true); addEventListener("keydown", tasti, true); document.body.append(d); window.MX_LAB.casa(box); $(".lab-ogg")?.focus({ preventScroll: true });
+  };
+  /* Mimì e Mumù nel mondo della fisica, sul computer: il menu comune e, sotto, il laboratorio da solo (laboratorio.html), senza la home attorno.
+     Sta in una cornice perché nella home la mucca vive nel paesaggio dei progetti (milk-scene.js). Sul telefono c'è labScreen, in mobile/app.js */
+  let chiudiLab = null;
+  if (!window.MX_PLAYGROUND) window.MX_LAB_GO = async () => {
+    if (chiudiLab) return; await lab(); await chest(); if (chiudiLab) return;
+    const R = document.documentElement, d = document.createElement("div"), f = document.createElement("iframe"); d.className = "mxlb"; d.style.cssText = "position:fixed;inset:0;z-index:8000;background:var(--cream)"; f.title = "Il laboratorio di Mimì e Mumù"; f.style.cssText = "position:absolute;inset:0;width:100%;height:100%;border:0";
+    let M = null, dentro = false, pronta = false; const via = () => { if (M) { M.via(); M = null; } };
+    const apri = () => { if (dentro && pronta) { f.contentWindow.MX_ENTRA(); f.contentWindow.focus(); } }, entra = () => { via(); dentro = true; apri(); }, pri = n => ({ n, pri: 1, k: "go", go: entra });
+    const fuori = () => { if (chiudiLab !== fuori) return; chiudiLab = null; veil(() => { via(); d.remove(); R.classList.remove("mxplaying"); }); };
+    // chiamate da laboratorio.html
+    d.pronta = () => { pronta = true; apri(); }; d.esci = fuori;
+    d.tema = () => { const cambia = () => { settings.theme = settings.theme === "dark" ? "light" : "dark"; saveSettings(); }; window.MX_PIX && MX_PIX.tema ? MX_PIX.tema(cambia, settings.theme !== "dark") : cambia(); };
+    chiudiLab = fuori; d.append(f); const carica = () => { if (d.isConnected && !f.src) f.src = BASE + "laboratorio.html"; }; veil(() => {
+      document.body.append(d); R.classList.add("mxplaying");
+      M = window.MX_LAB.menu(d, { id: "lab", t: "Mimì e Mumù nel mondo della fisica", casse: "lab", esci: fuori, tasti: [pri("Entra"), { n: "Che cosa si può fare", k: "help", go: () => M.foglio({ t: "Che cosa si può fare", html: window.MX_LAB.regole(), tasti: [pri("Entra")] }) }] });
+      window.MX_LAB.dopo(carica);   // a volo finito: caricarsi prima lo farebbe andare a scatti
+    });
   };
   // nell'attesa si sceglie il gioco
   function chooser() {
@@ -1400,7 +1419,7 @@ html.mxplaying.mxmini{overflow:auto!important}
     if (opts && opts.full) { if (box.hidden) { mini = false; btn.click(); } return; }   // dal laboratorio: a tutto schermo
     openNight();
   };
-  window.MX_GAME_CLOSE = () => { if (window.MX_CHEST) window.MX_CHEST.close(); if (window.MX_FLAPPY_CLOSE) window.MX_FLAPPY_CLOSE(); if (window.MX_SIDEREUS_CLOSE) window.MX_SIDEREUS_CLOSE(); if (window.MX_FIGHT_CLOSE) window.MX_FIGHT_CLOSE(); if (window.MX_CHESS_CLOSE) window.MX_CHESS_CLOSE(); if (window.MX_MUULE_CLOSE) window.MX_MUULE_CLOSE(); if (window.MX_MONDI_CLOSE) window.MX_MONDI_CLOSE(); if (window.MX_SURV_CLOSE) window.MX_SURV_CLOSE(); if (window.MX_KART_CLOSE) window.MX_KART_CLOSE(); if (!box.hidden) btn.click(); };
+  window.MX_GAME_CLOSE = () => { if (window.MX_CHEST) window.MX_CHEST.close(); if (window.MX_FLAPPY_CLOSE) window.MX_FLAPPY_CLOSE(); if (window.MX_SIDEREUS_CLOSE) window.MX_SIDEREUS_CLOSE(); if (window.MX_FIGHT_CLOSE) window.MX_FIGHT_CLOSE(); if (window.MX_CHESS_CLOSE) window.MX_CHESS_CLOSE(); if (window.MX_MUULE_CLOSE) window.MX_MUULE_CLOSE(); if (window.MX_MONDI_CLOSE) window.MX_MONDI_CLOSE(); if (window.MX_SURV_CLOSE) window.MX_SURV_CLOSE(); if (window.MX_KART_CLOSE) window.MX_KART_CLOSE(); if (chiudiLab) chiudiLab(); if (!box.hidden) btn.click(); };
   // mentre si gioca nell'attesa: una pillola in alto dice a che punto è la compilazione e avvisa quando ha finito
   let pill = null;
   window.MX_WAIT_STATUS = (text, done, ok = true) => {

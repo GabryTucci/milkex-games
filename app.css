@@ -711,3 +711,5 @@ html.mob[data-theme="light"]{--danger-text:#b5302a;--btn-h:#a24414;--desk:#e7dfd
 .mob body:has(#appupd) :is(.pages,.editor,.edhl){padding-bottom:calc(var(--bot) + 172px)}
 .mob body:has(#appupd) .toast2{bottom:calc(var(--bot) + 172px)}
 .mob body:has(#appupd):has(.sheet) .toast2{bottom:auto}
+/* il laboratorio di Mimì e Mumù: l'orbitale e il buco nero sono il palco (MX_PALCO, in milk-bg.js), quindi si vedono bene; il suggerimento sta in alto, lontano dal cannone */
+.mob body:has(.screen.lab) .milkbg{opacity:.66}.screen.lab .labhint{bottom:auto;top:calc(var(--top) + 76px)}
