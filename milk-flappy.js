@@ -270,14 +270,14 @@ html.mxflappy .gamebtn{display:none!important}
   const FRA = window.MX_FRA;
   function frame(t) {
     if (box.hidden) return;
-    // al massimo 60 fotogrammi al secondo (30 col risparmio energetico, meno a partita ferma): sugli schermi a 120 Hz si dimezza il lavoro
+    // al massimo 60 fotogrammi al secondo (meno a partita ferma), anche col risparmio energetico: lì si risparmia con meno pixel ed effetti, perché a scatti non si gioca: sugli schermi a 120 Hz si dimezza il lavoro
     // dopo l'urto la caduta resta fluida; quando Mimì è a terra e lo scoppio è finito l'immagine è ferma e non si ridisegna quasi più
     const still = G.over && !G.boom.length && G.y >= H - 4.5 && t - G.deadT > 300;
-    const passo = still ? 700 : LITE && !G.started ? 62 : LITE || !G.started ? 31 : 9.5, presto = G.last && t - G.last < passo; raf = FRA(frame, presto || passo < 20 ? 0 : Math.min(passo - 10, 90)); if (presto) return;   // 9,5 e non 13: a 90 Hz si disegna ogni volta invece di una sì e una no
+    const passo = still ? 700 : !G.started ? LITE ? 58 : 27 : 9.5, presto = G.last && t - G.last < passo; raf = FRA(frame, presto || passo < 40 ? 0 : Math.min(passo - 25, 90)); if (presto) return;   // 9,5 e non 13: a 90 Hz si disegna ogni volta invece di una sì e una no
     if (G.started && !G.over && !LITE && G.last) { const d = t - G.last; slow += ((d > 22 && d < 200 ? 1 : 0) - slow) * .02; if (slow > .6 && D > 1) { K *= .75; slow = 0; size(); } }
     // rotazione dello schermo: il telefono cambia le misure dopo l'evento resize, quindi si controllano a ogni fotogramma
     if (box.clientWidth !== W || box.clientHeight !== H) { const oh = H; size(); if (oh && G) { G.y *= H / oh; G.x = Math.max(96, W * .28); } }
-    const dt = Math.min(34, t - (G.last || t)); G.last = t;
+    const dt = Math.min(60, t - (G.last || t)); G.last = t;
     c.setTransform(D, 0, 0, D, 0, 0); c.imageSmoothingQuality = LITE ? "low" : "high";
     seeDark(); paintBg(); atlas(); mimiPrep(); if (ATQ.length || !CUTS) prep(); else if (!G.started) mimiWarm(); if (M && G.vista && G.vista === W + "x" + H) return; G.vista = W + "x" + H;   // il menu copre tutto: dietro si preparano solo le immagini
       // solo prima di partire: in volo si aggiungono, una volta sola, le pose che servono davvero

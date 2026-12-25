@@ -401,7 +401,7 @@ html.mxkart{overflow:hidden}`;
   let cost = 0;   // quanto costa un fotogramma su questo dispositivo: se è troppo si passa a 30 al secondo, che scalda meno
   const FRA = window.MX_FRA;
   function frame(t) {
-    if (!G || KX && KX.isOpen() || M0 && !(G.net && !G.over)) { raf = FRA(frame, 100); return; } const step = G.paused && !G.net ? 250 : eco() || cost > 9 ? 30 : 13; const presto = last && t - last < step; raf = FRA(frame, presto || step < 20 ? 0 : min(step - 10, 90)); if (presto) return; const dt = min(.06, last ? (t - last) / 1000 : .016); last = t; const c0 = performance.now();
+    if (!G || KX && KX.isOpen() || M0 && !(G.net && !G.over)) { raf = FRA(frame, 100); return; } const step = G.paused && !G.net ? 250 : eco() || cost > 9 ? 27 : 13; const presto = last && t - last < step; raf = FRA(frame, presto || step < 40 ? 0 : 90); if (presto) return; const dt = min(.06, last ? (t - last) / 1000 : .016); last = t; const c0 = performance.now();
     input(); if (!(G.paused && !G.net)) { for (let r = dt; r > 0; r -= .02) tick(min(r, .02)); camera(min(1, dt * 7)); } if (G.net) NET.pump(t); warm(G.t < 0 ? 9 : 4); draw(); if (G.t > 1) cost += (min(40, performance.now() - c0) - cost) * .03; engine(mine()); if (G.net && G.first && G.t > G.first + 45 && !mine().fin) { mine().fin = G.t; mine().end = mine().pos; arrived(true); }
   }
 

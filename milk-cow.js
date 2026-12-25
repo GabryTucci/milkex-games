@@ -243,7 +243,7 @@
   let last = 0, roofCache = null, roofAt = 0;
   function frame(t) {
     if (RCL.contains("mxplaying") && !RCL.contains("mxmini")) return void dormi(300);   // coperta da un gioco: ferma
-    const fuori = window.MX_PLAYGROUND && !MX_PLAYGROUND(); fuori ? dormi(100) : vivo() || !light() || DRAG ? requestAnimationFrame(frame) : dormi(20);
+    const fuori = window.MX_PLAYGROUND && !MX_PLAYGROUND(); fuori ? dormi(100) : requestAnimationFrame(frame);
     if (window.MX_PLAYGROUND) { const on = MX_PLAYGROUND(); dock.style.display = on ? "" : "none"; if (!on) { big.hidden = true; tSling.classList.remove("on"); RCL.remove("ucanon"); RAYS.length = FX.length = 0; } }
     palco(); mostraSpet();
     if (fuori) { if (!pulita) { pulita = 1; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); } return; } pulita = 0;   // nelle altre schermate la tela resta vuota: si pulisce una volta sola

@@ -581,7 +581,7 @@ html.mxsurv{overflow:hidden}`;
   const eco = window.MX_ECO.on; let cost = 0;   // se un fotogramma costa troppo su questo dispositivo si passa a 30 al secondo
   const FRA = window.MX_FRA;
   function frame(t) {
-    if (!G || M0 && !G.net) { raf = FRA(frame, 100); return; } const step = G.paused && !G.net ? 250 : eco() || cost > 9 ? 30 : 13; const presto = last && t - last < step; raf = FRA(frame, presto || step < 20 ? 0 : min(step - 10, 90)); if (presto) return; const dt = min(.05, last ? (t - last) / 1000 : .016); last = t; const c0 = performance.now(); cv.style.cursor = !touch && !G.over && !G.paused && !shopT ? "none" : "";
+    if (!G || M0 && !G.net) { raf = FRA(frame, 100); return; } const step = G.paused && !G.net ? 250 : eco() || cost > 9 ? 27 : 13; const presto = last && t - last < step; raf = FRA(frame, presto || step < 40 ? 0 : 90); if (presto) return; const dt = min(.05, last ? (t - last) / 1000 : .016); last = t; const c0 = performance.now(); cv.style.cursor = !touch && !G.over && !G.paused && !shopT ? "none" : "";
     if (!G.over) { input(); if (G.net === "guest") NET.guest(dt); else if (!G.paused && !(shopT && !G.net)) { for (let r = dt; r > 0 && !G.over; r -= .025) update(min(r, .025)); } if (G && G.net === "host") NET.state(t); } else visual(dt);
     if (G) draw(); cost += (min(40, performance.now() - c0) - cost) * .03;
   }

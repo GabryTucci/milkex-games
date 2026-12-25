@@ -398,7 +398,7 @@
   function frame(t) {
     if (document.hidden || modo !== "storia" && modo !== "gioca") { raf = FRA(frame, 90); ultimo = 0; return; }   // menu, pausa e fogli: niente da disegnare
     // al massimo 60 immagini al secondo (90 sugli schermi a 90 Hz): a 120 Hz si dimezza il lavoro
-    const minimo = ECO ? 30 : 10, presto = ultimo && t - ultimo < minimo; raf = FRA(frame, presto || !ECO ? 0 : 20); if (presto) return; if (modo === "storia") { if (!ST) return; ultimo = t; return scena(t); } if (!G) return;
+    const minimo = ECO ? 27 : 10, presto = ultimo && t - ultimo < minimo; raf = FRA(frame); if (presto) return; if (modo === "storia") { if (!ST) return; ultimo = t; return scena(t); } if (!G) return;
     let d = ultimo ? min(80, t - ultimo) : 16; ultimo = t; if (modo !== "gioca") return; if (d > 15 && d < 18.4) d = 1000 / 60; acc += d; const st = 1000 / 60; let n = 0; while (acc >= st - .01 && n++ < 5) { acc -= st; passo(); if (modo !== "gioca") return; } if (acc < 0) acc = 0; centra(); if (PRE.length) for (let i = 0; i < (cart > performance.now() ? 2 : 1) && PRE.length; i++) posa(...PRE.shift()); disegna(t, max(0, min(1, acc / st || 1)));
     // cartelli e appunti
     if (notaT > performance.now()) return; if (notaT) { notaT = 0; segno = ""; dice(""); } const a = G.cow[G.act], s = S.sg.find(q => abs(q.x - a.x) < 1.5 && abs(q.y - a.y) < 2), x = s ? s.s : ""; if (x !== segno) { segno = x; dice(x); }

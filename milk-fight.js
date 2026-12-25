@@ -1107,7 +1107,7 @@ html.mxfight .gamebtn{display:none!important}
     // schermi a 90-120 Hz: senza limite il telefono disegnerebbe il doppio dei fotogrammi per niente
     const idle = !G || !G.A || G.paused || G.phase === "over";
     // telefono e tablet: 30 fotogrammi al secondo (il gioco va a tempo reale, quindi alla stessa velocità) e la metà del lavoro; 24 con il risparmio energetico
-    const passo = idle ? 120 : ECO ? 40 : TOUCH ? 31 : 15, presto = last && t - last < passo; raf = FRA(frame, presto || passo < 20 ? 0 : Math.min(passo - 10, 90)); if (presto) return;
+    const passo = idle ? 120 : ECO || TOUCH ? 27 : 15, presto = last && t - last < passo; raf = FRA(frame, presto || passo < 40 ? 0 : 90); if (presto) return;
     if (box.clientWidth !== W || box.clientHeight !== H) size();
     box.classList.toggle("ftmenu", !!over.firstElementChild);   // con una finestra aperta i tasti non la coprono
     box.classList.toggle("ftcine", !!(G && G.A && G.phase === "cine"));

@@ -270,7 +270,8 @@ html.mxplaying.mxmini{overflow:auto!important}
   const ecoSet = v => { try { localStorage.setItem(EK, v ? "1" : "0"); } catch { } ecoPaint(); dispatchEvent(new Event("mxeco")); };
   const ecoPaint = () => { const on = ecoOn(); ecoCl.toggle("mxeco", on); document.querySelectorAll(".mxecor").forEach(b => { b.classList.toggle("on", on); b.setAttribute("aria-checked", on); }); paintSnd(); };
   const ecoRow = () => { const w = document.createElement("div"), b = document.createElement("button"); w.className = "mxecow"; b.type = "button"; b.className = "mxecor" + (ecoOn() ? " on" : ""); b.setAttribute("role", "switch"); b.setAttribute("aria-checked", ecoOn()); b.title = "Meno immagini al secondo e meno effetti, in tutti i giochi: la batteria dura di più e il dispositivo scalda meno"; b.innerHTML = "Risparmio energetico<i></i>"; b.onclick = e => { e.stopPropagation(); ecoSet(!ecoOn()); }; b.addEventListener("pointerdown", e => e.stopPropagation()); w.append(b); return w; };
-  /* prossimo fotogramma, ma non prima di ms millisecondi: intanto il processore dorme, invece di svegliarsi a ogni immagine dello schermo per non fare niente */
+  /* prossimo fotogramma, ma non prima di ms millisecondi: intanto il processore dorme.
+     Solo per menu, pause e attese lunghe: il timer può arrivare tardi, e in partita farebbe saltare delle immagini. A 30 al secondo si conta con soglia 27, così un piccolo ritardo non ne perde una */
   window.MX_FRA = (f, ms = 0) => { const h = { t: 0, r: 0 }; if (ms > 4) h.t = setTimeout(() => { h.t = 0; h.r = requestAnimationFrame(f); }, ms); else h.r = requestAnimationFrame(f); return h; };
   window.MX_FRA.via = h => { if (!h) return; clearTimeout(h.t); cancelAnimationFrame(h.r); };
   window.MX_ECO = { on: ecoOn, set: ecoSet, row: ecoRow };
@@ -522,7 +523,7 @@ html.mxplaying.mxmini{overflow:auto!important}
     if (box.hidden) return;
     if (menuN && G.vista) return void window.MX_FRA(frame, 100);   // il menu copre tutto: dietro basta un'immagine ferma
     // al massimo 60 immagini al secondo; 30 col risparmio energetico e dietro ai menu, dove si muovono solo le stelle
-    const idle = G.over && !G.boom.length, passo = idle ? ECO ? 200 : 45 : ECO ? 31 : 13, presto = !!G.last && t - G.last < passo; window.MX_FRA(frame, presto || passo < 20 ? 0 : passo - 10); if (presto) return; G.vista = 1;
+    const idle = G.over && !G.boom.length, passo = idle ? ECO ? 200 : 45 : ECO ? 27 : 13, presto = !!G.last && t - G.last < passo; window.MX_FRA(frame, presto || passo < 40 ? 0 : passo - 20); if (presto) return; G.vista = 1;
     // rotazione dello schermo: il telefono cambia le misure dopo l'evento resize, quindi si controllano a ogni fotogramma
     if (box.clientWidth !== W || box.clientHeight !== H) { const ow = W; size(); if (ow && G.ship) G.ship.x = Math.max(30, Math.min(W - 30, G.ship.x * W / ow)); }
     const dt = Math.min(40, t - (G.last || t)); G.last = t;

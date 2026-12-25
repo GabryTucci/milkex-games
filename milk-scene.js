@@ -325,7 +325,7 @@
   const T = document.querySelector("main table"); for (const ev of ["mouseover", "focusin"]) T.addEventListener(ev, e => { const tr = e.target.closest("#list tr"); S.hot(tr ? tr.dataset.id : null); }); T.addEventListener("mouseleave", () => S.hot(null)); T.addEventListener("focusout", () => S.hot(null));
   new IntersectionObserver(e => { inView = e[0].isIntersecting; }).observe(box);
   function loop(t) {   // al massimo dodici fotogrammi al secondo; fermo se non si vede
-    const coperta = RCL.contains("mxplaying") && !RCL.contains("mxmini"); setTimeout(() => requestAnimationFrame(loop), coperta ? 300 : 50); if (document.hidden || !inView || !bg || coperta || still() || t - seenT < (RCL.contains("bglite") || RCL.contains("mxeco") ? 160 : 82)) return;
+    const coperta = RCL.contains("mxplaying") && !RCL.contains("mxmini"); setTimeout(() => requestAnimationFrame(loop), coperta ? 300 : 15); if (document.hidden || !inView || !bg || coperta || still() || t - seenT < (RCL.contains("bglite") || RCL.contains("mxeco") ? 160 : 82)) return;
     const dt = min(200, t - seenT); seenT = t; if (theme === "dark" && !hotId) { phase += dt / 1000; place(); pos(); } draw(t);
   }
   new MutationObserver(() => { if ((dark() ? "dark" : "light") !== theme) build(); else if (still()) draw(performance.now()); }).observe(root, { attributes: true, attributeFilter: ["data-theme", "class", "style"] });

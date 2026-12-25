@@ -1897,7 +1897,7 @@ html.mxsid .gamebtn{display:none!important}
     if (cowCv.width !== w || cowCv.height !== h) { cowCv.width = w; cowCv.height = h; }
     const dt = Math.min(100, t - (AI.last || t)); AI.last = t;
     const lv = fxLevel(), still = lv === 0;
-    if (lv === 1 && t - (paintCow.l || 0) < 66) return; paintCow.l = t;   // effetti ridotti: la mucca si muove a 15 fotogrammi al secondo
+    if (lv === 1 && t - (paintCow.l || 0) < 58) return; paintCow.l = t;   // effetti ridotti: la mucca si muove a 15 fotogrammi al secondo
     if (!still) think(t);
     const moving = !still && Math.abs(AI.tx - AI.x) > .3;
     if (moving) { const sg = Math.sign(AI.tx - AI.x); AI.dir = sg; AI.x += sg * Math.min(Math.abs(AI.tx - AI.x), dt * .006); POSE.p += dt * .011; }
@@ -2265,11 +2265,11 @@ html.mxsid .gamebtn{display:none!important}
     const dt = Math.min(1, (t - (prev || t)) / 1000); prev = t;
     add(rate() * dt);
     if (t - (frame.u || 0) > (fxLevel() < 2 ? 250 : 120)) { frame.u = t; tickUi(); drawScene(); }
-    figure_(t); if (t - (frame.c || 0) > (ferma() ? 58 : 30)) { frame.c = t; paintCow(t); }
+    if (t - (frame.f || 0) > 27) { frame.f = t; figure_(t); } if (t - (frame.c || 0) > (ferma() ? 58 : 27)) { frame.c = t; paintCow(t); }
     if (Date.now() - saveT > 10000) { saveT = Date.now(); save(); }
     if (euT && Date.now() > euT) { euT = 0; spawnEureka(); }
     else if (!euT && !euEl && !box.querySelector(".sd-modal")) nextEureka();   // Eureka chiuso senza rispondere
-    raf = FRA(frame, 23);
+    raf = FRA(frame);
   }
   function offline() {
     const s = Math.min(OFFLINE_MAX, (Date.now() - (S.last || Date.now())) / 1000), wasBoost = S.boost; S.boost = 0;
