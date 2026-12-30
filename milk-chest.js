@@ -38,7 +38,7 @@
 
   // ------------------------------------------------------------------ premi
   // [id, spazio, rarità, nome, citazione o battuta, valore, effetto (solo abilità)]
-  const S = k => ({ k });
+  const S = k => ({ k }), S2 = (q, k) => ({ k, q });   // S2: due facce, la prima con Mimì (tema chiaro), la seconda con Mumù (tema scuro)
   const GAMES = {
     night: { n: "Nightmare before the exam", s: { nave: "Navicelle", cielo: "Cieli", colpi: "Colpi", abil: "Abilità" }, i: [
       ["latta", "nave", 0, "Latta da laboratorio", "Costruita con tutti i fondi di ricerca disponibili. Si vede.", { h: ["#8d93a3", "#4a4f5e"], s: "#d5dae6", g: "213,218,230", a: "#5b6274", b: "#a9683c", f: "180,190,210" }],
@@ -227,10 +227,10 @@
       ["dj", "mucca", 1, "Onde stazionarie", "Chladni faceva ballare la sabbia sulle lastre con un archetto. Napoleone pagò per capire perché.", only("cuffie")],
       ["geiger", "mucca", 2, "Verde Geiger", "Tic. Tic tic. Tictictictic. Meglio fare un passo indietro.", cow("#d9ff9a", "#9acb4a", "#f4ffd9", "#4f8f1f", "#26402a", "occhiali")],
       ["relat", "mucca", 3, "Spostamento verso il blu", "Se la vedi così ti sta venendo incontro. A 0,3 c.", cow("#bfe0ff", "#7fb0ea", "#eaf5ff", "#2f5fd0", "#ffffff", "saturno")],
-      ["fresnel", "cielo", 0, "Macchia di Poisson", "Poisson la calcolò per dimostrare che Fresnel aveva torto. Arago la cercò, e c'era.", S("fresnel")],
-      ["curvo", "cielo", 1, "Spazio-tempo curvo", "«Lo spazio-tempo dice alla materia come muoversi, la materia dice allo spazio-tempo come curvarsi.» John Wheeler.", S("curvo")],
-      ["polo", "cielo", 2, "Polo Sud, IceCube", "Un chilometro cubo di ghiaccio per prendere particelle che non vogliono farsi prendere.", S("polo")],
-      ["inflaz", "cielo", 3, "Inflazione cosmica", "Da più piccolo di un protone a un pompelmo in 10⁻³² secondi. Poi si lamentano dei prezzi.", S("inflaz")],
+      ["fresnel", "cielo", 0, "Nubi", "Con Mimì la nube di un elettrone, con Mumù l'anello di gas di una stella che si spegne. Ombrello inutile in entrambi i casi.", S2("nube", "nebula")],
+      ["curvo", "cielo", 1, "Increspature", "Con Mimì un elettrone fa l'onda, con Mumù una stella piega lo spazio. Il tappeto elastico non è compreso.", S2("buca", "curvo")],
+      ["polo", "cielo", 2, "Polo Sud, IceCube", "Con Mimì sei dentro il ghiaccio, inseguendo un neutrino. Con Mumù sei fuori, sotto l'aurora. Il cappotto serve sempre.", S2("cerenkov", "polo")],
+      ["inflaz", "cielo", 3, "Dal vuoto alle galassie", "Con Mimì il vuoto che ribolle, con Mumù l'inflazione che lo stira fino alle galassie. Da niente a tutto, senza scontrino.", S2("vuoto", "inflaz")],
       ["ambra", "raggio", 0, "Ambra", "Elettrone viene da ἤλεκτρον, ambra. Tutto cominciò con uno straccio e della resina.", { c: "#ffb02e" }],
       ["viola", "raggio", 1, "Ultravioletto", "La catastrofe era solo per la fisica classica.", { c: "#a45cff" }],
       ["laser", "raggio", 2, "Laser a rubino", "All'inizio lo chiamavano «una soluzione in cerca di un problema». Theodore Maiman, 1960.", { c: "#ff3f5f" }],
@@ -328,9 +328,9 @@
       ["ottica", "mucca", 1, "Angolo di Brewster", "A quell'angolo il riflesso è tutto polarizzato. E gli occhiali da sole servono a qualcosa.", cow("#fff4e6", "#dcc8ac", "#fffdf8", "#2fa8a0", "#e0567a", "occhiali")],
       ["tesla2", "mucca", 2, "Corrente alternata", "Un po' va, un po' torna, cinquanta volte al secondo.", cow("#e8f0ff", "#aebfe6", "#fafcff", "#ffd13c", "#3f4fd0", "cuffie")],
       ["bosonica", "mucca", 3, "Sua Eccellenza il gravitone", "Previsto, cercato, mai visto. Riceve solo su appuntamento.", cow("#1b2a3a", "#0c141e", "#3f6080", "#7fffd8", "#ffb04c", "cilindro")],
-      ["pendolo", "cielo", 1, "Pendolo di Foucault", "Parigi, 1851: «Siete invitati a veder girare la Terra».", S("pendolo")],
-      ["tokamak", "cielo", 2, "Dentro il tokamak", "Plasma a oltre cento milioni di gradi, tenuto fermo da un campo magnetico e da molta pazienza.", S("tokamak")],
-      ["strighe", "cielo", 3, "Undici dimensioni", "Quattro le vediamo, le altre sarebbero arrotolate. Cercale dietro il divano.", S("strighe")],
+      ["pendolo", "cielo", 1, "Orbite", "Bohr disegnò l'atomo pensando ai pianeti. Con Mimì saltano gli elettroni, con Mumù girano le lune di Saturno, più ubbidienti.", S2("bohr", "saturno")],
+      ["tokamak", "cielo", 2, "Fusione", "Il Sole sarebbe troppo freddo per accendersi: ci riesce perché i protoni attraversano i muri. Con Mimì il muro, con Mumù il Sole.", S2("tunnel", "sole")],
+      ["strighe", "cielo", 3, "Corde e ragnatele", "Con Mimì le stringhe in undici dimensioni, con Mumù la ragnatela delle galassie. Spolverare è impossibile in tutte e due.", S2("strighe", "ragnatela")],
       ["fosforo", "raggio", 2, "Fosforescenza", "Continua a brillare anche quando hai spento la luce. Come le domande sbagliate dell'orale.", { c: "#7dffb0" }],
       ["hawking", "raggio", 3, "Radiazione di Hawking", "Anche i buchi neri evaporano, con molta calma.", { c: "#ffd9a0" }]] };
   for (const g in ALTRI) GAMES[g].i.push(...ALTRI[g]);
@@ -404,14 +404,23 @@
   }
 
   // ------------------------------------------------------------------ sfondi: le scene stanno in milk-cieli.js; p è il lato di un pixel, se il gioco lo decide da sé
-  function sky(c, W, H, v, p) { if (!window.MX_CIELI || !window.MX_CIELI.paint(c, W, H, v.k, { p })) { c.fillStyle = "#120a22"; c.fillRect(0, 0, W, H); } }
-  // tela di sfondo per i giochi fatti di elementi HTML: sta dietro a tutto e si ridisegna solo quando cambia qualcosa
+  function sky(c, W, H, v, p, k = v.k) { if (!window.MX_CIELI || !window.MX_CIELI.paint(c, W, H, k, { p })) { c.fillStyle = "#120a22"; c.fillRect(0, 0, W, H); } }
+  const faccia = v => v.q && document.documentElement.dataset.theme !== "dark" ? v.q : v.k;
+  /* sfondo per i giochi fatti di elementi HTML: due tele dietro a tutto. La prima è la scena, ridisegnata solo quando cambia qualcosa; la seconda è ciò che si muove,
+     una dozzina di volte al secondo e mai quando non si vede. o.fermo: senza movimento; o.sfondo: sta sotto alla pagina, quindi riposa mentre si gioca */
   function backdrop(host, g, o = {}) {
-    let cv = null, key = "";
-    const go = () => { const v = val(g, o.slot || "cielo"); if (!v) { if (cv) { cv.remove(); cv = null; } key = ""; host.classList.remove("mxcsky"); return; }
-      const W = host.clientWidth, H = host.clientHeight; if (!W || !H) return; const k = [W, H, v.k].join(); if (!cv) { cv = document.createElement("canvas"); cv.className = "mxcbg " + (o.cls || ""); cv.setAttribute("aria-hidden", "true"); host.prepend(cv); } host.classList.add("mxcsky"); if (k === key && cv.isConnected) return; if (!cv.isConnected) host.prepend(cv); key = k;
-      const d = Math.min(1.5, devicePixelRatio || 1); cv.width = W * d; cv.height = H * d; const c = cv.getContext("2d"); c.setTransform(d, 0, 0, d, 0, 0); sky(c, W, H, v); };
-    on(g, go); addEventListener("resize", () => { if (cv) requestAnimationFrame(go); }); return go;
+    let cv = null, vv = null, q = null, key = "", tt = 0, posa = false; const RC = document.documentElement.classList;
+    const via = () => { clearTimeout(tt); tt = 0; for (const e of [cv, vv]) if (e) e.remove(); cv = vv = q = null; key = ""; host.classList.remove("mxcsky"); };
+    const giro = () => {
+      tt = 0; if (!q) return; const A = window.MX_CIELI; let ms = 500;
+      if (!document.hidden && !root && host.offsetWidth && !(o.sfondo && RC.contains("mxplaying") && !RC.contains("mxmini"))) { if (o.fermo || A.ferme()) { if (!posa) { posa = true; q.disegna(3); } ms = 900; } else { posa = false; q.disegna(performance.now() / 1000); ms = A.passo(); } }
+      tt = setTimeout(giro, ms);
+    };
+    const go = () => { const v = val(g, o.slot || "cielo"); if (!v) return via();
+      const W = host.clientWidth, H = host.clientHeight, n = faccia(v); if (!W || !H) return; const k = [W, H, n].join(); if (!cv) { [cv, vv] = [0, 1].map(i => { const e = document.createElement("canvas"); e.className = (i ? "mxcviv " : "mxcbg ") + (o.cls || ""); e.setAttribute("aria-hidden", "true"); return e; }); } host.classList.add("mxcsky"); if (!cv.isConnected) host.prepend(cv, vv); if (k === key) return; key = k;
+      const d = Math.min(1.5, devicePixelRatio || 1); cv.width = W * d; cv.height = H * d; const c = cv.getContext("2d"); c.setTransform(d, 0, 0, d, 0, 0); sky(c, W, H, v, undefined, n);
+      q = window.MX_CIELI ? window.MX_CIELI.vivo(n, W, H, {}, vv) : null; if (q) { vv.style.width = q.w * q.p + "px"; vv.style.height = q.h * q.p + "px"; posa = false; q.disegna(3); clearTimeout(tt); giro(); } };
+    on(g, go); addEventListener("resize", () => { if (cv) requestAnimationFrame(go); }); new MutationObserver(() => { if (cv) go(); }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] }); return go;
   }
 
   // ------------------------------------------------------------------ disegni delle casse
@@ -425,7 +434,9 @@
   function preview(cv, it) {
     const s = 88, d = Math.min(2, devicePixelRatio || 1); cv.width = cv.height = s * d; const c = cv.getContext("2d"); c.setTransform(d, 0, 0, d, 0, 0); c.save(); c.beginPath(); c.roundRect(0, 0, s, s, 16); c.clip();
     const v = it.v, col = RAR[it.r].c; let done = false;
-    if (it.s === "cielo" || it.s === "arena") { sky(c, s, s, v, 1); if (v.f) { c.fillStyle = v.f[0]; c.fillRect(0, s * .78, s, s * .22); c.fillStyle = v.f[1]; for (let i = 0; i < 6; i += 2) c.fillRect(i * s / 6, s * .78, s / 6, s * .11), c.fillRect((i + 1) * s / 6, s * .89, s / 6, s * .11); c.fillStyle = v.f[2]; c.fillRect(0, s * .775, s, 1.5); } done = true; }
+    if (it.s === "cielo" || it.s === "arena") {
+      const mezzo = k => { sky(c, s, s, v, 1, k); const q = window.MX_CIELI && window.MX_CIELI.vivo(k, s, s, { p: 1 }); if (q) { q.disegna(3); c.drawImage(q.cv, 0, 0); } }; mezzo(v.k);
+      if (v.q) { c.save(); c.beginPath(); c.moveTo(0, 0); c.lineTo(s * .62, 0); c.lineTo(s * .38, s); c.lineTo(0, s); c.clip(); mezzo(v.q); c.restore(); c.fillStyle = "#ffb27a"; for (let y = 0; y < s; y += 2) c.fillRect(Math.round(s * .62 - y / s * s * .24) - 1, y, 2, 2); } if (v.f) { c.fillStyle = v.f[0]; c.fillRect(0, s * .78, s, s * .22); c.fillStyle = v.f[1]; for (let i = 0; i < 6; i += 2) c.fillRect(i * s / 6, s * .78, s / 6, s * .11), c.fillRect((i + 1) * s / 6, s * .89, s / 6, s * .11); c.fillStyle = v.f[2]; c.fillRect(0, s * .775, s, 1.5); } done = true; }
     else { const g = c.createRadialGradient(s * .5, s * .4, 4, s * .5, s * .5, s * .75); g.addColorStop(0, "#fffaf0"); g.addColorStop(1, "#e9dff5"); c.fillStyle = g; c.fillRect(0, 0, s, s); c.strokeStyle = "rgba(122,79,208,.1)"; c.lineWidth = 1; for (let i = 11; i < s; i += 11) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i, s); c.moveTo(0, i); c.lineTo(s, i); c.stroke(); } }
     c.save(); try { if (!done && art[it.g]) done = art[it.g](c, it, s) === true; } catch { } c.restore();
     if (!done && it.s === "mucca" && window.MX_COW) { c.save(); c.translate(s * .46, s * .88); c.scale(1.28, 1.28); try { window.MX_COW.draw(c, 1200, POSE, false, v); } catch { } c.restore(); done = true; }
@@ -491,7 +502,7 @@
 .mxcb{display:inline-flex!important;align-items:center;gap:7px;border-radius:8px!important;border:1px solid var(--mxcl,rgba(122,79,208,.4))!important;background:var(--mxcf,rgba(122,79,208,.12))!important;color:inherit!important;padding:8px 14px!important;margin:0!important;font:500 14px/1.2 "Geist",system-ui,sans-serif!important;letter-spacing:0!important;text-transform:none!important;box-shadow:none!important;cursor:pointer;width:auto!important;min-width:0!important;min-height:0!important;animation:none!important;white-space:nowrap}
 .mxcb .bi{width:22px;height:20px;flex:none}.mxcb b{font:500 14px "Geist Mono",monospace!important;color:inherit!important}.mxcb .mxcoin{width:17px;height:17px}.mxcb i.dot{width:8px;height:8px;border-radius:50%;background:#f2914f}.mxcb:focus-visible{outline:2px solid #b18cff!important;outline-offset:2px}
 .mxcr{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;margin:10px 0 12px;font:400 15px "Geist",system-ui,sans-serif}.mxcr>span{display:inline-flex;align-items:center;gap:6px}.mxcr>span b{font:500 18px "Geist Mono",monospace!important}
-.mxcbg{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;z-index:0;pointer-events:none;background:none!important}.mxcbg.soft{opacity:.2}:root[data-theme="dark"] .mxcbg.soft{opacity:.62}
+.mxcbg{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;z-index:0;pointer-events:none;background:none!important}.mxcviv{position:absolute;left:0;top:0;z-index:0;pointer-events:none;image-rendering:pixelated;background:none!important}.mxcsky{overflow:hidden}.mxcbg.soft,.mxcviv.soft{opacity:.2}:root[data-theme="dark"] :is(.mxcbg,.mxcviv).soft{opacity:.62}
 @media (max-height:480px){.kxst .ui{gap:8px;padding-top:12px;padding-bottom:12px}.kxst .cd{width:min(520px,80vw);padding:12px 16px;display:grid;grid-template-columns:104px 1fr;column-gap:16px;text-align:left}.kxst .cd>canvas:first-child{width:104px;height:104px;grid-row:1/9;margin:0}.kxst .cd .nw{justify-self:start}}
 html.noanim .kx,html.noanim .kxst,html.noanim .kxst *{animation:none!important;transition:none!important}
 @media (prefers-reduced-motion:reduce){.kx,.kxst,.kxst *{animation:none!important}}`;

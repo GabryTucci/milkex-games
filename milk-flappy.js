@@ -245,7 +245,7 @@ html.mxflappy .gamebtn{display:none!important}
   }
   function drawPlain(t) {
     const pal = P();
-    c.drawImage(bg, 0, 0, W, H);
+    c.drawImage(bg, 0, 0, W, H); { const s = window.MX_CIELI && kv("cielo"); if (s) window.MX_CIELI.moto(c, W, H, s.k); }
     // griglia in prospettiva che scorre: il "pavimento" del campo
     const hor = H * .62, sc = G.scroll;
     c.lineWidth = 1;

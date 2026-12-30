@@ -10,9 +10,9 @@
   // niente new Function: la pagina non lo permette (CSP)
   const expr = s => { const t = s.replace(/\s/g, ""); let i = 0; const at = () => { const q = t[i++]; if (q === "!") { const f = at(); return c => !f(c); } if (q === "(") { const f = o(); i++; return f; } return c => !!c[q]; }, e = () => { let f = at(); while (t[i] === "&") { i++; const a = f, b = at(); f = c => a(c) && b(c); } return f; }, x = () => { let f = e(); while (t[i] === "^") { i++; const a = f, b = e(); f = c => a(c) !== b(c); } return f; }, o = () => { let f = x(); while (t[i] === "|") { i++; const a = f, b = x(); f = c => a(c) || b(c); } return f; }; return o(); };
   function livello(L) {
-    const H = L.map.length, W = Math.max(...L.map.map(r => r.length)), S = { L, W, H, T: new Uint8Array(W * H), D: new Int8Array(W * H).fill(-1), doors: [], plates: [], crates: [], lifts: [], pist: [], las: [], sens: [], eyes: (L.eyes || []).map(e => ({ ...e, f: e.off ? expr(e.off) : null })), zone: L.zone || [], g: L.g || 1, ph: [], no: [], co: [], re: [], fin: 0, en: [], sg: [], pq: [], nv: L.nv, orb: (L.orb || []).slice(), pl: [], fo: [], at: [], pw: L.pw || "", ex: null, st: [null, null], po: [], r: L.tg || (L.dx ? [0, L.dx] : [0]) }, by = {};
+    const H = L.map.length, W = Math.max(...L.map.map(r => r.length)), S = { L, W, H, T: new Uint8Array(W * H), D: new Int8Array(W * H).fill(-1), doors: [], plates: [], crates: [], lifts: [], pist: [], las: [], sens: [], eyes: (L.eyes || []).map(e => ({ ...e, f: e.off ? expr(e.off) : null })), zone: L.zone || [], g: L.g || 1, ph: [], no: [], co: [], re: [], fin: 0, en: [], sg: [], pq: [], nv: L.nv, ns: 0, cf: L.cf || 0, orb: (L.orb || []).slice(), pl: [], fo: [], at: [], pw: L.pw || "", ex: null, st: [null, null], po: [], r: L.tg || (L.dx ? [0, L.dx] : [0]) }, by = {};
     for (const [x0, x1] of L.sh ? [[L.sh, L.dx], [L.dx, W], [0, L.sh]] : S.r.map((x, i) => [x, i + 1 < S.r.length ? S.r[i + 1] : W])) for (let y = 0; y < H; y++) for (let x = x0; x < x1; x++) { const c = L.map[y][x] || "#", i = y * W + x, p = { x: x + .5, y: y + 1 };
-      if (c === "#") S.T[i] = 1; else if (c === "=") S.T[i] = 2; else if (c === "~") S.T[i] = 3; else if (c === "%") S.T[i] = 6; else if (c === "^") S.T[i] = 7; else if ("[]{}-".includes(c)) S.T[i] = 12 + "[]{}-".indexOf(c); else if (c === "&") S.pq.push({ ...p, ...(L.pa || [])[S.pq.length] }); else if (c === "<") S.T[i] = 9; else if (c === ">") S.T[i] = 10; else if (c === "(" || c === ")") { S.T[i] = 8; S.po.push(p); } else if (c === "$") S.re.push(p); else if (c === "M") S.st[0] = p; else if (c === "U") S.st[1] = p; else if (c === "X") S.ex = p; else if (c === "o") S.co.push(p); else if (c === "*") S.no.push(p); else if (c === "!") S.ph.push(p); else if (c === "e") S.en.push(p); else if (c === "?") S.sg.push({ ...p, s: (L.sg || [])[S.sg.length] || "" });
+      if (c === "#") S.T[i] = 1; else if (c === "=") S.T[i] = 2; else if (c === "~") S.T[i] = 3; else if (c === "%") S.T[i] = 6; else if (c === "^") S.T[i] = 7; else if ("[]{}-".includes(c)) S.T[i] = 12 + "[]{}-".indexOf(c); else if (c === "&") S.pq.push({ ...p, ...(L.pa || [])[S.pq.length] }); else if (c === "<") S.T[i] = 9; else if (c === ">") S.T[i] = 10; else if (c === "(" || c === ")") { S.T[i] = 8; S.po.push(p); } else if (c === "$") S.re.push(p); else if (c === "M") S.st[0] = p; else if (c === "U") S.st[1] = p; else if (c === "X") S.ex = p; else if (c === "o") S.co.push(p); else if (c === "*") S.no.push(p); else if (c === "!") S.ph.push(p); else if (c === "e") S.en.push(p); else if (c === "\u00bf") S.sg.push({ ...p, s: L.av }); else if (c === "\u00a1") S.sg.push({ ...p, s: L.af }); else if (c === "?") S.sg.push({ ...p, s: (L.sg || [])[S.ns++] || "" });
       else if (c !== "." && c !== " ") { const k = L.k[c]; if (!k) throw Error(L.n + ": manca " + c);
         if (k.t === "d" || k.t === "b") { let d = by[c]; if (!d) { d = by[c] = { c, la: k.la, w: k.w, on: k.on, pu: k.pu, b: k.t === "b", ex: k.ex || "", f: k.ex ? expr(k.ex) : null, cells: [], x0: x, y0: y, x1: x, y1: y }; S.doors.push(d); d.i = S.doors.length - 1; } d.cells.push([x, y]); d.x0 = min(d.x0, x); d.x1 = max(d.x1, x); d.y1 = max(d.y1, y); S.D[i] = d.i; }
         else if (k.t === "p") { const q = S.plates[S.plates.length - 1]; if (q && q.c === c && q.y === y + 1 && q.x + q.w === x) q.w++; else S.plates.push({ ...k, c, x, w: 1, y: y + 1, lab: k.lab ? k.lab.split("").sort().join("") : "" }); }
@@ -107,7 +107,7 @@
       else if (t === "s") { const w = G.t * .02 * s.v + (s.f || 0), giu = G.well && hypot(m.x - e.x, m.y - .85 - e.y + .5) < RP, X = giu ? m.x : (s.a + s.b) / 2 + Math.cos(w) * (s.b - s.a) / 2, Y = giu ? m.y - .35 : s.y + Math.sin(w * 2) * .5, d = hypot(X - e.x, Y - e.y); if (giu && d < 2) { abbatti(S, G, i, ev); continue; } const u = d ? min(1, (giu ? 5 : 7) * DT / d) : 0; e.d = sign(X - e.x) || 1; e.x += (X - e.x) * u; e.y += (Y - e.y) * u; continue; }
       const n = e.x + e.d * s.v * f * DT; if (t === "p") e.y = s.y + Math.sin(G.t * .05) * .12;
       if (s.a !== undefined && (n < s.a || n > s.b)) { e.d = n < s.a ? 1 : -1; continue; } if (t === "p" || t === "n") { e.x = n; continue; }
-      const X = floor(n + e.d * .4), Y = floor(e.y - .5); if (pieno(S, G, X, Y) || !(pieno(S, G, X, Y + 1) || S.T[(Y + 1) * S.W + X] === 2) || G.cr.some(c => abs(c.x - n) < .88 && abs(c.x - n) < abs(c.x - e.x) && abs(c.y - e.y) < .9)) e.d = -e.d; else e.x = n; }
+      const X = floor(n + e.d * .4), Y = floor(e.y - .5); if (pieno(S, G, X, Y) || !(pieno(S, G, X, Y + 1) || (S.T[(Y + 1) * S.W + X] === 2 || S.T[(Y + 1) * S.W + X] === 14 || S.T[(Y + 1) * S.W + X] === 15)) || G.cr.some(c => abs(c.x - n) < .88 && abs(c.x - n) < abs(c.x - e.x) && abs(c.y - e.y) < .9)) e.d = -e.d; else e.x = n; }
     if (G.en.length) for (const c of G.cr) c.px = c.x;
   }
   // un passo. I: { l, r, j: salto tenuto, jp: salto appena premuto, p: potere, s: cambia }. ev: elenco dove finiscono gli eventi da far vedere e sentire
@@ -134,12 +134,12 @@
     for (let i = 0; i < G.cr.length; i++) { const c = G.cr[i]; c.vy = min(18, c.vy + GR * gAt(S, c.x, c.y) * DT); const b = sotto(S, G, c.x, .44, c.y, c.vy * DT, -1, i); if (b && b[1] !== 100 + i) { if (!c.on && c.vy > 5 && ev) ev.push(["tonfo", i]); c.y = b[0]; c.vy = 0; c.on = b[1]; } else { c.y += c.vy * DT; c.on = 0; } if (c.on === 1) { const p = piede(S, c); if (p > 8) spinta(S, G, i, (p === 9 ? -3 : 3) * DT); } if (S.po.length) ponte(S, G, c, .95, ev); const X = floor(c.x), Y = floor(c.y - .3); if (c.y > S.H + 1 || Y >= 0 && Y < S.H && S.T[Y * S.W + X] === 3) { c.x = S.crates[i].x; c.y = S.crates[i].y; c.vy = 0; if (ev) ev.push(["cassa", i]); } }
     // ------------------------------ mucche
     for (let k = 0; k < 2; k++) {
-      const c = G.cow[k], q = COW[k], me = k === G.act && !I.s; if (c.push) c.push--; if (c.inv) c.inv--;
+      const c = G.cow[k], q = COW[k], me = k === G.act && !I.s, J = me ? I : I.o && k !== G.act ? I.o : 0; if (c.push) c.push--; if (c.inv) c.inv--;
       if (k === 0 && G.tun) { const T = G.tun; if (T.p && G.pu[T.p - 1] >= SOT) { c.x = T.x0; G.tun = null; if (ev) ev.push(["respinta"]); continue; } T.t++; c.x = T.x0 + (T.x1 - T.x0) * T.t / T.n; if (T.t >= T.n) { c.x = T.x1; G.tun = null; if (ev) ev.push(["uscita"]); } continue; }
-      const orb = k === 1 ? S.pl.length ? pianeta(S, G, c, me, I, dir, ev) : 0 : c.on === 300 && G.cow[1].pl && !(me && I.jp); if (!orb) {
-      const d = me ? dir : 0; if (d) { c.f = d; if (k === 1) G.well = 0; } if (me && I.jp && k === 1 && G.well) G.well = 0;
+      const orb = k === 1 ? S.pl.length ? pianeta(S, G, c, me, I, dir, ev) : 0 : c.on === 300 && G.cow[1].pl && !J.jp; if (!orb) {
+      const d = me ? dir : J ? J.d : 0; if (d) { c.f = d; if (k === 1) G.well = 0; } if (J.jp && k === 1 && G.well) G.well = 0;
       const ac = (c.on ? 70 : 42) * DT, tv = d * q.v; if (c.bal && c.on) c.bal = 0; if (c.bal) c.vx += d * 9 * DT; else c.vx = abs(tv - c.vx) < ac ? tv : c.vx + sign(tv - c.vx) * ac; if (c.vx) muoviX(S, G, k, c.vx * DT);
-      c.co = c.on ? 6 : max(0, c.co - 1); c.jb = me && I.jp ? 7 : max(0, c.jb - 1); if (k === 0 && c.on === 300 && !G.cow[1].on) c.co = 0; if (me && c.jb && c.co) { c.vy = -q.j; c.on = 0; c.co = c.jb = 0; c.cut = 1; if (ev) ev.push(["salto", k]); } if (c.cut && c.vy < 0 && !(me && I.j)) { c.vy *= .45; c.cut = 0; } if (c.vy >= 0) c.cut = 0;
+      c.co = c.on ? 6 : max(0, c.co - 1); c.jb = J.jp ? 7 : max(0, c.jb - 1); if (k === 0 && c.on === 300 && !G.cow[1].on) c.co = 0; if (J && c.jb && c.co) { c.vy = -q.j; c.on = 0; c.co = c.jb = 0; c.cut = 1; if (ev) ev.push(["salto", k]); } if (c.cut && c.vy < 0 && !J.j) { c.vy *= .45; c.cut = 0; } if (c.vy >= 0) c.cut = 0;
       c.vy = min(20, c.vy + GR * gAt(S, c.x, c.y) * DT * (S.an === "g" && me && I.j && c.vy >= 0 ? 1 / 6 : 1)); const dy = c.vy * DT, prima = c.y;
       if (dy < 0) { const Y = floor(c.y + dy - q.h), xa = floor(c.x - q.w / 2 + .02), xb = floor(c.x + q.w / 2 - .02); let t = 0; for (let X = xa; X <= xb; X++) if (pieno(S, G, X, Y, k)) t = 1; if (t) { c.y = max(c.y + dy, Y + 1 + q.h + E); c.vy = 0; } else c.y += dy; c.on = 0; }
       else { const b = sotto(S, G, c.x, q.w / 2, c.y, dy, k, -1); if (b) { if (!c.on && c.vy > 6 && ev) ev.push(["atterra", k]); c.y = b[0]; c.vy = 0; c.on = b[1]; } else { c.y += dy; c.on = 0; } }
@@ -235,5 +235,45 @@
     if (via) { c.vx = sa * c.vh + ca * c.vt; c.vy = -ca * c.vh + sa * c.vt; c.x += sa * .85; c.y = c.y - ca * .85 + .85; c.pq = c.pl - 1; c.pl = 0; c.pe = 26; c.bal = 1; c.on = c.co = c.cut = c.jb = 0; if (m.on === 300) { m.x = c.x; m.y = c.y - q.h; } if (ev) ev.push(["lancio", c.x, c.y]); return 1; }
     c.on = !p.f && c.h <= 0 ? 400 : 0; c.vx = c.vy = 0; return 1;
   }
-  R.MX_MONDI_SIM = { livello, inizio, copia, passo, gAt, vista, est, COW, DT, RP, RT, lento, solido: pieno, poteri, scelto, SOT, BH, EN };
+  // ------------------------------ l'altra mucca segue
+  // Chi non è guidata va dietro all'altra con le stesse regole e nel suo mondo: ogni mossa è provata prima su una copia, e la fa solo se non cade, non si fa male, non sposta casse
+  // e non lascia quello che stava tenendo (pedane, porte, luce, ascensori, pozzo, copia, onda). st è la sua memoria, fuori da G. Restituisce i comandi { d, j, jp } o null
+  const { round } = Math, MOSSE = [1, -1].flatMap(d => [{ d, n: 15, h: 0, f: 99 }, { d, n: 5, h: 99, f: 99 }, { d, n: 5, h: 99, f: 22 }, { d, n: 5, h: 7, f: 99 }]);
+  const tasti = (m, t) => ({ d: t < m.f ? m.d : 0, j: t < m.h ? 1 : 0, jp: m.h && !t ? 1 : 0 }), finita = (m, t, c) => t >= m.n && c.on;
+  function prova(S, G, k, m, via) {
+    const Q = copia(G), c = Q.cow[k], e = [], cr = G.cr.map(q => q.x), male = () => c.pl || e.some(q => q[0] === "cade" || q[0] === "colto" || q[0] === "capo") || Q.win > 0; let t = 0;
+    const passi = () => { segui.n++; passo(S, Q, { o: tasti(m, t++) }, e); };
+    while (t < 100) { passi(); if (male() || Q.cr.some((q, i) => abs(q.x - cr[i]) > .04)) return null; if (finita(m, t, c)) break; } if (!c.on) return null;
+    const R = copia(Q), y = c.y; m = { ...m, f: 0, h: 0 }; for (let i = 0; i < 12; i++) { passi(); if (male()) return null; } if (c.y > y + .4) return null;
+    if (!via) { const F = copia(G), n = t; for (let i = 0; i < n; i++) { segui.n++; passo(S, F, {}, []); } if (F.pr.some((v, i) => v && !Q.pr[i]) || F.op.some((v, i) => v !== Q.op[i] && !Q.op[i]) || F.se & ~Q.se) return null; }
+    return R;
+  }
+  function segui(S, G, st) {
+    const k = 1 - G.act, c = G.cow[k], L = G.cow[G.act]; if (st.k !== k) { for (const q in st) delete st[q]; st.k = k; st.min = 1e9; }
+    if (S.bo || G.win || G.tun || c.pl || L.pl || G.bh || G.via.length || c.bal) { st.m = st.piano = st.cerca = null; return null; }
+    if (L.on && L.on !== 300) { st.x = L.x; st.y = L.y; } else if (st.x === undefined || L.on === 300) { st.x = c.x; st.y = c.y; }
+    if (st.m) { if (!finita(st.m, st.t, c) && st.t < 100) return tasti(st.m, st.t++); st.m = null; }
+    if (!c.on) return null;
+    const dx = st.x - c.x, dy = st.y - c.y, D = hypot(dx, dy), qui = abs(dx) < 2.2 && abs(dy) < 1.3;
+    if (qui) { st.va = st.via = 0; st.piano = st.cerca = null; }
+    if (!st.va) { st.min = min(st.min, D); if (qui || D < st.min + 2.6) return null; st.va = 1; st.via = 0; st.ox = c.x; } if (abs(c.x - st.ox) > 3) st.via = 1;   // se chi guida le si avvicina non si muove: magari è lì apposta
+    if (c.on >= 200 && c.on < 300 && !st.via || c.on === 300 && !L.on || (k ? G.well : G.mk || G.on)) return null;
+    const parti = (m, Q) => { st.m = m; st.t = 1; st.min = D; return tasti(m, 0); };
+    if (st.piano) { const p = st.piano.shift(), Q = p && prova(S, G, k, p.m, st.via); if (!st.piano.length) st.piano = null; if (Q && hypot(Q.cow[k].x - p.x, Q.cow[k].y - p.y) < .7) return parti(p.m); st.piano = null; }
+    if (!st.cerca && G.t >= (st.poi || 0)) {
+      st.poi = G.t + 9; if (abs(dx) > 1.5) { const m = MOSSE[dx > 0 ? 0 : 4], Q = prova(S, G, k, m, st.via); if (Q && abs(Q.cow[k].x - c.x) > .3 && Q.cow[k].y < max(c.y, st.y) + .6) { st.poi = 0; return parti(m); } }
+      const segno = [round(st.x / 1.5), round(st.y), round(c.x), round(c.y), G.op.join("")].join(); if (segno !== st.no && G.t >= (st.dopo || 0)) { st.no = segno; const g = [st.x, st.y]; st.cerca = { g, visti: new Set(), coda: [{ G: copia(G), v: st.via, c: 0, h: D, da: null }], n: 0 }; }
+    }
+    // la strada più lunga si cerca un po' per volta, senza fermare il gioco
+    const A = st.cerca; if (A) { const t0 = performance.now(), fine = segui.n + 60; while (segui.n < fine && performance.now() - t0 < 1.2) {
+      if (!A.ora && !A.coda.length || A.n > 260 || hypot(A.g[0] - st.x, A.g[1] - st.y) > 5) { st.cerca = null; st.dopo = G.t + 60; break; }
+      if (!A.ora) { let b = 0; for (let i = 1; i < A.coda.length; i++) if (A.coda[i].c + A.coda[i].h < A.coda[b].c + A.coda[b].h) b = i; A.ora = A.coda.splice(b, 1)[0]; A.i = 0; A.n++; }
+      const o = A.ora, m = MOSSE[A.i++], Q = prova(S, o.G, k, m, o.v); if (A.i >= MOSSE.length) A.ora = null; if (!Q) continue;
+      const q = Q.cow[k], s = floor(q.x * 2) + "," + round(q.y * 2); if (A.visti.has(s)) continue; A.visti.add(s); const X = A.g[0] - q.x, Y = A.g[1] - q.y, N = { G: Q, v: o.v || abs(q.x - st.ox) > 3, c: o.c + (Q.t - o.G.t) * .09 + (m.h ? .5 : 0), h: hypot(X, Y) * 1.3, m, x: q.x, y: q.y, da: o };
+      if (abs(X) < 2 && abs(Y) < 1.2) { const p = []; for (let z = N; z.da; z = z.da) p.unshift({ m: z.m, x: z.x, y: z.y }); st.piano = p; st.cerca = null; st.no = ""; break; } A.coda.push(N);
+    } }
+    return null;
+  }
+  segui.n = 0;
+  R.MX_MONDI_SIM = { segui, livello, inizio, copia, passo, gAt, vista, est, COW, DT, RP, RT, lento, solido: pieno, poteri, scelto, SOT, BH, EN };
 })();

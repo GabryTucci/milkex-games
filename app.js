@@ -308,19 +308,29 @@ function offlineBox() {
 // ---------------------------------------------------------------- schermate
 let current = null;
 const stack = [];
-function show(screen, back = false) {
+// In MILKeX Mobile si passa da una schermata all'altra dietro alla stessa tenda di latte dei giochi: la schermata nuova si prepara
+// sotto, invisibile, mentre la tenda scende, e quella vecchia si toglie a tenda chiusa. visto: il gesto «indietro» l'ha già animato il telefono
+let coperte = null, visto = false;
+function show(screen, back = false, tenda = false) {
   const app = $("#app"), old = current;
   old?.leaving?.();
   current = screen; app.append(screen);
+  if (tenda && MOB && old && window.MX_PIX) {
+    if (visto || MX_PIX.ferma()) return old.remove();
+    screen.classList.add("sotto", "tesa"); old.classList.add("via");
+    if (coperte) { coperte.push(old); if (old.classList.contains("sotto")) old.remove(); return; }   // un altro passaggio mentre la tenda scende: vale l'ultimo
+    coperte = [old];
+    return MX_PIX.swap(() => { const v = coperte; coperte = null; v.forEach(x => x.remove()); current?.classList.remove("sotto"); }, false, null, 800);   // un PDF si apre a tenda chiusa, finché si disegna
+  }
   screen.classList.add(back ? "back-enter" : "enter");
   if (old) { old.classList.add(back ? "back-leave" : "leave"); setTimeout(() => old.remove(), 320); }
   setTimeout(() => screen.classList.remove("enter", "back-enter"), 420);
 }
 function go(make) {
   if (closing) return popChain.then(() => go(make));   // prima si toglie dalla cronologia la voce del foglio appena chiuso
-  stack.push(make); show(make()); scorta = 0; history.pushState({ d: stack.length }, "");
+  stack.push(make); show(make(), false, true); scorta = 0; history.pushState({ d: stack.length }, "");
 }
-function goBack() { if (stack.length > 1) { stack.pop(); show(stack[stack.length - 1](), true); } }
+function goBack() { if (stack.length > 1) { stack.pop(); show(stack[stack.length - 1](), true, true); } }
 // Pannelli aperti (fogli e guida): ognuno ha una voce nella cronologia, così la freccia del telefono chiude quello e non la schermata.
 // Se il pannello si chiude con un tasto la voce si toglie, e solo dopo chi aspettava la risposta va avanti.
 const layers = [];
@@ -357,7 +367,8 @@ for (const t of ["pointerup", "click"]) addEventListener(t, () => setTimeout(() 
   if (gioca()) { if (gameN && gameN < 4 && history.state?.game === gameN) history.pushState({ game: ++gameN, d: stack.length }, ""); }
   else if (!gameN && current?.scorta && scorta < 3 && history.state?.d === stack.length && (history.state.res || 0) === scorta) history.pushState({ d: stack.length, res: ++scorta }, "");
 }, 0), true);
-addEventListener("popstate", () => {
+addEventListener("popstate", e => {
+  visto = !!e.hasUAVisualTransition; setTimeout(() => { visto = false; }, 0);
   if (skipPop) { skipPop = false; return; }
   if (popWait) { const ok = popWait; popWait = null; return ok(); }
   if (layers.length) return layers[layers.length - 1].close(null, true);
@@ -933,6 +944,24 @@ function findBar(ph, onQuery, onStep, onClose) {
 function viewerScreen(p) {
   const pages = h("div", { class: "pages" }), view = h("div", { class: "viewer" }, pages), num = h("div", { class: "pgnum" });
   let doc = null, zoom = 1, baseW = 0, timer = 0;
+  // punto che si sta leggendo (pagina e punto della pagina a metà schermo): resta lo stesso con lo zoom, girando il telefono,
+  // tornando da un'altra app e riaprendo il PDF. Lo cambia solo chi scorre, mai un ridimensionamento
+  const posKey = "pos:" + String(p.full || p.name).toLowerCase() + "#" + (p.branch || "main") + (p.isSum ? ":" + String(p.info?.pdf || "") : "");
+  let pos = store.get(posKey), messo = -1, posT = 0;
+  const pagA = y => [...pages.children].find(c => c.dataset.n && c.offsetTop + c.offsetHeight > y) || [...pages.children].reverse().find(c => c.dataset.n);
+  const leggiPos = () => {
+    if (view.scrollTop < 4) return { n: 1, su: 1 };
+    const y = view.scrollTop + view.clientHeight / 2, el = pagA(y); if (!el) return pos;
+    return { n: +el.dataset.n, y: (y - el.offsetTop) / el.offsetHeight, x: (view.scrollLeft + view.clientWidth / 2 - el.offsetLeft) / el.offsetWidth };
+  };
+  const vaiPos = (a, cy = view.clientHeight / 2, cx = view.clientWidth / 2) => {
+    if (!a) return;
+    const el = pages.querySelector(`.pg[data-n="${Math.min(a.n, doc.numPages)}"]`); if (!el) return;
+    view.scrollTop = a.su ? 0 : el.offsetTop + a.y * el.offsetHeight - cy;
+    view.scrollLeft = a.su ? (view.scrollWidth - view.clientWidth) / 2 : el.offsetLeft + a.x * el.offsetWidth - cx;
+    messo = view.scrollTop;
+  };
+  const salvaPos = () => { clearTimeout(posT); posT = 0; if (pos) store.set(posKey, pos); };
   const sum = !!p.isSum, sumName = p.sumName || "Riepiloghi";
   const title = h("h1", {}, h("span", { class: "tt" }, sum ? sumName : (p.info?.name || p.name)), h("small", {}, p.info ? "PDF " + ago(p.info.compiledAt) : "nessun PDF"));
   const dl = h("button", { class: "round", "aria-label": "Scarica", title: "Scarica", onclick: () => download() }, icon("download"));
@@ -1025,7 +1054,7 @@ function viewerScreen(p) {
       sum ? null : h("button", { class: "ico", "aria-label": "Test del χ²", title: "Test del χ²", onclick: () => go(() => quizScreen(p)) }, icon("chi")),
       sum ? null : h("button", { onclick: () => go(() => filesScreen(p)) }, icon("code"), "Modifica"),
       sum ? null : h("button", { class: "main", onclick: () => compile(p, scr) }, icon("recompile"), "Compila")));
-  scr.leaving = () => hl?.off();
+  scr.leaving = () => { hl?.off(); if (posT) salvaPos(); };
   scr.reload = async (fresh = true) => {
     title.lastChild.textContent = p.info ? "Compilato " + when(p.info.compiledAt) + " · " + (p.info.source === "github" ? "su GitHub" : "dal PC") : "nessun PDF";
     if (!p.info) {
@@ -1054,7 +1083,7 @@ function viewerScreen(p) {
   let io = null;
   async function layout() {
     if (!doc) return;
-    baseW = Math.min(view.clientWidth - 20, 1000);
+    baseW = Math.min((view.clientWidth > 60 ? view.clientWidth : innerWidth || 400) - 20, 1000);
     io?.disconnect();
     [...live].forEach(freeCanvas);
     io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) draw(e.target); }), { root: view, rootMargin: "600px 0px" });
@@ -1065,7 +1094,14 @@ function viewerScreen(p) {
       d.dataset.n = i; kids.push(d); io.observe(d);
     }
     pages.replaceChildren(...kids);
+    vaiPos(pos);
   }
+  // cambia misura alle pagine che ci sono già: i disegni vecchi restano visibili finché non sono pronti quelli nitidi
+  function misura() {
+    [...pages.children].forEach(d => { if (!d.dataset.n) return; const r = (parseFloat(d.style.height) / parseFloat(d.style.width)) || 1.414;
+      d.style.width = baseW * zoom + "px"; d.style.height = baseW * zoom * r + "px"; d.dataset.w = ""; });
+  }
+  const ridisegna = () => [...pages.children].forEach(d => { if (d.dataset.n && near(d)) draw(d); });
   // Memoria: Safari su iPhone ha un tetto basso per i canvas e chiude la pagina se lo si supera.
   // Quindi: pagine disegnate una alla volta, al massimo MAXP canvas vivi (si liberano i più lontani),
   // e ogni canvas ha un numero di pixel limitato.
@@ -1088,7 +1124,12 @@ function viewerScreen(p) {
     const css = w / v1.width, area = v1.width * v1.height * css * css;
     const dpr = Math.min(devicePixelRatio || 1, 2, Math.sqrt(MAXPX / area));
     const vp = page.getViewport({ scale: css * dpr });
-    d.style.height = (w * v1.height / v1.width) + "px";
+    const alta = w * v1.height / v1.width, prima = d.offsetHeight;
+    if (Math.abs(alta - parseFloat(d.style.height)) > 0.5) {   // pagina di formato diverso dalla prima: se sta sopra, quella che si legge non si sposta
+      const sopra = d.offsetTop + prima < view.scrollTop + view.clientHeight / 2;
+      d.style.height = alta + "px";
+      if (sopra) { view.scrollTop += d.offsetHeight - prima; messo = view.scrollTop; }
+    }
     const c = h("canvas", { width: Math.floor(vp.width), height: Math.floor(vp.height) });
     await page.render({ canvasContext: c.getContext("2d"), viewport: vp }).promise;
     if (+d.dataset.w !== w || !d.isConnected) { c.width = c.height = 0; return; }
@@ -1212,13 +1253,18 @@ function viewerScreen(p) {
   // numero di pagina mentre si scorre
   view.addEventListener("scroll", () => {
     if (!doc) return;
+    if (scr.isConnected && !document.hidden && !pinch && !girato() && Math.abs(view.scrollTop - messo) > 1) {
+      messo = -1; pos = leggiPos(); clearTimeout(posT); posT = setTimeout(salvaPos, 400);
+    }
     const mid = view.scrollTop + view.clientHeight / 2;
     const pg = [...pages.children].find(c => c.offsetTop + c.offsetHeight > mid);
     if (pg?.dataset.n) { num.textContent = `${pg.dataset.n} / ${doc.numPages}`; num.classList.add("on"); clearTimeout(timer); timer = setTimeout(() => num.classList.remove("on"), 900); }
   }, { passive: true });
   // zoom con due dita: anteprima immediata (CSS), poi pagine ridisegnate nitide
   let pinch = null;
+  const lascia = () => { pinch = null; pages.style.transform = ""; };
   view.addEventListener("touchstart", e => {
+    if (e.touches.length > 2) return lascia();   // tre o più dita: è un gesto del tablet (per esempio cambiare app), non uno zoom
     if (e.touches.length !== 2 || !doc) return;
     const [a, b] = e.touches, r = view.getBoundingClientRect();
     pinch = { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), z: zoom, s: 1,
@@ -1226,8 +1272,8 @@ function viewerScreen(p) {
     // punto della pagina sotto le dita: dopo lo zoom resta lì (gli spazi tra le pagine non si ingrandiscono,
     // quindi moltiplicare lo scorrimento per lo zoom porterebbe su un'altra pagina)
     const y = pinch.st + pinch.cy, x = pinch.sl + pinch.cx;
-    const el = [...pages.children].find(c => c.dataset.n && c.offsetTop + c.offsetHeight > y) || pages.lastElementChild;
-    if (el) Object.assign(pinch, { el, ry: (y - el.offsetTop) / el.offsetHeight, rx: (x - el.offsetLeft) / el.offsetWidth });
+    const el = pagA(y);
+    if (el) pinch.a = { n: +el.dataset.n, y: (y - el.offsetTop) / el.offsetHeight, x: (x - el.offsetLeft) / el.offsetWidth };
   }, { passive: true });
   view.addEventListener("touchmove", e => {
     if (!pinch || e.touches.length !== 2) return;
@@ -1239,18 +1285,25 @@ function viewerScreen(p) {
   }, { passive: false });
   view.addEventListener("touchend", () => {
     if (!pinch) return;
-    const p0 = pinch; pinch = null;
-    const nz = Math.min(5, Math.max(0.6, p0.z * p0.s)), k = nz / zoom;
-    pages.style.transform = ""; zoom = nz;
-    [...pages.children].forEach(d => { if (!d.dataset.n) return; const r = (parseFloat(d.style.height) / parseFloat(d.style.width)) || 1.414;
-      d.style.width = baseW * zoom + "px"; d.style.height = baseW * zoom * r + "px"; d.dataset.w = ""; });
-    if (p0.el) {
-      view.scrollTop = p0.el.offsetTop + p0.ry * p0.el.offsetHeight - p0.cy;
-      view.scrollLeft = p0.el.offsetLeft + p0.rx * p0.el.offsetWidth - p0.cx;
-    } else { view.scrollLeft = (p0.sl + p0.cx) * k - p0.cx; view.scrollTop = (p0.st + p0.cy) * k - p0.cy; }
-    [...pages.children].forEach(d => { const r = d.getBoundingClientRect(); if (r.bottom > -600 && r.top < innerHeight + 600) draw(d); });
+    const p0 = pinch; lascia();
+    if (!p0.a || Math.abs(p0.s - 1) < 0.02) return;
+    const nz = Math.min(5, Math.max(0.6, p0.z * p0.s));
+    zoom = nz;
+    misura(); vaiPos(p0.a, p0.cy, p0.cx); pos = leggiPos(); salvaPos();
+    ridisegna();
   });
-  addEventListener("resize", () => { if (scr.isConnected && doc) { zoom = 1; layout(); } if (scr.isConnected) place(); });
+  view.addEventListener("touchcancel", () => lascia());   // gesto interrotto dal sistema: niente zoom a metà
+  // La finestra cambia misura: si rifà solo se cambia la larghezza, e mai in secondo piano (l'iPad, cambiando app, gira
+  // la pagina per fotografarla): se al ritorno la misura è quella di prima non succede niente
+  let giraT = 0;
+  const girato = () => view.clientWidth > 60 && Math.min(view.clientWidth - 20, 1000) !== baseW;
+  const gira = () => {
+    clearTimeout(giraT); if (!scr.isConnected) return;
+    place();
+    giraT = setTimeout(() => { if (document.hidden || !doc || !scr.isConnected || !girato()) return; lascia(); baseW = Math.min(view.clientWidth - 20, 1000); misura(); vaiPos(pos); ridisegna(); }, 120);
+  };
+  addEventListener("resize", gira);
+  document.addEventListener("visibilitychange", () => { if (!scr.isConnected) return; if (document.hidden) { lascia(); if (posT) salvaPos(); } else gira(); });
   async function download() {
     if (!scr.data) return toast("Nessun PDF da scaricare");
     if (hl && hl.count) return hl.download();   // con le evidenziazioni

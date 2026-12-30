@@ -311,15 +311,29 @@
       const a = HC / (ZC - Z1), b = (HC - 4 * DE) / (ZC + 3 * AZ); F = (y1 - y5) / (a - b) / P; hor = y1 / P - a * F; K = F / 630; AX = w * (tel ? .44 : .27) / (F / (ZC - Z1)); cow = { X: cx, Y: y1 / P, z: Z1, R: k0 / P };
       cv.width = w; cv.height = h; cv.style.cssText = `position:absolute;left:0;top:0;width:${w * P}px;height:${h * P}px;image-rendering:pixelated`; return true;
     };
-    const passi = S.passi = px => { const X = round((px ?? innerWidth / 2) / P), s0 = F / (ZC - Z1), q = proj(0, 4 * DE, -3 * AZ), T = (X, Y, s) => ({ x: X * P, y: Y * P, k: s / s0 }); return [T(X, y1 / P, s0), ...[1, 2, 3].map(l => { const o = onStep(l, X); return T(X, o.Y + 1, o.s); }), T(X, q[1], q[2])]; };
+    const passi = S.passi = px => { const X = round((px ?? innerWidth / 2) / P), s0 = F / (ZC - Z1), q = proj(0, 4 * DE, -3 * AZ), T = (X, Y, s) => ({ x: X * P, y: Y * P, k: s / s0 }); return [T(X, y1 / P, s0), ...[1, 2, 3].map(l => { const o = onStep(l, S.cielo ? round(cx) : X); return T(X, o.Y + 1, o.s); }), T(X, q[1], q[2])]; };
+    /* con uno sfondo delle casse il pascolo non c'è: i cinque livelli diventano pedane sospese, agli stessi posti. G.m e G.y servono a S.light per accendere quella giusta */
+    const pedane = () => {
+      const n = w * h, im = new ImageData(w, h), d = new Uint32Array(im.data.buffer), GS = passi(); G = { m: new Uint8Array(n), y: new Float32Array(n) };
+      for (let l = 4; l >= 0; l--) {
+        const g = GS[l], X = g.x / P, q = k0 * g.k / P, R = min(w * .47, (l ? 60 : 88) * q), ry = max(3, R * (l ? .2 : .17)), Y = g.y / P - ry * .1, th = max(4, 7 * q), rc = th * 1.9;
+        for (let y = max(0, floor(Y - ry)); y < min(h, Y + ry + th + rc); y++) for (let x = max(0, floor(X - R)); x < min(w, X + R); x++) {
+          const u = (x + .5 - X) / R, v = (y + .5 - Y) / ry, e = u * u + v * v, i = y * w + x; if (u * u > 1) continue; let m = 0, t = 0;
+          if (e <= 1) { m = e > .8 ? 5 : 1; t = m === 5 ? 3.4 + u * 1.2 + v * .8 : 3 + u * .9 - v * .5 + .4 * sin(x * .5 + y * 1.7); }
+          else if (v > 0) { const o = (y + .5 - Y - ry * sqrt(1 - u * u)) / th; if (o < 1) { m = 2; t = 2.6 + u * 1.7 - o * .8 - (o > .82 ? 1 : 0); } else { const z = (o - 1) * th / rc, r = 1 - z ** 1.4, a = abs(u) / max(.01, r); if (z < 1 && a < .94 - .12 * hash(floor(x / 2), l)) { m = 3; t = 1.9 + u * 1.5 - z * 1.4 + (hash(x >> 1, y >> 1) - .5) * .9; } } }
+          if (!m) continue; d[i] = (m === 5 ? LIP : m === 1 ? TOP2 : m === 2 ? WALL : CUT)[cl(floor(t + bay(x, y) * .7), 0, 5)]; G.m[i] = m; G.y[i] = l * DE;
+        }
+      }
+      bg = document.createElement("canvas"); bg.width = w; bg.height = h; bg.getContext("2d").putImageData(im, 0, 0);
+    };
     const nomi = () => {   // E1…E5, scritti di fianco al posto di Mimì; il quinto è una riga nel cielo, perché lassù il gradone non c'è
       const x = bg.getContext("2d"), T = window.MX_PX, G = passi(); if (!T) return;
-      G.forEach((g, i) => { const su = i === 4 && S.cielo, col = su ? "#ffffff" : "#4a2d8f", bo = su ? "#1d1430" : "", X = round(cx - (i === 4 ? 40 * k0 + 22 : 50 * k0 * g.k + 14) / P), Y = round(g.y / P) - 6; if (i === 4) for (let j = -6; j < 6; j++) { const a = round(cx + j * 8 * k0 / 1.2 / P); if (su) { x.fillStyle = bo; x.fillRect(a - 1, Y + 6, 5, 3); } x.fillStyle = su ? col : "#6a42c0"; x.fillRect(a, Y + 7, 3, 1); } T.text(x, "E", X - 5, Y, { s: 1, c: col, o: bo }); T.text(x, i + 1, X + 1, Y + 3, { s: 1, c: col, o: bo }); });
+      G.forEach((g, i) => { const su = !!S.cielo, col = su ? "#ffffff" : "#4a2d8f", bo = su ? "#1d1430" : "", X = round(cx - (su ? (i ? 64 : 93) * k0 * g.k + 12 : i === 4 ? 40 * k0 + 22 : 50 * k0 * g.k + 14) / P), Y = round(g.y / P) - 6; if (i === 4 && !su) for (let j = -6; j < 6; j++) { const a = round(cx + j * 8 * k0 / 1.2 / P); if (su) { x.fillStyle = bo; x.fillRect(a - 1, Y + 6, 5, 3); } x.fillStyle = su ? col : "#6a42c0"; x.fillRect(a, Y + 7, 3, 1); } T.text(x, "E", X - 5, Y, { s: 1, c: col, o: bo }); T.text(x, i + 1, X + 1, Y + 3, { s: 1, c: col, o: bo }); });
     };
-    const fai = () => { if (!dim()) return; const t0 = performance.now(); ground(); shadeGround([]); nomi(); root.style.setProperty("--cielo", ceil((proj(0, 3 * DE, -AZ * R_[3])[1] + 4) * P) + "px"); root.classList.toggle("mxcielo", !!S.cielo); dispatchEvent(new Event("resize")); S.times.build = performance.now() - t0; draw(0); };
+    const fai = () => { if (!dim()) return; const t0 = performance.now(); if (S.cielo) pedane(); else { ground(); shadeGround([]); } nomi(); dispatchEvent(new Event("resize")); S.times.build = performance.now() - t0; draw(0); };
     S.spot = () => bg && !box.hidden ? { x: innerWidth / 2, y: y1, k: k0 } : null; S.build = fai;
     const giro = () => { clearTimeout(gt); gt = setTimeout(giro, RCL.contains("mxplaying") ? 300 : 50); const v = !!MX_PLAYGROUND() && !dark(); if (v === box.hidden) { box.hidden = !v; root.classList.toggle("mxgrad", v); if (bg) dispatchEvent(new Event("resize")); } if (!v) return; const n = [innerWidth, innerHeight, cielo()].join(); if (!bg) return fai(); if (n !== key && n !== vista) { vista = n; clearTimeout(tm); tm = setTimeout(() => { vista = ""; fai(); }, 90); } };
-    const st = document.createElement("style"); st.textContent = "html.mxgrad .milkbg{visibility:hidden}html.mxgrad .labsky{top:61px;bottom:auto;height:calc(var(--cielo,40vh) - 61px)}html.mxgrad .labsky .mxcbg{opacity:1!important}html.mxgrad.mxcielo .labhint{color:#fff;opacity:1;text-shadow:1px 0 #1d1430,-1px 0 #1d1430,0 1px #1d1430,0 -1px #1d1430,1px 1px #1d1430,-1px -1px #1d1430}"; document.head.append(st); cv.addEventListener("contextrestored", fai); new MutationObserver(giro).observe(root, { attributes: true, attributeFilter: ["data-theme"] }); giro(); return;
+    const st = document.createElement("style"); st.textContent = "html.mxgrad .milkbg{visibility:hidden}html.mxgrad.mxcielo .labhint{color:#fff;opacity:1;text-shadow:1px 0 #1d1430,-1px 0 #1d1430,0 1px #1d1430,0 -1px #1d1430,1px 1px #1d1430,-1px -1px #1d1430}"; document.head.append(st); cv.addEventListener("contextrestored", fai); new MutationObserver(giro).observe(root, { attributes: true, attributeFilter: ["data-theme"] }); giro(); return;
   }
 
   let over = false; box.addEventListener("mouseover", e => { const a = e.target.closest("a.can"); over = !!a; S.hot(a ? a.dataset.id : null); }); box.addEventListener("mouseleave", () => { over = false; S.hot(null); });

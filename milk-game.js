@@ -393,7 +393,7 @@ html.mxplaying.mxmini{overflow:auto!important}
   const KX = () => window.MX_CHEST, kab = id => !!KX() && KX().ab("night", id), kv = s => KX() ? KX().val("night", s) : null;
   const MUUON = { id: "muu", col: "#ffd35c" };
   let skyC = null, skyK = "";
-  function paintSky(v) { const k = [W, H, D, v.k, v.c].join(); if (k !== skyK) { skyK = k; skyC = skyC || document.createElement("canvas"); skyC.width = W * D; skyC.height = H * D; const c = skyC.getContext("2d"); c.setTransform(D, 0, 0, D, 0, 0); KX().sky(c, W, H, v); c.fillStyle = "rgba(11,8,20,.42)"; c.fillRect(0, 0, W, H); } ctx.drawImage(skyC, 0, 0, W, H); }
+  function paintSky(v) { const k = [W, H, D, v.k, v.c].join(); if (k !== skyK) { skyK = k; skyC = skyC || document.createElement("canvas"); skyC.width = W * D; skyC.height = H * D; const c = skyC.getContext("2d"); c.setTransform(D, 0, 0, D, 0, 0); KX().sky(c, W, H, v); c.fillStyle = "rgba(11,8,20,.42)"; c.fillRect(0, 0, W, H); } ctx.drawImage(skyC, 0, 0, W, H); if (window.MX_CIELI) { ctx.globalAlpha = .6; window.MX_CIELI.moto(ctx, W, H, v.k); ctx.globalAlpha = 1; } }
   const rec = () => { try { return +localStorage.getItem("milkex.invaders") || 0; } catch { return 0; } };
   function newGame() {
     G = { ship: { x: W / 2, w: 46 }, shots: [], bombs: [], aliens: [], score: 0, lives: kab("doppio") ? 4 : 3, maxL: kab("doppio") ? 4 : 3, muu: 0, wave: 0, dir: 1, speed: .03, last: 0, cool: 0,
@@ -1027,6 +1027,7 @@ html.mxplaying.mxmini{overflow:auto!important}
     M.nobel = mx(A.nobel, B.nobel); M.past = mx(A.past, B.past); M.runs = mx(ra, rb);
     // albero, premi delle storie alternative e tappe della Frontiera sono per sempre: restano tutti quelli presi su ogni dispositivo
     M.tree = uni(A.tree, B.tree); M.premi = uni(A.premi, B.premi); M.front = {}; for (const k of new Set([...Object.keys(A.front || {}), ...Object.keys(B.front || {})])) M.front[k] = mx((A.front || {})[k], (B.front || {})[k]);
+    M.lab = {}; for (const k of new Set([...Object.keys(A.lab || {}), ...Object.keys(B.lab || {})])) M.lab[k] = (A.lab || {})[k] | (B.lab || {})[k];   // stelle degli esperimenti
     M.clicks = mx(A.clicks, B.clicks); M.done = mx(A.done, B.done);
     M.quiz = { ok: mx(A.quiz && A.quiz.ok, B.quiz && B.quiz.ok), ko: mx(A.quiz && A.quiz.ko, B.quiz && B.quiz.ko) };
     if (ra === rb) {
@@ -1359,6 +1360,7 @@ html.mxplaying.mxmini{overflow:auto!important}
     // sfondi in pixel 3D: se il motore non arriva restano quelli disegnati
     for (let i = 0; i < 40 && !window.MX_F3D; i++) await new Promise(r => setTimeout(r, 80));
     if (window.MX_F3D && !window.MX_SID3) await load("milk-sid3d.js").catch(() => { });
+    if (!window.MX_SIDLAB) for (const f of ["", "-solidi", "-modelli", "-antico", "-fasi", "-medio", "-moderno", "-ottocento", "-novecento", "-oggi", "-rare"]) await load(`milk-sidlab${f}.js`).catch(() => { });   // gli esperimenti, un file per epoca
     if (!window.MX_SIDEREUS_OPEN) await load("milk-sidereus.js");
     window.MX_SIDEREUS_OPEN();
   };

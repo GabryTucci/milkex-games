@@ -358,10 +358,7 @@ html.nav-cover{background:var(--night)}
 .num,table,time{font-variant-numeric:tabular-nums}
 .rawlog,.diff,.fixdiff pre,code,kbd{font-family:"Geist Mono",monospace}
 
-/* passaggio morbido tra le pagine di MILKeX (dissolvenza breve) */
-@view-transition{navigation:auto}
-::view-transition-old(root),::view-transition-new(root){animation-duration:.2s;animation-timing-function:cubic-bezier(.2,.8,.2,1)}
-@media (prefers-reduced-motion:reduce){@view-transition{navigation:none}}
+/* tra una pagina e l'altra c'è solo la tenda di milk-veil.js: una dissolvenza del browser sopra la fermerebbe a metà */
 .modal{animation:mx-pop .18s cubic-bezier(.2,.8,.2,1) both}
 @keyframes mx-pop{from{opacity:0;transform:scale(.98)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.modal{animation:none}}

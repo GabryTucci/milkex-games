@@ -388,6 +388,7 @@ body:has(.pvn) #mxhelp{display:none}
 :root[data-theme="light"] body{background:#f6f1e8!important}
 .screen.enter{animation:scIn .3s var(--ease) both}.screen.leave{animation:scOut .16s var(--ease) both}
 .screen.back-enter{animation:scBackIn .3s var(--ease) both}.screen.back-leave{animation:scBackOut .16s var(--ease) both}
+.screen.sotto{opacity:0;pointer-events:none}.screen.via{pointer-events:none}.screen.tesa :is(.proj,.file,.step,.oitem){animation:none}   /* dietro alla tenda (show in app.js): le righe sono già al loro posto */
 .bar{background:#100c1b!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 :root[data-theme="light"] :is(.bar){background:#f6f1e8!important}
 .round{border-radius:8px!important;transition:background-color .14s var(--ease)}.round:active{transform:translateY(1px)}
@@ -713,7 +714,7 @@ html.mob[data-theme="light"]{--danger-text:#b5302a;--btn-h:#a24414;--desk:#e7dfd
 .mob body:has(#appupd) .toast2{bottom:calc(var(--bot) + 172px)}
 .mob body:has(#appupd):has(.sheet) .toast2{bottom:auto}
 /* il laboratorio di Mimì e Mumù: l'orbitale e il buco nero sono il palco (MX_PALCO, in milk-bg.js), quindi si vedono bene; il suggerimento sta in alto, lontano dal cannone */
-.mob body:has(.screen.lab) .milkbg{opacity:.66}.screen.lab .labhint{bottom:auto;top:calc(var(--top) + 76px)}
+.mob body:has(.screen.lab) .milkbg{opacity:1}.screen.lab .labhint{bottom:auto;top:calc(var(--top) + 76px)}
 /* interruttore «PDF offline» */
 .mob .sheet .tieni{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:48px;padding:0;border:0;background:none;color:inherit;font:inherit;font-size:var(--t-body);text-align:left}
 .tieni i{position:relative;flex:none;width:34px;height:20px;border-radius:4px;background:var(--line)}.tieni i::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:2px;background:var(--ink-2);transition:transform .15s}

@@ -384,7 +384,9 @@
     { id: "muta", pic: "☾", n: "Solo studiosi", r: "I clic non danno intuizioni. Cominci con 10 raccoglitrici.", p: "A gioco chiuso le intuizioni crescono del 50% in più." },
     { id: "sola", pic: "①", n: "Una scuola per era", r: "In ogni era puoi assumere un solo tipo di studioso, che rende quattro volte tanto. Scegli bene il primo.", p: "Ogni storia comincia con 25 studiosi per ogni tipo della Preistoria." },
     { id: "esame", pic: "⚖", n: "Esame severo", r: "Le scoperte costano il 30% in meno, ma ogni risposta sbagliata ti toglie metà delle intuizioni.", p: "Dopo un errore puoi riprovare subito." },
-    { id: "gatto", pic: "ψ", n: "Il gatto di Schrödinger", r: "Un minuto la produzione è quasi ferma, il minuto dopo è due volte e mezza.", p: "Ogni clic vale il doppio." }];
+    { id: "gatto", pic: "ψ", n: "Il gatto di Schrödinger", r: "Un minuto la produzione è quasi ferma, il minuto dopo è due volte e mezza.", p: "Ogni clic vale il doppio." },
+    // «Con le nostre zampe»: gli esperimenti sono in milk-sidlab*.js
+    { id: "zampe", pic: "⚗", n: "Con le nostre zampe", r: "Al posto delle domande ci sono gli esperimenti: ogni scoperta la rifai tu, dalla prima all'ultima.", p: "Le scoperte costano il 10% in meno, e un vestito da scienziate." }];
   const SBY = Object.fromEntries(STORIE.map(s => [s.id, s]));
 
   // ---------------------------------------------------------------- stato e salvataggio
@@ -392,7 +394,8 @@
   // nobel, past (idee delle storie precedenti), runs, seen (enciclopedia), quiz e clic restano anche dopo la rinascita
   const fresh = () => ({ v: 1, ideas: 0, total: 0, clicks: 0, era: 0, own: {}, disc: {}, wait: {}, boost: 0, last: Date.now(), quiz: { ok: 0, ko: 0 },
     nobel: 0, past: 0, runs: 0, seen: {}, gold: {}, start: Date.now(), done: 0,
-    tree: {}, premi: {}, front: {}, mod: "", duro: 0 });   // tree: potenziamenti presi; premi: storie alternative finite; front: tappe finanziate (restano per sempre); mod: la storia di adesso
+    tree: {}, premi: {}, front: {}, lab: {}, mod: "", duro: 0 });   // lab: stelle degli esperimenti (1 riuscito, 2 preciso, 4 senza indizi)
+      // tree: potenziamenti presi; premi: storie alternative finite; front: tappe finanziate (restano per sempre); mod: la storia di adesso
   // l'era è sempre quella aperta dalle scoperte fatte: un salvataggio con un'era sbagliata si corregge da solo
   const eraOf = d => { let e = 0; for (let x; e < 7 && (x = DISC.find(q => q.next === e + 1)) && d[x.id];) e++; return e; };
   const loadS = () => { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 1) return Object.assign(fresh(), s, { era: eraOf(s.disc || {}) }); } catch { } return fresh(); };
@@ -411,12 +414,12 @@
   const liberi = () => Math.max(0, S.nobel - ALBERO.reduce((n, [, , l]) => n + l.reduce((a, [id], i) => a + (tr(id) ? AC[i] : 0), 0), 0));   // Premi ancora da spendere
   const EUX = () => tr("m4") ? 5 : 3, EUS = () => (kab("bagno") ? 90 : 60) + (tr("m3") ? 60 : 0);
   const gatto = () => Math.floor(Date.now() / 60000) % 2 ? 2.5 : .1;
-  const dcost = d => d.cost * (S.duro ? Math.pow(TARA.DK * Math.pow(TARA.DG, S.duro - 1), d.era / 6) : 1) * (mod("biblio") && d.era === 2 ? 3 : 1) * (mod("esame") ? .7 : 1);
+  const dcost = d => d.cost * (S.duro ? Math.pow(TARA.DK * Math.pow(TARA.DG, S.duro - 1), d.era / 6) : 1) * (mod("biblio") && d.era === 2 ? 3 : 1) * (mod("esame") ? .7 : 1) * (pr("zampe") ? .9 : 1);
   // tappe: ognuna costa più di quella prima; si può scegliere quale problema mandare avanti
   const fcost = r => TARA.FT[Math.min(3, S.front[r.id] || 0)] * Math.pow(1.5, FRONT.indexOf(r)) * (mod("esame") ? .7 : 1);
   const altra = p => mod("sola") ? PRODUCERS.find(q => q.era === p.era && q !== p && S.own[q.id]) : null;   // una scuola per era: quella già scelta
   // che cosa c'è già quando comincia una storia
-  const prepara = () => { const n = tr("r5") ? 3 : tr("r4") ? 2 : tr("r2") ? 1 : 0; for (const d of DISC) if (d.era < n && !d.rare) S.disc[d.id] = S.seen[d.id] = S.gold[d.id] = 1; S.era = eraOf(S.disc);
+  const prepara = () => { const n = mod("zampe") ? 0 : tr("r5") ? 3 : tr("r4") ? 2 : tr("r2") ? 1 : 0; for (const d of DISC) if (d.era < n && !d.rare) S.disc[d.id] = S.seen[d.id] = S.gold[d.id] = 1; S.era = eraOf(S.disc);
     if (pr("sola") && !mod("sola")) for (const p of PRODUCERS) if (!p.era) S.own[p.id] = 25; if (mod("muta")) S.own.racc = Math.max(10, S.own.racc || 0); };
   const save = () => { S.last = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { } };
 
@@ -1610,7 +1613,7 @@ html.mxsid .gamebtn{display:none!important}
 :root:not(#_#_) .sid .sd-modal .big{display:inline-block;width:auto;height:auto;margin:0 0 6px;padding:0;border:0;border-image:none;background:none;color:var(--acc);font-size:34px;line-height:1.1}
 :root:not(#_#_) .sid .sd-modal h3{font:400 clamp(26px,6vw,34px)/1.1 "Latin Modern",Georgia,serif;margin:2px 0 12px}
 :root:not(#_#_) .sid .sd-tut h4{font:400 24px/1.15 "Latin Modern",Georgia,serif}
-.sid.gm-on>:not(.gm){visibility:hidden}
+.sid.gm-on>:not(.gm,.sl){visibility:hidden}
 :root:not(#_#_) .sid .sd-modal .sd-btn[data-a=no]{background:var(--g-pan)!important;color:var(--g-tx)!important;border:1px solid var(--g-line)!important;box-shadow:none!important}
 :root:not(#_#_) .sid .sd-modal .sd-acts{flex-wrap:wrap}:root:not(#_#_) .sid .sd-modal .sd-acts .sd-btn{white-space:nowrap}
 @media (max-height:499px){.sid .sd-modal{padding:calc(8px + env(safe-area-inset-top)) 8px 8px}:root:not(#_#_) .sid .sd-modal>div{width:min(680px,100%);padding:16px 20px}.sid .sd-modal .ph:not(.in){height:64px;min-height:0;aspect-ratio:auto}}
@@ -1800,6 +1803,7 @@ html.mxsid .gamebtn{display:none!important}
 .sid .sd-nobel .sd-b2{margin-top:8px}
 .sid .sd-pre{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}.sid .sd-nobel .sd-pre>b{font:600 14px "Geist",system-ui,sans-serif}.sid .sd-pre p{display:flex;gap:10px;align-items:center;margin:8px 0 0;font-size:14px;color:var(--mut)}.sid .sd-pre p.ok{color:var(--ink)}
 .sid .sd-pre i{flex:none;width:30px;height:30px;display:grid;place-items:center;border:1px solid var(--line);border-radius:6px;font-style:normal}.sid .sd-pre .ok i{background:#f2c14e;border-color:#a8741a;color:#3a2505}.sid .sd-pre small{display:block;font-family:inherit!important;font-size:12px!important}
+.sid .sd-ve{flex:none;margin-left:auto;min-height:40px;padding:0 12px;border:1px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink);font:500 13px "Geist",system-ui,sans-serif;cursor:pointer}
 .sid .sd-al{margin:0 0 16px;justify-content:flex-start}
 .sid .sd-alb>div{width:min(860px,100%)}
 .sid .sd-rami{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:0 0 16px}.sid .sd-rami h4{margin:0 0 8px;font:600 16px "Geist",system-ui,sans-serif;color:var(--ink)}.sid .sd-rami h4 small{display:block;font-weight:400;font-size:12px;color:var(--mut)}
@@ -1928,7 +1932,15 @@ html.mxsid .gamebtn{display:none!important}
   // la mucca degli altri giochi: Mimì in piedi (tema chiaro) o Mumù astronauta (tema scuro); muggisce al clic
   let cowCv = null, moo = 0;
   const POSE = { p: 0, walk: 0, crouch: 0, lie: 0, graze: 0, chew: 0, closed: 0, moo: 0 };
-  const FITS_COW = FITS.map(f => Object.assign({}, f, { prop: null }));   // l'oggetto dell'era resta fermo: lo disegno a parte
+  const FITS_COW = FITS.map((f, i) => Object.assign({}, f, { prop: null, id: "era" + i }));   // l'oggetto dell'era resta fermo: lo disegno a parte
+  // premio di «Con le nostre zampe»: camice e occhialoni da laboratorio, in ogni era
+  const SCIENZA = Object.assign({}, FITS_COW[5], { id: "scienza",
+    headBack(c) { P(c, "M1.6 -4.8Q6 -6.6 9 -4.2", null, 2.6, INK); P(c, "M1.6 -4.8Q6 -6.6 9 -4.2", null, 1.6, "#c85a20"); },
+    head(c) {
+      P(c, "M-6.4 -3.6Q-2 -5.4 2.4 -4", null, 2.8, INK); P(c, "M-6.4 -3.6Q-2 -5.4 2.4 -4", null, 1.8, "#f0884a");
+      E(c, 4.3, -2.8, 3.5, 3.1, LG(c, 1, -6, 7, 1, "#ffb27a", "#c85a20"), .6); E(c, 4.5, -2.8, 2.4, 2.1, LG(c, 2, -5, 7, 0, "rgba(190,240,255,.75)", "rgba(110,150,240,.45)"), .4, 0);
+      P(c, "M3.2 -3.8L4.6 -4.6", null, .6, "rgba(255,255,255,.95)"); P(c, "M7.6 -3.4Q8.8 -3.9 9.6 -3.2", null, 1.2, "#c85a20"); } });
+  const VESTE = e => pr("zampe") && S.camice ? SCIENZA : FITS_COW[e];
   // la mucca vive: pascola, si guarda intorno, va a usare l'oggetto dell'era e torna a brucare
   // l'oggetto sta a destra (x ≈ 36): per usarlo si ferma a distanza e lo guarda a testa alta; per brucare si sposta a sinistra e si gira
   const AI = { st: "idle", until: 0, x: 0, tx: 0, dir: 1, use: 0, act: 0, sky: 0, t0: 0, last: 0, moo: 0 };
@@ -2006,7 +2018,7 @@ html.mxsid .gamebtn{display:none!important}
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, w, h); c.setTransform(k, 0, 0, k, E + 48 * k, E + 60 * k);
     moo = Math.max(0, moo - .06); POSE.moo = Math.sin(Math.min(1, moo) * Math.PI);
     c.save(); c.translate(AI.x, 0); if (AI.dir < 0) c.scale(-1, 1);
-    window.MX_COW.draw(c, t, POSE, false, KX ? KX.fit("sid", FITS_COW[vEra()]) : FITS_COW[vEra()]);
+    window.MX_COW.draw(c, t, POSE, false, KX ? KX.fit("sid", VESTE(vEra())) : VESTE(vEra()));
     c.restore();
     c.save(); FITS[vEra()].prop(c, t, -24); c.restore();
     // mentre usa l'oggetto le vengono le idee: scintille che salgono
@@ -2076,7 +2088,8 @@ html.mxsid .gamebtn{display:none!important}
     });
     return { pos, W, H: rows.length * RH };
   }
-  const saputa = d => tr("r3") && !!S.gold[d.id];
+  const COME = () => mod("zampe") ? ": fai l'esperimento per scoprirla" : ": rispondi alla domanda per scoprirla";
+  const saputa = d => !mod("zampe") && tr("r3") && !!S.gold[d.id];
   // la Frontiera nell'elenco delle scoperte: un problema per riga, con le sue quattro tappe
   function frontiera() {
     const h = document.createElement("div"); h.className = "sd-era-h"; h.innerHTML = `${ERAS[7].name}<span>${tappe()} tappe su ${NTAPPE}</span>`;
@@ -2143,7 +2156,7 @@ html.mxsid .gamebtn{display:none!important}
         const done = !!S.disc[d.id], open = unlocked(d), n = document.createElement("button"); n.type = "button"; n.dataset.id = d.id;
         n.className = "sd-node " + (done ? "done" : open ? "open" : "lock"); n.style.left = L.pos[d.id].x + "px"; n.style.top = L.pos[d.id].y + "px";
         const need = d.req.filter(r => !S.disc[r]).map(r => DBY[r].name).join(", ");
-        n.title = done ? d.name + " · " + d.year : open ? d.name + (saputa(d) ? ": la sai già, basta comprarla" : ": rispondi alla domanda per scoprirla") : "Serve: " + need;
+        n.title = done ? d.name + " · " + d.year : open ? d.name + (saputa(d) ? ": la sai già, basta comprarla" : COME()) : "Serve: " + need;
         n.innerHTML = `<span class="o">${done ? PIC[d.id] || "✓" : open ? PIC[d.id] || "?" : "?"}</span><b>${d.name}</b><small>${done ? d.year : fmt(dcost(d))}</small>`;
         n.onclick = () => done ? showCard(d) : open && ask(d); t.append(n);
       }
@@ -2152,7 +2165,7 @@ html.mxsid .gamebtn{display:none!important}
       const rd = DISC.find(d => d.era === e && d.rare);
       if (rd) { const done = !!S.disc[rd.id], open = unlocked(rd), w = document.createElement("div"); w.className = "sd-rare";
         const n = document.createElement("button"); n.type = "button"; n.dataset.id = rd.id; n.className = "sd-node rare " + (done ? "done" : open ? "open" : "lock");
-        n.title = done ? rd.name + " · " + rd.year : open ? rd.name + ": rispondi alla domanda per scoprirla" : "Si sblocca dalla seconda storia, ricominciando con i Premi Muubel";
+        n.title = done ? rd.name + " · " + rd.year : open ? rd.name + COME() : "Si sblocca dalla seconda storia, ricominciando con i Premi Muubel";
         n.innerHTML = `<span class="o">${done || open ? PIC[rd.id] : "?"}</span><b>${done || open ? rd.name : "Scoperta rara"}</b><small>${done ? rd.year : open ? fmt(dcost(rd)) : "dalla seconda storia"}</small>`;
         n.onclick = () => done ? showCard(rd) : open && ask(rd);
         w.innerHTML = `<span class="k">Scoperta rara · produzione ×1,5</span>`; w.append(n); parts.push(w); }
@@ -2216,11 +2229,11 @@ html.mxsid .gamebtn{display:none!important}
       n.classList.toggle("ready", ok); n.querySelector(".o").style.setProperty("--p", pct(dcost(d)));
       n.querySelector("small").textContent = w > 0 ? "riprova tra " + Math.ceil(w / 1000) + " s" : fmt(dcost(d)); });
     const tb = box.querySelector('#sdTabs [data-p="disc"]'); if (!!tb.querySelector(".dot") !== ready) tb.innerHTML = "Scoperte" + (ready ? '<span class="dot"></span>' : "");
-    const g = nobelGain(), nb = $("#sdNobel"), show = S.nobel > 0 || S.era >= 4 || g > 0, lib = liberi(), key = [show, S.nobel, g, lib, S.mod, Object.keys(S.premi).length].join();
+    const g = nobelGain(), nb = $("#sdNobel"), show = S.nobel > 0 || S.era >= 4 || g > 0, lib = liberi(), key = [show, S.nobel, g, lib, S.mod, Object.keys(S.premi).length, S.camice].join();
     if (nb.dataset.k !== key) { nb.dataset.k = key; nb.hidden = !show;
       nb.innerHTML = `<div class="nb"><span class="big">M</span><div><b>${S.nobel} Premi Muubel</b><small>produzione ×${(1 + .1 * S.nobel).toFixed(1).replace(".", ",")} · ricominciando ne ricevi ${g}</small></div></div><button class="sd-btn" type="button" ${g ? "" : "disabled"}>Ricomincia la storia</button>${S.nobel ? `<button class="sd-btn sd-b2" type="button">Albero dei Muubel · ${lib} da spendere</button>` : ""}
-        ${S.runs ? `<div class="sd-pre"><b>Storie alternative</b>${STORIE.map(s => `<p class="${pr(s.id) ? "ok" : ""}"><i>${pr(s.id) ? s.pic : "?"}</i><span>${s.n}<small>${pr(s.id) ? s.p : S.mod === s.id ? "la stai giocando" : "non ancora finita"}</small></span></p>`).join("")}</div>` : ""}`;
-      nb.querySelector("button").onclick = () => rebirth(false); const b2 = nb.querySelector(".sd-b2"); if (b2) b2.onclick = () => { SFX("clic"); albero(); }; }
+        ${S.runs ? `<div class="sd-pre"><b>Storie alternative</b>${STORIE.map(s => `<p class="${pr(s.id) ? "ok" : ""}"><i>${pr(s.id) ? s.pic : "?"}</i><span>${s.n}<small>${pr(s.id) ? s.p : S.mod === s.id ? "la stai giocando" : "non ancora finita"}</small></span>${s.id === "zampe" && pr("zampe") ? `<button class="sd-ve" type="button" aria-pressed="${!!S.camice}">${S.camice ? "Togli il camice" : "Metti il camice"}</button>` : ""}</p>`).join("")}</div>` : ""}`;
+      nb.querySelector("button").onclick = () => rebirth(false); const ve = nb.querySelector(".sd-ve"); if (ve) ve.onclick = () => { SFX("clic"); S.camice = S.camice ? 0 : 1; save(); tickUi(); }; const b2 = nb.querySelector(".sd-b2"); if (b2) b2.onclick = () => { SFX("clic"); albero(); }; }
     const te = box.querySelector('#sdTabs [data-p="enc"]'), nuo = ALBERO.some(([, , l]) => { const i = l.findIndex(([id]) => !tr(id)); return i >= 0 && liberi() >= AC[i]; }); if (!!te.querySelector(".dot") !== nuo) te.innerHTML = "Enciclopedia" + (nuo ? '<span class="dot"></span>' : "");
     $("#sdStats").innerHTML = `<div><b>${fmt(S.total)}</b><span>intuizioni in tutto</span></div><div><b>${S.clicks.toLocaleString("it-IT")}</b><span>clic</span></div>` +
       `<div><b>${S.quiz.ok}</b><span>risposte giuste</span></div><div><b>${S.quiz.ko}</b><span>risposte sbagliate</span></div>` +
@@ -2296,6 +2309,9 @@ html.mxsid .gamebtn{display:none!important}
       box2.insertAdjacentHTML("beforeend", `<div class="sd-why">${ok ? "<b>Giusto.</b> " : "<b>Non è così.</b> "}${why}</div><div class="sd-acts"><button class="sd-btn" type="button">Continua</button></div>`);
       box2.querySelector(".sd-btn").onclick = () => done(ok); };
   }
+  // esperimenti: dalla storia «Con le nostre zampe» o dal museo
+  const LAB = () => window.MX_SIDLAB, inLab = () => !!LAB() && LAB().aperto, labStelle = (id, n) => { S.lab = S.lab || {}; const v = S.lab[id] || 0; S.lab[id] = v | n; save(); return !v; };
+  const museo = () => LAB() && LAB().museo({ host: box, titolo: "Museo delle scoperte", testo: "Ogni strumento usato è rimasto qui. Rifai quando vuoi gli esperimenti già riusciti: tre stelle se riescono, sono precisi e non chiedi indizi.", voci: DISC.map(d => ({ id: d.id, pic: PIC[d.id] || "?" })), stelle: id => (S.lab || {})[id] || 0, chiuso: id => !(S.lab || {})[id], veste: id => VESTE(DBY[id].era), suStelle: labStelle });
   function ask(d) {
     if (S.ideas < dcost(d) || (S.wait[d.id] || 0) > Date.now()) return;
     const presa = () => {
@@ -2304,6 +2320,7 @@ html.mxsid .gamebtn{display:none!important}
       if (d.next != null) return newEra(d, mu);
       if (saltata) SFX("giusto"); else showCard(d, true, mu);
     }, saltata = saputa(d); if (saltata) return presa();
+    if (mod("zampe") && LAB() && LAB().ha(d.id)) return LAB().apri(d.id, { host: box, veste: VESTE(d.era), nuova: true, fatto: n => { labStelle(d.id, n); presa(); } });
     const m = modal(`<div class="big">${PIC[d.id] || "?"}</div><div class="k">${d.year} · rispondi per scoprirla</div><h3>${d.name}</h3>${fig(d)}`);
     question(m, d, ok => {
       m.remove();
@@ -2319,7 +2336,7 @@ html.mxsid .gamebtn{display:none!important}
   function newEra(d, mu) {
     const nx = d.next;
     if (nx === 7) {   // fine della storia: si apre la Frontiera e si può rinascere con i Premi Muubel
-      const st = SBY[S.mod], vinta = st && !pr(st.id); if (st) S.premi[st.id] = 1; const mv = vinta ? muu(200) : 0;
+      const st = SBY[S.mod], vinta = st && !pr(st.id); if (st) S.premi[st.id] = 1; if (vinta && st.id === "zampe") S.camice = 1; const mv = vinta ? muu(200) : 0;
       if (!S.done) S.done = Date.now(); S.era = 7; VE = -1; save(); SFX("record"); sceneKey = ""; drawScene(); renderLists(); tickUi();
       const days = ((S.done - S.start) / 864e5);
       const m = modal(`<div class="big">✦</div><div class="k">Fine della storia nota</div><h3>${d.name}</h3><p>${d.card}</p>
@@ -2348,7 +2365,7 @@ html.mxsid .gamebtn{display:none!important}
       return;
     }
     if (!g) return;
-    S = Object.assign(fresh(), { nobel: S.nobel + g, past: S.past + S.total, runs: S.runs + 1, seen: S.seen, gold: S.gold, quiz: S.quiz, clicks: S.clicks, bm: S.bm, tree: S.tree, premi: S.premi, front: S.front, mod: scelta, duro: Math.min(6, S.runs + 1), wipe: S.wipe });
+    S = Object.assign(fresh(), { nobel: S.nobel + g, past: S.past + S.total, runs: S.runs + 1, seen: S.seen, gold: S.gold, quiz: S.quiz, clicks: S.clicks, bm: S.bm, tree: S.tree, premi: S.premi, camice: S.camice, front: S.front, lab: S.lab, mod: scelta, duro: Math.min(6, S.runs + 1), wipe: S.wipe });
     prepara();
     save(); sceneKey = ""; drawScene(); renderLists(); tickUi(); SFX("record"); muu(250);
     const m = modal(`<div class="big">M</div><div class="k">Storia n. ${S.runs + 1}</div><h3>${scelta ? SBY[scelta].n : "Di nuovo nella Preistoria"}</h3>${scelta ? `<p>${SBY[scelta].r}</p>` : ""}<p>Con ${S.nobel} Premi Muubel tutto va ${Math.round(S.nobel * 10)}% più veloce. ${liberi() >= 2 ? `Hai ${liberi()} Muubel da spendere nell'albero.` : ""}</p><div class="sd-acts">${liberi() >= 2 ? `<button class="sd-btn" type="button" data-a="alb" style="background:none;color:var(--mut);box-shadow:none">Apri l'albero</button>` : ""}<button class="sd-btn" type="button" data-a="ok">Comincia</button></div>`);
@@ -2402,6 +2419,7 @@ html.mxsid .gamebtn{display:none!important}
   function frame(t) {
     const dt = Math.min(1, (t - (prev || t)) / 1000); prev = t;
     add(rate() * dt);
+    if (inLab()) { if (Date.now() - saveT > 10000) { saveT = Date.now(); save(); } prev = t; raf = FRA(frame, 200); return; }   // durante un esperimento la scena dietro sta ferma
     if (t - (frame.u || 0) > (fxLevel() < 2 ? 250 : 120)) { frame.u = t; tickUi(); drawScene(); }
     if (t - (frame.f || 0) > 27) { frame.f = t; figure_(t); } if (t - (frame.c || 0) > (ferma() ? 58 : 27)) { frame.c = t; paintCow(t); }
     if (Date.now() - saveT > 10000) { saveT = Date.now(); save(); }
@@ -2421,10 +2439,11 @@ html.mxsid .gamebtn{display:none!important}
   let M0 = null; const viaMenu = () => { if (M0) { M0.via(); M0 = null; } }, viva = () => !box.hidden && !M0;
   const nuova = () => !(S.total > 0) && !S.runs, REGOLE = `<p>Accompagna Mimì e Mumù dalla preistoria a oggi. Premi sulla scena per avere <b>intuizioni</b>, assumi studiosi che ne producono da soli e spendile in <b>scoperte</b>.</p>
       <p>Ogni scoperta si conquista rispondendo alla sua domanda. Ogni tanto compare un <b>!</b>: è un lampo di Eureka, una domanda facoltativa che triplica la produzione per un minuto.</p>
+      <p>Finita la prima storia puoi ricominciare con una regola diversa. In <b>Con le nostre zampe</b> le scoperte si fanno con gli esperimenti, che poi ritrovi nel museo.</p>
       <p>Il gioco va avanti anche quando lo chiudi, fino a 48 ore. Durante la partita il tasto <b>?</b> in alto rivede la guida passo per passo.</p>`;
   function menu() {
     const n = nuova(), via = { n: n ? "Comincia" : "Continua", pri: 1, k: "go", go: gioca }, sc = Object.keys(S.disc).length;
-    M0 = window.MX_LAB.menu(box, { id: "sid", t: "Sidereus Muuncius", casse: "sid", esci: close, tasti: [via, { n: "Come si gioca", k: "help", go: () => M0.foglio({ t: "Come si gioca", html: REGOLE, tasti: [via] }) }],
+    M0 = window.MX_LAB.menu(box, { id: "sid", t: "Sidereus Muuncius", casse: "sid", esci: close, tasti: [via, ...(Object.keys(S.lab || {}).length ? [{ n: "Museo degli esperimenti", k: "lab", go: museo }] : []), { n: "Come si gioca", k: "help", go: () => M0.foglio({ t: "Come si gioca", html: REGOLE, tasti: [via] }) }],
       record: () => n ? null : { t: "Scoperte", v: `${sc}/${DISC.length}`, s: ERAS[S.era || 0].name } });
   }
   function gioca() {
@@ -2512,7 +2531,7 @@ html.mxsid .gamebtn{display:none!important}
   addEventListener("visibilitychange", () => { if (viva() && document.visibilityState === "hidden") save(); });
   addEventListener("pagehide", () => { if (viva()) save(); });
   window.MX_SIDEREUS_BACK = () => {
-    if (box.hidden) return; if (M0) return false; const t = box.querySelector(".sd-tut"), m = [...box.querySelectorAll(".sd-modal")].pop();
+    if (box.hidden) return; if (inLab()) { LAB().indietro(); return true; } if (M0) return false; const t = box.querySelector(".sd-tut"), m = [...box.querySelectorAll(".sd-modal")].pop();
     if (t) t.remove(); else if (m) { if (m.dataset.close !== "0") m.remove(); } else if (!$("#sdFxP").hidden) fxOpen(false);
     else { save(); FRA.via(raf); if (euEl) { euEl.remove(); euEl = null; } menu(); }
     return true;

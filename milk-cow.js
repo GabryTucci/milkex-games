@@ -34,7 +34,8 @@
   function roofs() {
     const out = [];
     if (HOMEA) { const z = spot(); return z ? [{ a: z.x, b: z.x, y: () => { const q = spot(); return q ? q.y : -200; }, kind: "rule" }] : out; }
-    if (LG()) { const z = LG().spot(), d = ST.d * .15; return [{ a: z.x - d, b: z.x + d, y: () => (window.MX_GRADONI.spot() || z).y, kind: "spot", i: 0 }]; }
+    if (LG()) { const z = LG().spot(), d = ST.d * (document.documentElement.classList.contains("mxcielo") ? .05 : .15);   // sulle pedane sospese si resta più al centro
+      return [{ a: z.x - d, b: z.x + d, y: () => (window.MX_GRADONI.spot() || z).y, kind: "spot", i: 0 }]; }
     const main = document.querySelector("main"), L = main ? main.getBoundingClientRect().left : 0;
     for (const tr of document.querySelectorAll("#list tr, .screen:not(.leave) .proj")) {
       const r = tr.getBoundingClientRect();
@@ -263,11 +264,11 @@
     else if (j.fase === "alto") { u = (t - j.t0) / (1500 * (LAB("lungo") ? 2 : 1)); p = j.n > 4 ? { ...su, y: su.y + Math.sin((t - j.t0) * .006) * 3 } : su; if (j.n > 4) P = { ...base, air: .35 }; dx = u > .72 ? Math.sin(t * .09) * 2 : 0; if (u >= 1) { vai("giu"); j.dp = p; emetti(p.x, p.y - 34 * p.k * KG, j.n, t); } }
     else if (j.fase === "giu") { u = Math.min(1, (t - j.t0) / 520); p = passo(da, G[0], u, 22 * KG); P = { ...base, air: 1, tilt: .16 * (1 - u) }; if (u >= 1) vai("terra"); }
     else { u = (t - j.t0) / 240; P = { ...base, crouch: Math.sin(Math.min(1, u) * Math.PI) * .8 }; if (u >= 1) { cow.jump = null; HX.away = false; HX.light(0, "", 1); startStay(t); } }
-    j.p = p; j.off = G[0].y - p.y; const alto = j.fase === "su" || j.fase === "alto"; if (cow.jump) HX.light(alto && j.n < 5 ? j.n - 1 : 0, RIGA[j.n]);
+    j.p = p; j.off = G[0].y - p.y; const alto = j.fase === "su" || j.fase === "alto"; if (cow.jump) HX.light(alto && j.n < (LG() && document.documentElement.classList.contains("mxcielo") ? 6 : 5) ? j.n - 1 : 0, RIGA[j.n]);
     if (G.righe) {   // telefono: i livelli sono le righe dei progetti, e quella dov'è arrivata si accende
       const [a, b] = G.righe; for (let n = 2; n <= Math.min(5, j.n + 1); n++) { const qui = alto && n === j.n, y = Math.round(G[n - 1].y); ctx.fillStyle = qui ? RIGA[n] : "rgba(106,66,192,.45)"; for (let x = a; x < b; x += 8) ctx.fillRect(x, y - (qui ? 1 : 0), Math.min(b - x, qui ? 8 : 4), qui ? 4 : 2);
         const T = window.MX_PX; if (T && qui) { T.text(ctx, "E", b - 22, y - 16, { s: 2, c: "#1d1726", o: "" }); T.text(ctx, n, b - 9, y - 9, { s: 1, c: "#1d1726", o: "" }); } }
-    } else if (alto && j.n > 4) { ctx.fillStyle = RIGA[5]; for (let i = -6; i < 6; i++) ctx.fillRect(Math.round(su.x + i * 8 * KG), Math.round(su.y / 2) * 2 + 2, Math.ceil(6 * KG), 4); }
+    } else if (alto && j.n > 4 && !document.documentElement.classList.contains("mxcielo")) { ctx.fillStyle = RIGA[5]; for (let i = -6; i < 6; i++) ctx.fillRect(Math.round(su.x + i * 8 * KG), Math.round(su.y / 2) * 2 + 2, Math.ceil(6 * KG), 4); }
     if (alto && Math.random() < .3) scintilla(p.x + (Math.random() - .5) * 90 * p.k, p.y - Math.random() * 70 * p.k, 0, -.03, RIGA[j.n], 420);
     window.MILK_COW = { x: p.x, y: p.y + 22 * KG - 15 * k0 * p.k, foot: G[0].y }; lontano = p.k; try { drawAt(p.x + dx, p.y, cow.dead, t, P, cow.dir, 1); } finally { lontano = 1; }
   }
@@ -747,8 +748,29 @@ html.ucanon,html.ucanon body{cursor:crosshair}
     const o = [], q = HX.hole && HX.hole(), c = document.querySelector("canvas.mxscene"); if (q) o.push(q); if (c && !c.hidden && c.offsetWidth) { const r = c.getBoundingClientRect(); o.push({ x: r.left + r.width / 2, y: r.top + r.height / 2, r: Math.min(r.width * .2, r.height * .36) }); }
     return o.filter(m => m.y > 0 && m.y < H);
   };
-  // dove stanno le stelle: nello spazio libero, mai sul buco nero, che le sposta in fuori come fa con la luce delle stelle vere
+  /* nel laboratorio la costellazione occupa tutta la finestra: si prova a girarla in 24 modi, come fa davvero durante la notte, e si tiene quello che riempie di più
+     lasciando fuori riquadro e tasti; il buco nero va nel punto più libero, grande quanto ci sta. Restituisce stelle, buco (x, y, d) e il punto da cui parte Mumù */
+  let PN = null;
+  function piano(W, H) {
+    const key = [W, H, CO.nome, CO.n].join(); if (PN && PN.key === key) return PN;
+    const tel = W < 700, bas = H < 500, M = tel ? 32 : 54, x0 = M, y0 = 64 + (bas ? 30 : tel ? 56 : 48), w = W - M * 2, h = H - y0 - (bas ? 26 : 46), dT = Math.min(W * (tel ? .88 : .5), (H - 64) * (bas ? .84 : tel ? .62 : .74)) * .66;
+    const O = bas ? [[0, 60, 176, 186], [W - 84, H - 160, W, H]] : tel ? [[0, H - 122, 176, H], [W - 84, H - 178, W, H]] : [[0, H - 134, 250, H], [W - 150, H - 160, W, H]], fuori = (x, y, [a, b, c, d]) => Math.hypot(Math.max(a - x, 0, x - c), Math.max(b - y, 0, y - d)), seg = (x, y, p, q) => { const a = q.x - p.x, b = q.y - p.y, u = Math.max(0, Math.min(1, ((x - p.x) * a + (y - p.y) * b) / (a * a + b * b || 1))); return Math.hypot(x - p.x - a * u, y - p.y - b * u); };
+    // il disco del buco nero è largo e basso: per questo le distanze di lato contano meno
+    const LL = [...CO.l, ...CO.s.slice(1).map((_, i) => [i, i + 1])];   // le linee e le rotte da una stella alla successiva: il buco nero le piega ma non le sbarra
+    let best = null; const dove = (s, passo) => { let r = { d: 0 }; for (let y = 90; y < H - 20; y += passo) for (let x = 24; x < W - 20; x += passo) { let d = Math.min(dT, x / .56, (W - x) / .56, (y - 60) / .4, (H - y) / .34); for (const q of O) d = Math.min(d, Math.hypot(Math.max(q[0] - x, 0, x - q[2]) * .68, Math.max(q[1] - y, 0, y - q[3])) / .43); for (const q of s) { if (d <= r.d) break; d = Math.min(d, Math.hypot((q.x - x) * .66, q.y - y) / .5); } if (d > r.d) for (const [a, b] of LL) d = Math.min(d, seg(x, y, s[a], s[b]) / .33); if (d > r.d) r = { x, y, d }; } return r; };
+    for (let g = 0; g < 24; g++) {
+      const a = g / 24 * Math.PI * 2, c = Math.cos(a), z = Math.sin(a), P = CO.s.map(s => [s.u * c - s.v * z, s.u * z + s.v * c]), xs = P.map(p => p[0]), ys = P.map(p => p[1]), mx = Math.min(...xs), my = Math.min(...ys), dw = Math.max(...xs) - mx || 1, dh = Math.max(...ys) - my || 1, q = Math.min(w / dw, h / dh), qx = Math.min(w / dw, q * 1.25), qy = Math.min(h / dh, q * 1.25);
+      for (const f of [1, .9, .8, .7]) { let ok = false; for (const [i, j] of [[.5, .5], [.5, 0], [0, 0], [1, 0], [0, .5], [1, .5], [.5, 1]]) {
+        const ex = dw * qx * f, ey = dh * qy * f, s = P.map((p, n) => ({ n: CO.s[n].n, x: x0 + (w - ex) * i + (p[0] - mx) * qx * f, y: y0 + (h - ey) * j + (p[1] - my) * qy * f })); if (s.some(p => O.some(r => fuori(p.x, p.y, r) < 22))) continue; ok = true;
+        const v0 = Math.sqrt(ex * ey / w / h); if (best && v0 <= best.v) continue; const b = dove(s, Math.max(26, Math.min(W, H) / 16)), v = v0 * (.35 + .65 * Math.min(1, b.d / dT)); if (!best || v > best.v) best = { v, s, b }; } if (ok) break; }
+    }
+    const s = best.s, b = dove(s, 12); b.d = Math.max(90, b.d); let pa = { v: -1e9 }; for (let y = 110; y < H - 60; y += 18) for (let x = 60; x < W - 50; x += 18) { let v = Math.min((Math.hypot(x - b.x, y - b.y) - b.d * .4) * .8, x, W - x, y - 50, H - y); for (const p of s) v = Math.min(v, Math.hypot(x - p.x, y - p.y) * 1.2); for (const r of O) v = Math.min(v, fuori(x, y, r) * 1.5); v = Math.min(v, 120, (seg(b.x, b.y, { x, y }, s[0]) - b.d * .3) * 1.4) - Math.hypot(x - s[0].x, y - s[0].y) * .16; if (v > pa.v) pa = { x, y, v }; }
+    return PN = { key, s, x: b.x, y: b.y, d: b.d, pa };
+  }
+  if (!HOMEA) window.MX_BUCO = (W, H) => light() ? null : piano(W, H);
+  // dove stanno le stelle
   function disponi() {
+    if (!HOMEA && ST) { const p = piano(W, H); if (CI.k === p.key && CI.s === p.s) return; CI.k = p.key; CI.s = p.s; const m = (window.MILK_MASSES || [])[0]; if (!m || Math.hypot(m.x - p.x, m.y - p.y) > 8 || Math.abs(m.r - p.d * 48 / 270) > 2) dispatchEvent(new Event("resize")); return; }
     const B = buchi(), m = B[0], tel = W < 700, k = [W, H, CO.n, HOMEA ? 1 : m && [m.x, m.y, m.r].map(Math.round)].join(); if (k === CI.k && CI.s.length) return; CI.k = k; let R;
     if (HOMEA) { const e = document.querySelector("main"), L = e ? e.getBoundingClientRect().left : 0, a = tel ? 24 : 60, y0 = tel ? 190 : 250; R = [[L + a, y0, W - L - a * 2, H - y0 - (tel ? 270 : 250)]]; }
     else if (tel && H > 499) R = [[34, 112, W - 68, (m ? m.y - m.r * 1.7 : H * .5) - 112]];
@@ -771,9 +793,9 @@ html.ucanon,html.ucanon body{cursor:crosshair}
     const attivo = !HOMEA || AST.drag || AST.volo || t < CI.fino; if (HOMEA && (AST.drag || AST.volo)) CI.fino = t + 4500; CI.a = Math.max(0, Math.min(1, CI.a + (attivo ? dt : -dt) / 260)); if (!CI.a) return; disponi();
     const n = toccate(oggi()), S = CI.s, Q = (x, y, w, h) => ctx.fillRect(Math.round(x / 2) * 2, Math.round(y / 2) * 2, w, h), festa = t - CI.festa < 2400 && CI.festa; ctx.save();
     if (HOMEA) { ctx.globalAlpha = CI.a * .74; ctx.fillStyle = "#0b0716"; ctx.fillRect(0, 0, W, H); }   // sopra all'elenco dei progetti cala la notte, finché dura il lancio
-    for (const [a, b] of CO.l) { const p = S[a], q = S[b], su = a < n && b < n, L = Math.hypot(q.x - p.x, q.y - p.y), g = su ? 6 : 12; ctx.globalAlpha = CI.a * (su ? 1 : .4); ctx.fillStyle = su ? festa && Math.floor(t / 120) & 1 ? "#fff0cf" : "#ffc861" : "#8f7ad0"; for (let s = 16; s < L - 12; s += g) Q(p.x + (q.x - p.x) * s / L - 1, p.y + (q.y - p.y) * s / L - 1, 2, 2); }
-    S.forEach((s, i) => { const on = i < n, ora = i === n, l = on ? 6 : 4 + (Math.floor(t / 420 + i * .7) & 1) * (ora ? 4 : 2); ctx.globalAlpha = CI.a; ctx.fillStyle = on ? "#ffc861" : ora ? "#ffffff" : "#c4a8ff"; Q(s.x - 1 - l, s.y - 1, l * 2 + 4, 4); Q(s.x - 1, s.y - 1 - l, 4, l * 2 + 4); Q(s.x - 3, s.y - 3, 8, 8); if (on || ora) { ctx.fillStyle = "#fff6e2"; Q(s.x - 1, s.y - 1, 4, 4); }
-      if (ora) { const r = 20 + (Math.floor(t / 300) & 1) * 2; ctx.fillStyle = "#ffb866"; for (const [x, y] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { Q(s.x + x * r - (x > 0 ? 6 : 0), s.y + y * r, 8, 2); Q(s.x + x * r, s.y + y * r - (y > 0 ? 6 : 0), 2, 8); } ctx.font = "600 13px Geist,system-ui,sans-serif"; ctx.textBaseline = "middle"; const lar = ctx.measureText(s.n).width, dx = s.x + 32 + lar > W - 8 ? -32 - lar : 32; ctx.lineWidth = 4; ctx.strokeStyle = "#0b0716"; ctx.strokeText(s.n, s.x + dx, s.y + 1); ctx.fillStyle = "#fff"; ctx.fillText(s.n, s.x + dx, s.y + 1); } });
+    const Z = HOMEA || !ST ? 1 : W < 700 || H < 500 ? 1.25 : 1.7, Z2 = v => Math.round(v * Z / 2) * 2; for (const [a, b] of CO.l) { const p = S[a], q = S[b], su = a < n && b < n, L = Math.hypot(q.x - p.x, q.y - p.y), g = su ? 6 : 12; ctx.globalAlpha = CI.a * (su ? 1 : Z > 1 ? .75 : .4); ctx.fillStyle = su ? festa && Math.floor(t / 120) & 1 ? "#fff0cf" : "#ffc861" : "#8f7ad0"; for (let s = 16; s < L - 12; s += g) Q(p.x + (q.x - p.x) * s / L - 1, p.y + (q.y - p.y) * s / L - 1, Z > 1.5 ? 4 : 2, Z > 1.5 ? 4 : 2); }
+    S.forEach((s, i) => { const on = i < n, ora = i === n, l = Z2(on ? 6 : 4 + (Math.floor(t / 420 + i * .7) & 1) * (ora ? 4 : 2)), n8 = Z2(8); ctx.globalAlpha = CI.a; ctx.fillStyle = on ? "#ffc861" : ora ? "#ffffff" : "#c4a8ff"; Q(s.x - 1 - l, s.y - 1, l * 2 + 4, 4); Q(s.x - 1, s.y - 1 - l, 4, l * 2 + 4); Q(s.x + 1 - n8 / 2, s.y + 1 - n8 / 2, n8, n8); if (Z > 1) { ctx.globalAlpha = CI.a * .22; for (const r of [Z2(16), Z2(26)]) { Q(s.x + 1 - r / 2, s.y + 1 - r / 4, r, r / 2); Q(s.x + 1 - r / 4, s.y + 1 - r / 2, r / 2, r); } ctx.globalAlpha = CI.a; } if (on || ora) { ctx.fillStyle = "#fff6e2"; Q(s.x - 1, s.y - 1, Z2(4), Z2(4)); }
+      if (ora) { const r = Z2(20) + (Math.floor(t / 300) & 1) * 2; ctx.fillStyle = "#ffb866"; for (const [x, y] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { Q(s.x + x * r - (x > 0 ? 6 : 0), s.y + y * r, 8, 2); Q(s.x + x * r, s.y + y * r - (y > 0 ? 6 : 0), 2, 8); } ctx.font = "600 13px Geist,system-ui,sans-serif"; ctx.textBaseline = "middle"; const lar = ctx.measureText(s.n).width, dx = s.x + r + 12 + lar > W - 8 ? -r - 12 - lar : r + 12; ctx.lineWidth = 4; ctx.strokeStyle = "#0b0716"; ctx.strokeText(s.n, s.x + dx, s.y + 1); ctx.fillStyle = "#fff"; ctx.fillText(s.n, s.x + dx, s.y + 1); } });
     ctx.restore();
   }
   /* il volo dopo un lancio: qui la gravità dei buchi neri è forte e i lanci curvano; vicino alla stella giusta Mumù viene aiutata un po'.
@@ -782,8 +804,8 @@ html.ucanon,html.ucanon body{cursor:crosshair}
     const n = toccate(oggi()); disponi(); const s = CI.s[n], B = buchi(); let r = dt;
     while (r > 0) {
       const h = Math.min(4, r); r -= h; for (const m of B) { const dx = m.x - AST.x, dy = m.y - AST.y, d2 = dx * dx + dy * dy, d = Math.sqrt(d2), f = .11 * m.r / (d2 + m.r * m.r * .09) * Math.max(0, Math.min(1, (m.r * 5 + 60 - d) / 60)); if (d < m.r * .62) { AST.giu = t; AST.buco = m; AST.volo = 0; SFX("mimi-tunnel", .7); return; } AST.vx += dx / d * f * h; AST.vy += dy / d * f * h; }
-      if (s) { const dx = s.x - AST.x, dy = s.y - AST.y, d = Math.hypot(dx, dy); if (d < (W < 700 ? 27 : 24) + 5 * KG) { tocca(t); return; }
-        if (d < 85) { const a = Math.atan2(AST.vy, AST.vx), v = Math.hypot(AST.vx, AST.vy); let g = Math.atan2(dy, dx) - a; g = Math.atan2(Math.sin(g), Math.cos(g)); if (Math.abs(g) < .8) { const q = a + Math.max(-.003 * h, Math.min(.003 * h, g)); AST.vx = Math.cos(q) * v; AST.vy = Math.sin(q) * v; } } }
+      if (s) { const dx = s.x - AST.x, dy = s.y - AST.y, d = Math.hypot(dx, dy); if (d < (W < 700 ? 27 : 24) + (HOMEA ? 5 : 9) * KG) { tocca(t); return; }
+        if (d < (HOMEA ? 85 : 70 + 45 * KG)) { const a = Math.atan2(AST.vy, AST.vx), v = Math.hypot(AST.vx, AST.vy); let g = Math.atan2(dy, dx) - a; g = Math.atan2(Math.sin(g), Math.cos(g)); if (Math.abs(g) < .8) { const q = a + Math.max(-.003 * h, Math.min(.003 * h, g)); AST.vx = Math.cos(q) * v; AST.vy = Math.sin(q) * v; } } }
       const sp = Math.hypot(AST.vx, AST.vy), M = 1.4; if (sp > M) { AST.vx *= M / sp; AST.vy *= M / sp; } AST.x += AST.vx * h; AST.y += AST.vy * h;
     }
     if (AST.urti > 2 || t - AST.volo > 7000) AST.volo = 0;
@@ -796,7 +818,7 @@ html.ucanon,html.ucanon body{cursor:crosshair}
 
   // ================== tema scuro: mucca astronauta senza gravità ==================
   const AST = { x: 0, y: 0, vx: .03, vy: -.02, a: 0, va: .0004, drag: null, init: false, trail: [] };
-  window.MX_COST_TEST = { vola, spaceCow, COST, cielo, CI, AST, tocca, buchi, disponi, get CO() { return CO; } };
+  window.MX_COST_TEST = { vola, spaceCow, COST, cielo, CI, AST, tocca, buchi, disponi, piano, get CO() { return CO; } };
   // Mumù nello spazio: zaino con le bombole, stivali, collare e casco di vetro con il riflesso
   function drawAstro(t, x, y, ang) { ctx.save(); ctx.translate(x, y); ctx.rotate(ang); const q = 1.05 * (ctx.canvas === cv ? (AST.k || 1) * (AST.sc || 1) : 1) * (ctx.canvas === cv ? KG : 1); ctx.scale(q, q); ctx.translate(0, 22); drawCow(t, { p: t * .004, walk: .25, crouch: 0, lie: 0, graze: 0, chew: 0, closed: 0, moo: 0 }, false, true, ctx.canvas); ctx.restore(); }   // nello spazio è sempre viva
   let lastS = 0;
@@ -809,12 +831,13 @@ html.ucanon,html.ucanon body{cursor:crosshair}
       if (!AST.drag && !AST.free) { AST.x = z.x; AST.y = z.y; AST.vx = AST.vy = 0; AST.init = true; AST.trail.length = 0; window.MILK_ASTRO = AST; if (!HX.bar) return; }
       if (AST.free && z && !AST.giu && (AST.volo ? t - AST.volo > 2600 : t - AST.free > 1600)) { AST.volo = 0; const dx = z.x - AST.x, dy = z.y - AST.y, d = Math.hypot(dx, dy); if (d < 6) { AST.free = 0; return; } const v = Math.min(.45, d * .004); AST.vx += (dx / d * v - AST.vx) * .12; AST.vy += (dy / d * v - AST.vy) * .12; }
     }
-    if (!AST.init) { AST.x = W * (ST ? .2 : .62); AST.y = H * (ST ? .34 : .42); AST.init = true; }
+    if (!AST.init) { const p = !HOMEA && ST ? piano(W, H).pa : null; AST.x = p ? p.x : W * .62; AST.y = p ? p.y : H * .42; AST.init = true; }
     if (AST.giu) cade(t); else if (!AST.drag) {
       if (AST.volo) vola(t, dt); else {
       // gravità di galassia e nebulose (solo se ci si avvicina: oltre un certo raggio la mucca va dritta)
       for (const m of HOMEA ? [] : (window.MILK_MASSES || [])) {
         const dx = m.x - AST.x, dy = m.y - AST.y, d2 = dx * dx + dy * dy, d = Math.sqrt(d2);
+        if (ST) { const q = m.r * 2.8, f = d < q ? .00035 * (1 - d / q) * dt : 0; AST.vx -= dx / d * f; AST.vy -= dy / d * f; if (AST.y < 124) AST.vy += .00006 * dt; if (f || AST.y < 124) { const s = Math.pow(.998, dt); AST.vx *= s; AST.vy *= s; } continue; }   // a riposo si tiene alla larga dal buco nero: ci cade solo se la si lancia
         const reach = m.r * 4.5 + 90;
         if (d > reach) continue;
         const f = m.m * 2.2e-6 / (d2 + 900) * Math.min(1, (reach - d) / 60);
@@ -1035,10 +1058,12 @@ html[data-cowgrab]{cursor:grab}
     const st = document.createElement("style"); st.textContent = `.labchest{position:fixed!important;right:22px;bottom:calc(98px + env(safe-area-inset-bottom,0px));z-index:70;--mxcf:var(--milk,#fffcf6);--mxcl:var(--line-2,rgba(29,23,38,.18));color:var(--ink)!important}
 :root[data-theme="dark"] .labchest{--mxcf:#1a1529;--mxcl:rgba(239,234,248,.16);color:#efeaf8!important}
 html.mxplaying .labchest,html.noanim .labchest{display:none!important}@media (max-width:699px){.labchest{right:12px;bottom:calc(68px + env(safe-area-inset-bottom))}:root[data-theme="dark"] .labchest{bottom:calc(116px + env(safe-area-inset-bottom))}}
-.labsky{position:fixed;inset:0;z-index:0;pointer-events:none}.labsky .mxcbg{opacity:.16}:root[data-theme="dark"] .labsky .mxcbg{opacity:.6}.labsky.bg .mxcbg{opacity:.1}:root[data-theme="dark"] .labsky.bg .mxcbg{opacity:.26}`; document.head.append(st);
-    const host = document.createElement("div"); host.className = "labsky" + (window.MX_PLAYGROUND ? "" : " bg"); const go = K.backdrop(host, "lab"); let on = null;
-    const vis = () => { const v = (!window.MX_PLAYGROUND || window.MX_PLAYGROUND()) && !off() && !!document.querySelector("main,.screen"); if (v === on) return; on = v; b.style.setProperty("display", v ? "" : "none", "important"); if (v) b.style.removeProperty("display"); host.hidden = !v; host.style.display = v ? "" : "none"; if (v) go(); };
-    const base = document.querySelector("canvas:not(.milkcat)"); if (base && base.parentNode) base.after(host); else document.body.prepend(host); vis(); setInterval(vis, 500);
+.labsky{position:fixed;inset:0;z-index:0;pointer-events:none}:root[data-theme="dark"] .labsky:not(.bg).mxcsky::after{content:"";position:absolute;inset:0;background:rgba(10,6,20,.34)}.labsky.bg :is(.mxcbg,.mxcviv){opacity:.1}:root[data-theme="dark"] .labsky.bg :is(.mxcbg,.mxcviv){opacity:.26}`; document.head.append(st);
+    const host = document.createElement("div"); host.className = "labsky" + (window.MX_PLAYGROUND ? "" : " bg"); const go = K.backdrop(host, "lab", { sfondo: 1, fermo: !window.MX_PLAYGROUND }); let on = null, scelto;
+    // con uno sfondo scelto quello di base sparisce: niente stelle, pascolo e sole (milk-bg.js e milk-scene.js guardano questa classe)
+    const uno = () => document.documentElement.classList.toggle("mxcielo", !!window.MX_PLAYGROUND && !!on && !!K.val("lab", "cielo")); K.on("lab", uno);
+    const vis = () => { if (!host.isConnected) { posa(); scelto = on = null; } const n = K.eq("lab", "cielo"), nid = n ? n.id : ""; if (on && nid !== scelto) { scelto = nid; go(); uno(); } const v = (!window.MX_PLAYGROUND || window.MX_PLAYGROUND()) && !off() && !!document.querySelector("main,.screen"); if (v === on) return; on = v; b.style.setProperty("display", v ? "" : "none", "important"); if (v) b.style.removeProperty("display"); host.hidden = !v; host.style.display = v ? "" : "none"; if (v) go(); uno(); };
+    const posa = () => { const base = document.querySelector("canvas.milkbg") || document.querySelector("canvas:not(.milkcat)"); if (base && base.parentNode) window.MX_PLAYGROUND ? base.before(host) : base.after(host); else document.body.prepend(host); }; posa(); vis(); setInterval(vis, 500);
   })(0);
   // guida dei giochi del tema attuale: la apre il pulsante «?» comune
   window.MX_GAME_HELP = () => { if (window.MX_LAB_GUIDA && window.MX_LAB_GUIDA()) return; helpBox.hidden = darkBox.hidden = true; (document.documentElement.dataset.theme === "dark" ? qDark : tHelp).click(); };

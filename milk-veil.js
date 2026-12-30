@@ -70,9 +70,10 @@
 
   window.MX_PIX = {
     at: () => px == null ? null : [px / innerWidth, py / innerHeight],
+    calma, ferma: off,
     veil, tema,   // full: parte già coperta (arrivo su una pagina nuova)
     // cambio di schermata nella stessa pagina: copre, cambia, scopre
     // salta: il passaggio lo sta già facendo qualcun altro (lo zoom dalla stanza dei giochi)
-    swap(fn, cls, end) { if (this.salta) { fn(); if (end) end(); return; } const v = veil(this.at(), false, cls); document.body.append(v.el); v.cover(() => { try { fn(); } finally { off() ? v.open(end) : calma(420, () => v.open(end)); } }); }
+    swap(fn, cls, end, ms = 420) { if (this.salta) { fn(); if (end) end(); return; } const v = veil(this.at(), false, cls); document.body.append(v.el); v.cover(() => { try { fn(); } finally { off() ? v.open(end) : calma(ms, () => v.open(end)); } }); }
   };
 })();
