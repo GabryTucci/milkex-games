@@ -76,7 +76,7 @@
       ["sottile", "abil", 1, "Approssimazione puntiforme", "Consideriamo una mucca sferica, di raggio trascurabile.", 0, "Negli urti Mimì conta come se fosse più piccola del 14%."],
       ["larghi", "abil", 2, "Buca più larga", "In una buca infinita Eₙ va come 1/L²: più spazio, meno ansia.", 0, "I varchi fra le barriere sono più alti del 10%."],
       ["mondi", "abil", 3, "Molti mondi", "Hugh Everett, 1957: ogni esito succede, in qualche ramo. In questo l'alieno ti ha mancato.", 0, "Il primo alieno che tocchi in ogni partita ti attraversa senza danni."]] },
-    sid: { n: "Sidereus Muuuuncius", s: { mucca: "Mucca", cielo: "Cieli", tocco: "Scintille", abil: "Abilità" }, i: [
+    sid: { n: "Sidereus Muuncius", s: { mucca: "Mucca", cielo: "Cieli", tocco: "Scintille", abil: "Abilità" }, i: [
       ["marmo", "mucca", 0, "Marmo di Siracusa", "«Datemi un punto d'appoggio e solleverò il mondo.» Archimede, secondo Pappo.", cow("#eef0f2", "#c3c9d1", "#ffffff", "#8f9aa8", "#5f6b7b")],
       ["bronzo", "mucca", 0, "Bronzo di Anticitera", "Trentasette ingranaggi, si pensa. E nessuno ha mai trovato il manuale.", cow("#c79a55", "#8a6228", "#e8c583", "#2f8f80", "#6b4518")],
       ["mela", "mucca", 1, "Mela di Woolsthorpe", "Newton raccontò davvero di averla vista cadere. Che gli sia caduta in testa l'hanno aggiunto dopo.", only("mela")],
@@ -596,10 +596,11 @@ html.noanim .kx,html.noanim .kxst,html.noanim .kxst *{animation:none!important;t
     step = () => { if (busy) return; if (n >= 0) return card(); busy = true; go("charge"); ui.replaceChildren(say(LAMPI[Math.random() * LAMPI.length | 0] + "…")); SFX("lab-cannone", .5); wait(1700, () => { go("burst"); ui.replaceChildren(); SFX("lab-lancio"); if (best > 1) SFX("record", .5); wait(620, card); }); };
     stage.onclick = e => { e.stopPropagation(); if (step) step(); }; ui.append(say("Tocca per aprire")); go("drop"); if (!calm) raf = requestAnimationFrame(loop); else addEventListener("resize", function rs() { if (stage !== me) return removeEventListener("resize", rs); draw(performance.now() + 1e5); }); wait(900, () => { go("idle"); busy = false; });
   }
+  const indietro = () => { if (stage) { unstage(); paint(); } else close(); };   // un passo: dalle carte alle casse, dalle casse al gioco
   function unstage() { if (stage) stage.remove(); stage = null; step = null; }
   // la tastiera resta alle casse finché sono aperte: i giochi sotto non ricevono niente
   for (const ty of ["keydown", "keyup", "keypress"]) addEventListener(ty, e => { if (!root) return; e.stopImmediatePropagation(); if (ty !== "keydown") return;
-    if (e.key === "Escape") { e.preventDefault(); if (stage) { unstage(); paint(); } else close(); return; }
+    if (e.key === "Escape") { e.preventDefault(); return indietro(); }
     if (stage && step && (e.key === " " || e.key === "Enter")) { e.preventDefault(); if (!e.repeat) step(); return; }
     if (e.key === "Tab") { const q = [...(stage || root).querySelectorAll("button")]; if (!q.length) return e.preventDefault(); const k = q.indexOf(document.activeElement); if (k < 0 || e.shiftKey && k === 0 || !e.shiftKey && k === q.length - 1) { e.preventDefault(); q[e.shiftKey ? q.length - 1 : 0].focus(); } } }, true);
 
@@ -610,5 +611,5 @@ html.noanim .kx,html.noanim .kxst,html.noanim .kxst *{animation:none!important;t
   const refresh = g => document.querySelectorAll(`.mxcb[data-g="${g}"]`).forEach(label);
   // moneta disegnata su una tela, per i giochi in cui si raccoglie
   function coin(c, x, y, r, t = 0) { const w = Math.max(.18, Math.abs(Math.cos(t * .003))); c.save(); c.translate(x, y); c.scale(w, 1); c.fillStyle = "#f0ab2e"; c.strokeStyle = "#8a5208"; c.lineWidth = r * .14; c.beginPath(); c.arc(0, 0, r, 0, 6.283); c.fill(); c.stroke(); c.fillStyle = "#ffd976"; c.beginPath(); c.arc(0, 0, r * .72, 0, 6.283); c.fill(); c.fillStyle = "#6b3d04"; c.font = `italic ${r * 1.35}px "Latin Modern",Georgia,serif`; c.textAlign = "center"; c.textBaseline = "alphabetic"; c.fillText("μ", 0, r * .38); c.restore(); }
-  window.MX_CHEST = { GAMES, BOXES, RAR, ARCO, COIN, coins, earn, eq, val, ab, fit, on, merge, open, close, has: (g, id) => !!((data().g[g] || {}).o || {})[id], isOpen: () => !!root, button, row, refresh, sky, backdrop, coin, art, preview, roll, _reset: () => { at = 0; raw = 0; }, _give: (g, id) => { fresh(); game(g).o[id] = 1; save(); } };
+  window.MX_CHEST = { GAMES, BOXES, RAR, ARCO, COIN, coins, earn, eq, val, ab, fit, on, merge, open, close, indietro, has: (g, id) => !!((data().g[g] || {}).o || {})[id], isOpen: () => !!root, button, row, refresh, sky, backdrop, coin, art, preview, roll, _reset: () => { at = 0; raw = 0; }, _give: (g, id) => { fresh(); game(g).o[id] = 1; save(); } };
 })();

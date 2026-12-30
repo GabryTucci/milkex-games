@@ -544,6 +544,7 @@ html.mxkart{overflow:hidden}`;
   // ------------------------------------------------------------------ apertura e chiusura
   const RC = document.documentElement.classList, sndB = $("#ktS"), sndOn = () => ls.get("milkex.sound") !== "0";
   function close() { if (box.hidden) return; viaMenu(); sense(false); NET.quit(); clearInterval(spinT); G = null; CUP = null; MAP = null; SK = null; calm(); FRA.via(raf); raf = 0; if (AC) { try { AC.close(); } catch { } AC = null; } over.replaceChildren(); box.hidden = true; RC.remove("mxplaying", "mxkart"); }
+  window.MX_KART_BACK = () => { if (box.hidden) return; if (M0) return false; if (live()) pause(); else if (G && !G.over && G.net) resume(); else if (G || NET.view) { CUP = null; if (G) G.over = true; home(); } else return false; return true; };   // online la freccia non fa mai lasciare la gara: c'è il tasto
   $("#ktH").onclick = () => { SFX("clic"); if (live()) return pause(); if (G || NET.view) { CUP = null; if (G) G.over = true; return home(); } close(); };
   $("#ktP").onclick = () => { SFX("clic"); pause(); };
   const sndPaint = () => { sndB.innerHTML = svg(sndOn() ? "snd" : "mute"); sndB.setAttribute("aria-pressed", String(sndOn())); }; sndB.onclick = () => { ls.set("milkex.sound", sndOn() ? "0" : "1"); sndPaint(); SFX("clic"); };

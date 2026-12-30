@@ -291,7 +291,7 @@
       if (T && (qui || quota(2, y0) > 34)) { const X = Math.round(cow.x + (sale ? 64 * KG : -64 * KG - 22)); T.text(ctx, "E", X, y - 8, { s: 2, c: qui ? "#1d1726" : "#6a42c0", o: "" }); T.text(ctx, n, X + 13, y - 1, { s: 1, c: qui ? "#1d1726" : "#6a42c0", o: "" }); } }
     ctx.globalAlpha = 1;
   }
-  const vivo = () => light() && (RAYS.length > 0 || FX.length > 0 || !!cow.jump || !!BOX.anim || canOn());
+  const vivo = () => !light() ? !!(AST.drag || AST.volo || AST.giu || AST.free || FX.length) : (RAYS.length > 0 || FX.length > 0 || !!cow.jump || !!BOX.anim || canOn());
   function cowFrame(t) {
     if (t - last < (vivo() ? RCL.contains("mxeco") ? 30 : 7 : !document.hasFocus() ? 100 : RCL.contains("mxeco") ? 62 : 41)) return false;
     const dt = Math.min(80, t - last); last = t;
@@ -560,19 +560,35 @@
   // tiri l'elastico (trascini dall'icona) e lasci: parte un raggio gamma nella direzione opposta.
   // Se colpisce la mucca, la mucca si eccita (E₁ → E₂) e poco dopo torna allo stato fondamentale emettendo un fotone.
   const EXC = { t0: 0, dur: 2400 }, LAB = id => !!window.MX_CHEST && window.MX_CHEST.ab("lab", id), excDur = () => EXC.dur * (LAB("lungo") ? 2 : 1);
-  /* I muuoni del laboratorio. Con Mimì non si guadagnano a ogni esperimento, ma una volta al giorno, colpendo al volo i suoi fotoni con il cannone: le quattro
-     righe dello spettro (una per ogni livello, da E2 a E5) valgono insieme SPETTRO muuoni. Mumù ne prende qualcuno per ogni lancio, al massimo 60 al giorno */
+  /* I muuoni del laboratorio. Con Mimì non si guadagnano a ogni esperimento, ma una volta al giorno, colpendo al volo i suoi fotoni con il cannone: le
+     righe dello spettro del giorno, prese in ordine, valgono insieme SPETTRO muuoni. Con Mumù vale lo stesso: la costellazione del giorno, stella dopo stella */
   const SPETTRO = 60, oggi = () => { const d = new Date().toDateString(); let o = {}; try { o = JSON.parse(localStorage.getItem("milkex.chest.lab")) || {}; } catch { } return o.d === d ? o : { d, n: 0 }; }, segna = o => { try { localStorage.setItem("milkex.chest.lab", JSON.stringify(o)); } catch { } };
   const paga = n => window.MX_CHEST ? window.MX_CHEST.earn("lab", LAB("borsa") ? Math.ceil(n * 1.5) : n) : 0;
-  function labCoin(n, x, y) { if (!window.MX_CHEST) return; const o = oggi(); n = Math.min(n, 60 - (o.n || 0)); if (n <= 0) return; o.n = (o.n || 0) + n; segna(o); tip(x, y, `+${paga(n)} μ`); }
   const spet = document.createElement("div"); spet.className = "labspet"; spet.hidden = true; document.body.append(spet); let nuova = 0;
-  function dipingi() { const o = oggi(), s = o.s || 0, n = [2, 3, 4, 5].filter(k => s >> k & 1).length; spet.innerHTML = `<b>Spettro di oggi</b><div role="img" aria-label="${n} righe prese su 4">${[2, 3, 4, 5].map(k => `<i class="${s >> k & 1 ? "on" : ""}${nuova === k ? " new" : ""}" style="--c:${RIGA[k]}"></i>`).join("")}</div><span>${n === 4 ? "Completo, domani ce n'è un altro" : `Colpisci i fotoni: ${n} su 4, premio ${LAB("borsa") ? Math.ceil(SPETTRO * 1.5) : SPETTRO} μ`}</span>`; nuova = 0; }
-  let giorno = ""; const mostraSpet = () => { const v = light() && !off() && (!window.MX_PLAYGROUND || window.MX_PLAYGROUND()) && (!HOMEA || canOn() || RAYS.some(r => r.kind === "photon")); if (v) { const k = new Date().toDateString() + LAB("borsa"); if (k !== giorno) { giorno = k; dipingi(); } } if (spet.hidden === v) spet.hidden = !v; };
-  function prendi(r) {
-    const o = oggi(), c = RIGA[r.n]; scoppio(r.x, r.y, c, 18); if ((o.s || 0) >> r.n & 1) { SFX("clic"); return tip(r.x, r.y - 24, `Riga ${NOMI[r.n]} già presa`); }
-    o.s = (o.s || 0) | 1 << r.n; nuova = r.n; const tutte = [2, 3, 4, 5].every(k => o.s >> k & 1), premio = tutte && !o.p; if (premio) o.p = 1; segna(o); SFX("giusto"); dipingi();
-    if (premio) { const n = paga(SPETTRO); tip(W / 2, H * .4, `Spettro completo${n ? `: +${n} μ` : ""}`); for (const k of [2, 3, 4, 5]) scoppio(W / 2 + (k - 3.5) * 46, H * .42, RIGA[k], 16); } else tip(r.x, r.y - 24, `Riga ${NOMI[r.n]} presa`);
+  /* ogni giorno un elemento diverso: le sue righe vere (in nanometri) danno i colori ai quattro salti, da E2 (la meno energetica) a E5.
+     Le righe vanno prese nell'ordine del giorno, cinque in tutto: lo stesso per tutti, diverso ogni giorno */
+  const ELEM = [["idrogeno", "H", 656, 486, 434, 410], ["neon", "Ne", 640, 614, 585, 540], ["mercurio", "Hg", 579, 546, 436, 405], ["litio", "Li", 671, 610, 497, 460], ["cadmio", "Cd", 644, 509, 480, 442], ["elio", "He", 668, 588, 502, 447], ["sodio", "Na", 616, 589, 569, 498], ["calcio", "Ca", 616, 559, 527, 423], ["stronzio", "Sr", 641, 548, 496, 461], ["bario", "Ba", 650, 554, 493, 455]];
+  const tinta = l => { const P = [[400, 138, 80, 255], [440, 92, 96, 255], [470, 46, 146, 255], [490, 32, 196, 226], [510, 46, 204, 120], [550, 134, 216, 58], [575, 236, 208, 40], [590, 255, 178, 36], [612, 255, 128, 40], [640, 255, 80, 58], [680, 226, 44, 52]]; let i = 0; while (i < P.length - 2 && P[i + 1][0] < l) i++; const a = P[i], b = P[i + 1], u = Math.max(0, Math.min(1, (l - a[0]) / (b[0] - a[0]))); return "#" + [1, 2, 3].map(k => Math.round(a[k] + (b[k] - a[k]) * u).toString(16).padStart(2, "0")).join(""); };
+  const nomeC = l => l > 625 ? "rossa" : l > 598 ? "arancione" : l > 566 ? "gialla" : l > 505 ? "verde" : l > 484 ? "azzurra" : l > 448 ? "blu" : "viola";
+  const spettroDi = (d = new Date()) => {
+    const n = Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5), e = ELEM[(n * 3) % ELEM.length]; let s = n * 2654435761 >>> 0; const caso = k => { s = Math.imul(s ^ s >>> 15, 2246822519) + 0x6D2B79F5 >>> 0; return ((s ^ s >>> 13) >>> 0) % k; };
+    let q; do { q = [2, 3, 4, 5]; q.push(q[caso(4)]); for (let i = 4; i > 0; i--) { const j = caso(i + 1); [q[i], q[j]] = [q[j], q[i]]; } } while (q.some((v, i) => v === q[i + 1])); return { nome: e[0], sim: e[1], nm: { 2: e[2], 3: e[3], 4: e[4], 5: e[5] }, q };   // mai due uguali di fila
+  };
+  let SP = spettroDi(); const coloraRighe = () => { SP = spettroDi(); for (const n of [2, 3, 4, 5]) { RIGA[n] = tinta(SP.nm[n]); NOMI[n] = nomeC(SP.nm[n]); } }; coloraRighe();
+  const prese = o => o.p ? SP.q.length : Math.min(o.q || 0, SP.q.length);
+  function dipingi() {
+    const o = oggi(), n = prese(o), fine = n >= SP.q.length, ora = SP.q[n], viste = new Set(SP.q.slice(0, n)), dom = new Date(); dom.setDate(dom.getDate() + 1);
+    spet.innerHTML = `<b>Spettro di oggi: ${SP.nome}</b><div class="sp" aria-hidden="true">${[2, 3, 4, 5].map(k => `<i class="${viste.has(k) ? "on" : ""}${nuova === k ? " new" : ""}" style="--c:${RIGA[k]};left:${((SP.nm[k] - 390) / 300 * 100).toFixed(1)}%"></i>`).join("")}</div><div class="sq" role="img" aria-label="${n} righe prese su ${SP.q.length}, in ordine: ${SP.q.map(k => "E" + k + " " + NOMI[k]).join(", ")}">${SP.q.map((k, i) => `<i class="${i < n ? "on" : i === n ? "ora" : ""}" style="--c:${RIGA[k]}">E<sub>${k}</sub></i>`).join("")}</div><span>${fine ? `Completo. Domani: ${spettroDi(dom).nome}` : `Ora la ${NOMI[ora]}, da E<sub>${ora}</sub>. Premio ${LAB("borsa") ? Math.ceil(SPETTRO * 1.5) : SPETTRO} μ`}</span>`; nuova = 0;
   }
+  let giorno = ""; const mostraSpet = () => { const L = light(), v = !off() && (!window.MX_PLAYGROUND || window.MX_PLAYGROUND()) && (!HOMEA || (L ? canOn() || RAYS.some(r => r.kind === "photon") : CI.a > 0)); if (v) { const k = new Date().toDateString() + LAB("borsa") + L; if (k !== giorno) { giorno = k; coloraRighe(); CO = cielo(); L ? dipingi() : dipingiCielo(); if (!L) spet.classList.remove("su"); } } if (spet.hidden === v) spet.hidden = !v; };
+  function prendi(r) {
+    const o = oggi(), c = RIGA[r.n], n = prese(o), ora = SP.q[n]; scoppio(r.x, r.y, c, 18);
+    if (!ora) { SFX("clic"); return tip(r.x, r.y - 24, `Riga ${NOMI[r.n]} · ${SP.nm[r.n]} nm`); }
+    if (r.n !== ora) { SFX("sbagliato"); return tip(r.x, r.y - 24, `Questa è E${r.n}: ora serve E${ora}`); }   // fuori ordine non conta, ma non si perde niente
+    o.q = n + 1; nuova = r.n; const premio = o.q >= SP.q.length; if (premio) o.p = 1; segna(o); SFX("giusto"); dipingi();
+    if (premio) { const m = paga(SPETTRO); tip(W / 2, H * .4, `Spettro completo${m ? `: +${m} μ` : ""}`); for (const k of [2, 3, 4, 5]) scoppio(W / 2 + (k - 3.5) * 46, H * .42, RIGA[k], 16); } else tip(r.x, r.y - 24, `Riga ${NOMI[r.n]} · ${SP.nm[r.n]} nm`);
+  }
+  window.MX_SPETTRO_TEST = { spettroDi, prendi, ELEM, tinta, nomeC, RIGA };
   // ---------- quadretti che schizzano via: lampo della bocca, scia del proiettile, colpo, fotone preso
   const FX = [], scintilla = (x, y, vx, vy, c, d) => { if (FX.length < 160) FX.push({ x, y, vx, vy, c, d, t: performance.now() }); };
   const scoppio = (x, y, c, n) => { for (let i = 0; i < n; i++) { const a = i / n * 6.283 + Math.random() * .4, v = .06 + Math.random() * .16; scintilla(x, y, Math.cos(a) * v, Math.sin(a) * v, i % 3 ? c : "#fff6cf", 380 + Math.random() * 260); } };
@@ -673,10 +689,10 @@ html.ucanon,html.ucanon body{cursor:crosshair}
     if (!canOn() || !F3()) return; const d = t - sparo, r = d < 50 ? 5 : d < 100 ? 4 : d < 160 ? 2 : d < 220 ? 1 : 0, l = d < 160 ? 1 : Math.floor(t / 700) & 1, a = Math.round(AIM.a * 24) / 24, k = [a, r, l].join(); if (k === visto) return; visto = k;
     const f = cannone(a, r, l), x = bigC.getContext("2d"); x.clearRect(0, 0, 96, 74); x.drawImage(f.c, CX - f.ax, CY - f.ay);
   }
+  function scintille(t, dt) { for (let i = FX.length - 1; i >= 0; i--) { const p = FX[i], u = (t - p.t) / p.d; if (u >= 1) { FX.splice(i, 1); continue; } p.x += p.vx * dt; p.y += p.vy * dt; const z = u < .4 ? 6 : u < .75 ? 4 : 2; ctx.fillStyle = p.c; ctx.fillRect(Math.round((p.x - z / 2) / 2) * 2, Math.round((p.y - z / 2) / 2) * 2, z, z); } }
   let lastG = 0;
   function drawGadgets(t) {
-    const dt = Math.min(80, t - (lastG || t)); lastG = t; const c = window.MILK_COW; aimGuide(t); dipingiCannone(t);
-    for (let i = FX.length - 1; i >= 0; i--) { const p = FX[i], u = (t - p.t) / p.d; if (u >= 1) { FX.splice(i, 1); continue; } p.x += p.vx * dt; p.y += p.vy * dt; const z = u < .4 ? 6 : u < .75 ? 4 : 2; ctx.fillStyle = p.c; ctx.fillRect(Math.round((p.x - z / 2) / 2) * 2, Math.round((p.y - z / 2) / 2) * 2, z, z); }
+    const dt = Math.min(80, t - (lastG || t)); lastG = t; const c = window.MILK_COW; aimGuide(t); dipingiCannone(t); scintille(t, dt);
     for (let i = RAYS.length - 1; i >= 0; i--) {
       const r = RAYS[i], age = t - r.t0;
       if (r.preso) { RAYS.splice(i, 1); continue; }
@@ -703,22 +719,99 @@ html.ucanon,html.ucanon body{cursor:crosshair}
     }
   }
 
+  // ================== tema scuro: la costellazione di oggi ==================
+  /* Dodici costellazioni vere: [nome, stelle [nome, ascensione retta in ore, declinazione in gradi] nell'ordine in cui vanno toccate, linee fra coppie di stelle].
+     Una al giorno, uguale per tutti; si lancia Mumù da una stella all'altra e la gravità del buco nero curva il volo. Premio come lo spettro di Mimì, una volta al giorno */
+  const COST = [
+    ["Cassiopea", [["Caph", .153, 59.15], ["Schedar", .675, 56.54], ["Gamma Cassiopeiae", .945, 60.72], ["Ruchbah", 1.43, 60.24], ["Segin", 1.907, 63.67]], [[0, 1], [1, 2], [2, 3], [3, 4]]],
+    ["Orione", [["Betelgeuse", 5.919, 7.41], ["Bellatrix", 5.419, 6.35], ["Mintaka", 5.533, -.3], ["Alnilam", 5.604, -1.2], ["Alnitak", 5.679, -1.94], ["Saiph", 5.796, -9.67], ["Rigel", 5.242, -8.2]], [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 2], [0, 4]]],
+    ["Grande Carro", [["Alkaid", 13.792, 49.31], ["Mizar", 13.399, 54.93], ["Alioth", 12.9, 55.96], ["Megrez", 12.257, 57.03], ["Phecda", 11.897, 53.69], ["Merak", 11.031, 56.38], ["Dubhe", 11.062, 61.75]], [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 3]]],
+    ["Cigno", [["Deneb", 20.69, 45.28], ["Sadr", 20.37, 40.26], ["Albireo", 19.512, 27.96], ["Aljanah", 20.77, 33.97], ["Fawaris", 19.75, 45.13]], [[0, 1], [1, 2], [3, 1], [1, 4]]],
+    ["Lira", [["Vega", 18.616, 38.78], ["Zeta Lyrae", 18.746, 37.61], ["Delta Lyrae", 18.908, 36.9], ["Sulafat", 18.982, 32.69], ["Sheliak", 18.835, 33.36]], [[0, 1], [1, 2], [2, 3], [3, 4], [4, 1]]],
+    ["Leone", [["Regolo", 10.14, 11.97], ["Algieba", 10.333, 19.84], ["Adhafera", 10.278, 23.42], ["Rasalas", 9.879, 26.01], ["Zosma", 11.235, 20.52], ["Denebola", 11.818, 14.57], ["Chertan", 11.237, 15.43]], [[0, 1], [1, 2], [2, 3], [1, 4], [4, 5], [5, 6], [6, 0], [4, 6]]],
+    ["Scorpione", [["Acrab", 16.091, -19.81], ["Dschubba", 16.006, -22.62], ["Antares", 16.49, -26.43], ["Larawag", 16.836, -34.29], ["Sargas", 17.622, -43], ["Shaula", 17.56, -37.1]], [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5]]],
+    ["Pegaso", [["Enif", 21.736, 9.88], ["Markab", 23.079, 15.21], ["Scheat", 23.063, 28.08], ["Alpheratz", 24.14, 29.09], ["Algenib", 24.22, 15.18]], [[0, 1], [1, 2], [2, 3], [3, 4], [4, 1]]],
+    ["Gemelli", [["Tejat", 6.383, 22.51], ["Mebsuta", 6.732, 25.13], ["Castore", 7.577, 31.89], ["Polluce", 7.755, 28.03], ["Wasat", 7.335, 21.98], ["Alhena", 6.629, 16.4]], [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5]]],
+    ["Boote", [["Arturo", 14.261, 19.18], ["Izar", 14.75, 27.07], ["Delta Bootis", 15.258, 33.31], ["Nekkar", 15.032, 40.39], ["Seginus", 14.535, 38.31], ["Rho Bootis", 14.531, 30.37]], [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 0]]],
+    ["Corona Boreale", [["Theta Coronae", 15.549, 31.36], ["Nusakan", 15.464, 29.11], ["Alphecca", 15.578, 26.71], ["Gamma Coronae", 15.712, 26.3], ["Delta Coronae", 15.827, 26.07], ["Epsilon Coronae", 15.96, 26.88]], [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5]]],
+    ["Croce del Sud", [["Gacrux", 12.519, -57.11], ["Acrux", 12.443, -63.1], ["Mimosa", 12.795, -59.69], ["Imai", 12.252, -58.75]], [[0, 1], [2, 3]]]];
+  const cielo = (d = new Date()) => {
+    const n = Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5), [nome, st, li] = COST[n * 5 % 12], N = st.length, gira = Math.floor(n / 12) & 1, dm = st.reduce((a, s) => a + s[2], 0) / N * Math.PI / 180;   // ogni dodici giorni si torna alla stessa, ma al contrario
+    const s = st.map(([m, ra, de]) => ({ n: m, u: -ra * 15 * Math.cos(dm), v: -de }));   // come si vede guardando in su: l'ascensione retta cresce verso sinistra
+    return { nome, n, s: gira ? s.reverse() : s, l: gira ? li.map(([a, b]) => [N - 1 - a, N - 1 - b]) : li };
+  };
+  let CO = cielo(); const toccate = o => o.cp ? CO.s.length : Math.min(o.c || 0, CO.s.length), CI = { k: "", s: [], a: 0, fino: 0, festa: 0 };
+  // i buchi neri che attirano Mumù: quello del laboratorio, oppure i due della schermata dei progetti, se si vedono. r: raggio dell'ombra
+  const buchi = () => {
+    if (!HOMEA) return (window.MILK_MASSES || []).map(m => ({ x: m.x, y: m.y, r: m.r * 1.25 }));
+    const o = [], q = HX.hole && HX.hole(), c = document.querySelector("canvas.mxscene"); if (q) o.push(q); if (c && !c.hidden && c.offsetWidth) { const r = c.getBoundingClientRect(); o.push({ x: r.left + r.width / 2, y: r.top + r.height / 2, r: Math.min(r.width * .2, r.height * .36) }); }
+    return o.filter(m => m.y > 0 && m.y < H);
+  };
+  // dove stanno le stelle: nello spazio libero, mai sul buco nero, che le sposta in fuori come fa con la luce delle stelle vere
+  function disponi() {
+    const B = buchi(), m = B[0], tel = W < 700, k = [W, H, CO.n, HOMEA ? 1 : m && [m.x, m.y, m.r].map(Math.round)].join(); if (k === CI.k && CI.s.length) return; CI.k = k; let R;
+    if (HOMEA) { const e = document.querySelector("main"), L = e ? e.getBoundingClientRect().left : 0, a = tel ? 24 : 60, y0 = tel ? 190 : 250; R = [[L + a, y0, W - L - a * 2, H - y0 - (tel ? 270 : 250)]]; }
+    else if (tel && H > 499) R = [[34, 112, W - 68, (m ? m.y - m.r * 1.7 : H * .5) - 112]];
+    else { const x1 = m ? m.x - m.r * 1.9 : W * .4, x2 = m ? m.x + m.r * 1.9 : W * .6, y0 = 104, h = H - y0 - (H < 500 ? 24 : 190); R = CO.n & 1 ? [[40, y0, x1 - 40, h]] : [[x2, y0, W - 40 - x2, h]]; }
+    let best = null; for (const [x, y, w, h] of R) for (const g of [0, 1]) {   // se di traverso entra molto più grande, la costellazione si gira, come fa durante la notte
+      const P = CO.s.map(s => g ? [-s.v, s.u] : [s.u, s.v]), xs = P.map(p => p[0]), ys = P.map(p => p[1]), a = Math.min(...xs), b = Math.min(...ys), dw = Math.max(...xs) - a, dh = Math.max(...ys) - b, q = Math.min(Math.max(60, w) / dw, Math.max(60, h) / dh, (tel ? 340 : 460) / Math.hypot(dw, dh)), v = q * (g ? .7 : 1); if (best && v <= best.v) continue;
+      best = { v, s: P.map((p, i) => ({ n: CO.s[i].n, x: x + w / 2 + (p[0] - a - dw / 2) * q, y: y + h / 2 + (p[1] - b - dh / 2) * q })) };
+    }
+    CI.s = best.s; if (!HOMEA) for (const s of CI.s) for (const o of B) { const dx = s.x - o.x, dy = s.y - o.y, d = Math.hypot(dx, dy) || 1, l = o.r * 1.6; if (d < l) { s.x = o.x + dx / d * l; s.y = o.y + dy / d * l; } }
+  }
+  function dipingiCielo() {
+    const o = oggi(), n = toccate(o), N = CO.s.length, fine = n >= N, dom = new Date(); dom.setDate(dom.getDate() + 1);
+    spet.innerHTML = `<b>Costellazione di oggi: ${CO.nome}</b><div class="sq st" role="img" aria-label="${n} stelle toccate su ${N}">${CO.s.map((s, i) => `<i class="${i < n ? "on" : i === n ? "ora" : ""}" style="--c:${i < n ? "#ffc861" : "#8f7ad0"}">${i + 1}</i>`).join("")}</div><span>${fine ? `Completa. Domani: ${cielo(dom).nome}` : `Lancia Mumù verso ${CO.s[n].n}. Premio ${LAB("borsa") ? Math.ceil(SPETTRO * 1.5) : SPETTRO} μ`}</span>`;
+  }
+  function tocca(t) {   // la stella giusta è stata toccata in volo
+    const o = oggi(), n = toccate(o), s = CI.s[n]; if (!s) return; o.c = n + 1; const premio = o.c >= CO.s.length; if (premio) o.cp = 1; segna(o); scoppio(s.x, s.y, "#ffc861", 18); SFX("giusto"); dipingiCielo(); tip(s.x, s.y - 26, s.n);
+    if (premio) { const m = paga(SPETTRO); CI.festa = t; tip(W / 2, H * .4, `${CO.nome} completa${m ? `: +${m} μ` : ""}`); for (const q of CI.s) scoppio(q.x, q.y, "#c4a8ff", 12); }
+  }
+  function disegnaCielo(t, dt) {
+    const attivo = !HOMEA || AST.drag || AST.volo || t < CI.fino; if (HOMEA && (AST.drag || AST.volo)) CI.fino = t + 4500; CI.a = Math.max(0, Math.min(1, CI.a + (attivo ? dt : -dt) / 260)); if (!CI.a) return; disponi();
+    const n = toccate(oggi()), S = CI.s, Q = (x, y, w, h) => ctx.fillRect(Math.round(x / 2) * 2, Math.round(y / 2) * 2, w, h), festa = t - CI.festa < 2400 && CI.festa; ctx.save();
+    if (HOMEA) { ctx.globalAlpha = CI.a * .74; ctx.fillStyle = "#0b0716"; ctx.fillRect(0, 0, W, H); }   // sopra all'elenco dei progetti cala la notte, finché dura il lancio
+    for (const [a, b] of CO.l) { const p = S[a], q = S[b], su = a < n && b < n, L = Math.hypot(q.x - p.x, q.y - p.y), g = su ? 6 : 12; ctx.globalAlpha = CI.a * (su ? 1 : .4); ctx.fillStyle = su ? festa && Math.floor(t / 120) & 1 ? "#fff0cf" : "#ffc861" : "#8f7ad0"; for (let s = 16; s < L - 12; s += g) Q(p.x + (q.x - p.x) * s / L - 1, p.y + (q.y - p.y) * s / L - 1, 2, 2); }
+    S.forEach((s, i) => { const on = i < n, ora = i === n, l = on ? 6 : 4 + (Math.floor(t / 420 + i * .7) & 1) * (ora ? 4 : 2); ctx.globalAlpha = CI.a; ctx.fillStyle = on ? "#ffc861" : ora ? "#ffffff" : "#c4a8ff"; Q(s.x - 1 - l, s.y - 1, l * 2 + 4, 4); Q(s.x - 1, s.y - 1 - l, 4, l * 2 + 4); Q(s.x - 3, s.y - 3, 8, 8); if (on || ora) { ctx.fillStyle = "#fff6e2"; Q(s.x - 1, s.y - 1, 4, 4); }
+      if (ora) { const r = 20 + (Math.floor(t / 300) & 1) * 2; ctx.fillStyle = "#ffb866"; for (const [x, y] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { Q(s.x + x * r - (x > 0 ? 6 : 0), s.y + y * r, 8, 2); Q(s.x + x * r, s.y + y * r - (y > 0 ? 6 : 0), 2, 8); } ctx.font = "600 13px Geist,system-ui,sans-serif"; ctx.textBaseline = "middle"; const lar = ctx.measureText(s.n).width, dx = s.x + 32 + lar > W - 8 ? -32 - lar : 32; ctx.lineWidth = 4; ctx.strokeStyle = "#0b0716"; ctx.strokeText(s.n, s.x + dx, s.y + 1); ctx.fillStyle = "#fff"; ctx.fillText(s.n, s.x + dx, s.y + 1); } });
+    ctx.restore();
+  }
+  /* il volo dopo un lancio: qui la gravità dei buchi neri è forte e i lanci curvano; vicino alla stella giusta Mumù viene aiutata un po'.
+     Il volo finisce dopo tre rimbalzi o sette secondi: da lì in poi galleggia piano, e le stelle non contano finché non la si rilancia */
+  function vola(t, dt) {
+    const n = toccate(oggi()); disponi(); const s = CI.s[n], B = buchi(); let r = dt;
+    while (r > 0) {
+      const h = Math.min(4, r); r -= h; for (const m of B) { const dx = m.x - AST.x, dy = m.y - AST.y, d2 = dx * dx + dy * dy, d = Math.sqrt(d2), f = .11 * m.r / (d2 + m.r * m.r * .09) * Math.max(0, Math.min(1, (m.r * 5 + 60 - d) / 60)); if (d < m.r * .62) { AST.giu = t; AST.buco = m; AST.volo = 0; SFX("mimi-tunnel", .7); return; } AST.vx += dx / d * f * h; AST.vy += dy / d * f * h; }
+      if (s) { const dx = s.x - AST.x, dy = s.y - AST.y, d = Math.hypot(dx, dy); if (d < (W < 700 ? 27 : 24) + 5 * KG) { tocca(t); return; }
+        if (d < 85) { const a = Math.atan2(AST.vy, AST.vx), v = Math.hypot(AST.vx, AST.vy); let g = Math.atan2(dy, dx) - a; g = Math.atan2(Math.sin(g), Math.cos(g)); if (Math.abs(g) < .8) { const q = a + Math.max(-.003 * h, Math.min(.003 * h, g)); AST.vx = Math.cos(q) * v; AST.vy = Math.sin(q) * v; } } }
+      const sp = Math.hypot(AST.vx, AST.vy), M = 1.4; if (sp > M) { AST.vx *= M / sp; AST.vy *= M / sp; } AST.x += AST.vx * h; AST.y += AST.vy * h;
+    }
+    if (AST.urti > 2 || t - AST.volo > 7000) AST.volo = 0;
+  }
+  // oltre l'orizzonte non si torna: Mumù rimpicciolisce e sparisce, poi ricompare al suo posto. Le stelle già prese restano
+  function cade(t) {
+    const u = (t - AST.giu) / 620, m = AST.buco; if (u < 1) { AST.x += (m.x - AST.x) * .14; AST.y += (m.y - AST.y) * .14; AST.a += .09; AST.sc = Math.max(.05, 1 - u); return; }
+    AST.giu = 0; AST.sc = 1; AST.a = 0; AST.trail.length = 0; tip(m.x, m.y - 10, "Oltre l'orizzonte non si torna: riprova"); if (HOMEA) { AST.free = 0; AST.init = false; } else { AST.init = false; AST.vx = .03; AST.vy = -.02; }
+  }
+
   // ================== tema scuro: mucca astronauta senza gravità ==================
   const AST = { x: 0, y: 0, vx: .03, vy: -.02, a: 0, va: .0004, drag: null, init: false, trail: [] };
+  window.MX_COST_TEST = { vola, spaceCow, COST, cielo, CI, AST, tocca, buchi, disponi, get CO() { return CO; } };
   // Mumù nello spazio: zaino con le bombole, stivali, collare e casco di vetro con il riflesso
-  function drawAstro(t, x, y, ang) { ctx.save(); ctx.translate(x, y); ctx.rotate(ang); const q = 1.05 * (ctx.canvas === cv && AST.k || 1) * (ctx.canvas === cv ? KG : 1); ctx.scale(q, q); ctx.translate(0, 22); drawCow(t, { p: t * .004, walk: .25, crouch: 0, lie: 0, graze: 0, chew: 0, closed: 0, moo: 0 }, false, true, ctx.canvas); ctx.restore(); }   // nello spazio è sempre viva
+  function drawAstro(t, x, y, ang) { ctx.save(); ctx.translate(x, y); ctx.rotate(ang); const q = 1.05 * (ctx.canvas === cv ? (AST.k || 1) * (AST.sc || 1) : 1) * (ctx.canvas === cv ? KG : 1); ctx.scale(q, q); ctx.translate(0, 22); drawCow(t, { p: t * .004, walk: .25, crouch: 0, lie: 0, graze: 0, chew: 0, closed: 0, moo: 0 }, false, true, ctx.canvas); ctx.restore(); }   // nello spazio è sempre viva
   let lastS = 0;
   function spaceCow(t) {
-    const dt = Math.min(50, t - (lastS || t)); lastS = t;
+    const dt = Math.min(50, t - (lastS || t)); lastS = t; disegnaCielo(t, dt); scintille(t, dt);
     // nella home Mumù galleggia nella scena. Se la si lancia attraversa tutta la pagina, poi rallenta e torna al suo posto
     if (HOMEA) {
       const z = spot(); if (!z && !AST.drag && !AST.free) { AST.init = false; return; }
       AST.k = z ? z.k / 1.05 : AST.k || 1; AST.a = 0; AST.va = 0;
       if (!AST.drag && !AST.free) { AST.x = z.x; AST.y = z.y; AST.vx = AST.vy = 0; AST.init = true; AST.trail.length = 0; window.MILK_ASTRO = AST; if (!HX.bar) return; }
-      if (AST.free && z && t - AST.free > 1600) { const dx = z.x - AST.x, dy = z.y - AST.y, d = Math.hypot(dx, dy); if (d < 6) { AST.free = 0; return; } const v = Math.min(.45, d * .004); AST.vx += (dx / d * v - AST.vx) * .12; AST.vy += (dy / d * v - AST.vy) * .12; }
+      if (AST.free && z && !AST.giu && (AST.volo ? t - AST.volo > 2600 : t - AST.free > 1600)) { AST.volo = 0; const dx = z.x - AST.x, dy = z.y - AST.y, d = Math.hypot(dx, dy); if (d < 6) { AST.free = 0; return; } const v = Math.min(.45, d * .004); AST.vx += (dx / d * v - AST.vx) * .12; AST.vy += (dy / d * v - AST.vy) * .12; }
     }
     if (!AST.init) { AST.x = W * (ST ? .2 : .62); AST.y = H * (ST ? .34 : .42); AST.init = true; }
-    if (!AST.drag) {
+    if (AST.giu) cade(t); else if (!AST.drag) {
+      if (AST.volo) vola(t, dt); else {
       // gravità di galassia e nebulose (solo se ci si avvicina: oltre un certo raggio la mucca va dritta)
       for (const m of HOMEA ? [] : (window.MILK_MASSES || [])) {
         const dx = m.x - AST.x, dy = m.y - AST.y, d2 = dx * dx + dy * dy, d = Math.sqrt(d2);
@@ -729,11 +822,12 @@ html.ucanon,html.ucanon body{cursor:crosshair}
         if (d < m.r) { AST.vx *= .985; AST.vy *= .985; }        // dentro la nube: un po' di attrito, finisce in orbita
       }
       const sp = Math.hypot(AST.vx, AST.vy), MAX = LAB("fionda") ? 1.05 : .55;
-      if (sp > MAX) { AST.vx *= MAX / sp; AST.vy *= MAX / sp; }
-      AST.x += AST.vx * dt; AST.y += AST.vy * dt; AST.a += AST.va * dt;
+      if (sp > MAX) { AST.vx *= MAX / sp; AST.vy *= MAX / sp; } if (!HOMEA && sp > .1) { const q = Math.pow(.9985, dt); AST.vx *= q; AST.vy *= q; }
+      AST.x += AST.vx * dt; AST.y += AST.vy * dt; } AST.a += AST.va * dt;
       // rimbalzo morbido sui bordi
       const hitX = AST.x < 40 && AST.vx < 0 || AST.x > W - 40 && AST.vx > 0, hitY = AST.y < 50 && AST.vy < 0 || AST.y > H - 20 && AST.vy > 0;
       if ((hitX || hitY) && Math.hypot(AST.vx, AST.vy) > .12) SFX("lab-rimbalzo", Math.min(1, Math.hypot(AST.vx, AST.vy) * 2));   // più piano se va lenta
+      if (hitX || hitY) AST.urti = (AST.urti || 0) + 1;
       if (hitX) AST.vx *= -.8;
       if (hitY) AST.vy *= -.8;
     }
@@ -750,13 +844,13 @@ html.ucanon,html.ucanon body{cursor:crosshair}
     if (e.target.closest && e.target.closest(".cowhelp,.cowdock,button,a,input,.bar")) return;
     if (Math.hypot(e.clientX - AST.x, e.clientY - AST.y) > (HOMEA ? 66 : (e.pointerType === "touch" ? 60 : 46) * Math.max(1, KG * .8))) return;
     e.preventDefault(); e.stopPropagation();
-    AST.drag = { hist: [[e.clientX, e.clientY, performance.now()]] };
+    AST.volo = AST.giu = 0; AST.sc = 1; AST.drag = { hist: [[e.clientX, e.clientY, performance.now()]] };
     const move = ev => { AST.x = ev.clientX; AST.y = ev.clientY; AST.drag.hist.push([ev.clientX, ev.clientY, performance.now()]); if (AST.drag.hist.length > 6) AST.drag.hist.shift(); };
     const up = () => {
       removeEventListener("pointermove", move, true); removeEventListener("pointerup", up, true);
       const h = AST.drag.hist, a = h[0], b = h[h.length - 1], dtm = Math.max(16, b[2] - a[2]);
-      { const kv = LAB("fionda") ? 1.5 : .8; AST.vx = (b[0] - a[0]) / dtm * kv; AST.vy = (b[1] - a[1]) / dtm * kv; } AST.va = (Math.random() - .5) * .002;
-      AST.free = performance.now(); if (Math.hypot(AST.vx, AST.vy) > .15) { SFX("lab-lancio"); labCoin(2, AST.x, AST.y - 50); }
+      { const kv = LAB("fionda") ? 1.5 : .8; AST.vx = (b[0] - a[0]) / dtm * kv; AST.vy = (b[1] - a[1]) / dtm * kv; const v = Math.hypot(AST.vx, AST.vy), M = LAB("fionda") ? 1.05 : .55; if (v > M) { AST.vx *= M / v; AST.vy *= M / v; } } AST.va = (Math.random() - .5) * .002;
+      AST.free = performance.now(); if (Math.hypot(AST.vx, AST.vy) > .15) { SFX("lab-lancio"); AST.volo = AST.free; AST.urti = 0; }
       AST.drag = null;
     };
     addEventListener("pointermove", move, true); addEventListener("pointerup", up, true);
@@ -830,7 +924,7 @@ html.ucanon,html.ucanon body{cursor:crosshair}
       <div><div class="hkick">MILKeX · laboratorio</div><h3>Il laboratorio di Mimì</h3><p class="hs">Quattro esperimenti di meccanica quantistica da fare tra un capitolo e l'altro.</p></div>
       <button class="hx" aria-label="Chiudi">×</button></div>
     <div class="hgrid">
-    ${row('<canvas class="hcow" width="320" height="240"></canvas>', "La mucca", "Nella home sta in cima alla collina, dove trovare l'elettrone è più probabile, oppure nel suo pascolo in fondo all'elenco. Colpita <b>sale di un livello</b>, poi ricade a terra ed <b>emette un fotone</b>, del colore del salto. <b>Colpisci anche i fotoni con il cannone</b>: con le quattro righe dello spettro, una volta al giorno, guadagni muuoni.", "Eₙ → E₁ + ħω", "#7a4fd0")}
+    ${row('<canvas class="hcow" width="320" height="240"></canvas>', "La mucca", "Nella home sta in cima alla collina, dove trovare l'elettrone è più probabile, oppure nel suo pascolo in fondo all'elenco. Colpita <b>sale di un livello</b>, poi ricade a terra ed <b>emette un fotone</b>, del colore del salto. <b>Colpisci anche i fotoni con il cannone</b>: ogni giorno c'è lo spettro di un elemento diverso, da completare nell'ordine indicato per guadagnare muuoni.", "Eₙ → E₁ + ħω", "#7a4fd0")}
     ${row('<span data-a="can"></span>', "Cannone all'uranio", "Clic sull'icona: compare il cannone in basso al centro. La canna <b>segue il puntatore</b> (col dito: tieni premuto e trascina) e una linea mostra dove andrà il colpo; quando punta vicino alla mucca o a un fotone il mirino diventa verde e la mira si aggancia. Lascia per sparare un proiettile. Se la colpisci ancora mentre è in alto, sale di un altro livello, fino al quinto. Nella home i livelli sono i gradoni del pascolo.", "E = hν", "#3fb87a")}
     ${row('<span data-a="box"></span>', "Scatola di Schrödinger", "<b>Trascinala sulla mucca</b> per chiuderla dentro: così non disturba mentre studi. Un clic sulla scatola la apre e la mucca esce.", "|ψ⟩ = α|viva⟩ + β|morta⟩", "#b98048")}
     ${row('<span data-a="scan"></span>', "Scanner a raggi X", "Compare quando la mucca è nella scatola. <b>Passalo sopra</b>: vedi dentro solo la parte che copri. Ogni passaggio è una nuova misura: viva o morta, 50% e 50%.", "|α|² = |β|² = ½", "#47c6d6")}
@@ -841,10 +935,11 @@ html.ucanon,html.ucanon body{cursor:crosshair}
   pronti.then(() => { if (!F3()) return; const q = (k, h) => { helpBox.querySelector(`[data-a="${k}"]`).innerHTML = h; }; const c = cannone(-1.1, 0, 0); q("can", inSvg(c, 80, 74, 40, CY)); q("box", boxSvg(true)); q("scan", scanSvg()); });
   const css3 = document.createElement("style");
   css3.textContent = `.labspet{position:fixed;left:22px;bottom:calc(22px + env(safe-area-inset-bottom,0px));z-index:70;width:206px;box-sizing:border-box;padding:9px 11px 8px;border-radius:12px;background:var(--milk,#fffcf6);border:1px solid var(--line-2,rgba(29,23,38,.16));color:var(--ink,#1d1726);font-size:12px;line-height:1.35;pointer-events:none}
-.labspet[hidden],:root[data-theme="dark"] .labspet,html.noanim .labspet,html.mxplaying .labspet{display:none!important}.labspet b{font-weight:600}.labspet span{color:var(--ink-2,#4a4357)}
-.labspet div{display:flex;justify-content:space-evenly;height:26px;margin:6px 0;background:#171029}.labspet i{width:6px;background:repeating-linear-gradient(var(--c) 0 2px,transparent 2px 6px);opacity:.5}.labspet i.on{background:var(--c);opacity:1}
+.labspet[hidden],html.noanim .labspet,html.mxplaying .labspet{display:none!important}.labspet b{font-weight:600}.labspet span{color:var(--ink-2,#4a4357)}
+.labspet .sp{position:relative;height:26px;margin:6px 0;background:#171029}.labspet .sp i{position:absolute;top:0;bottom:0;width:4px;margin-left:-2px;background:repeating-linear-gradient(var(--c) 0 2px,transparent 2px 6px);opacity:.6}.labspet .sp i.on{background:var(--c);opacity:1}
+.labspet .sq{display:flex;gap:4px;margin:0 0 6px}.labspet .sq i{flex:1;height:22px;display:grid;place-items:center;grid-auto-flow:column;justify-content:center;box-sizing:border-box;border:2px solid var(--c);font:600 11px/1 inherit;font-style:normal;font-size:11px;color:inherit}.labspet .sq i.on{background:var(--c);color:#1d1726}.labspet .sq i.ora{box-shadow:0 3px 0 var(--ink,#1d1726)}.labspet .st{margin-top:6px}.labspet .st i{color:var(--ink)}.labspet .st i.on{color:#1d1726}.labspet sub{font-size:.8em;line-height:0;vertical-align:-.25em}
 .labspet i.new{animation:spN .5s steps(5)}@keyframes spN{0%{transform:scaleX(7);background:#fff}}
-@media (max-width:699px){.labspet{left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));width:min(150px,100vw - 186px);padding:7px 9px 6px;font-size:11.5px}.labspet div{height:20px;margin:4px 0}}
+@media (max-width:699px){.labspet{left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));width:min(150px,100vw - 186px);padding:7px 9px 6px;font-size:11.5px}.labspet .sp{height:18px;margin:4px 0}.labspet .sq{gap:3px;margin-bottom:5px}.labspet .sq i{height:20px;font-size:10px}}
 body:has(.app) .labspet{left:auto;right:22px;bottom:calc(var(--foot,56px) + 14px)}body:has(.app) .labspet.su{bottom:auto;top:16px}
 @media (max-width:699px){body:has(.app) .labspet{right:12px;bottom:auto;top:calc(64px + env(safe-area-inset-top,0px))}}
 @media (max-height:499px){body:has(.screen.lab) .labspet{bottom:auto;top:72px;width:150px}}

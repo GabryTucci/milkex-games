@@ -281,6 +281,8 @@
     if (x - Math.max(n.right, T.right) < (t ? 34 : 44)) return null; S.bar = true; const d = dark();
     return { x, y: d ? s.top - (t ? 26 : 32) + (still() ? 0 : sin(performance.now() * .0007) * 3) : s.top + 1, k: d ? (t ? .64 : .76) : (t ? .9 : 1.2), top: s.top - 60, bottom: s.bottom };
   };
+  // il buco nero nella pagina, con il raggio della sua ombra: attira Mumù quando la si lancia
+  S.hole = () => { if (theme !== "dark" || !bg || !box.offsetHeight) return null; const r = box.getBoundingClientRect(); return { x: r.left + hx * P, y: r.top - rise + hy * P, r: BC * U * P }; };
   /* i gradoni sono i livelli di Mimì quando il cannone la colpisce (milk-cow.js): i punti della pagina dove poggia, dal fondo della buca in su,
      sempre più lontani e quindi più piccoli. Il quinto è oltre il bordo, a r = 3 nella stessa scala: lassù non c'è più un gradone */
   S.steps = px => {

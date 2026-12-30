@@ -13,7 +13,11 @@ const WF = "milkex.yml";
 // intermediario per «Accedi con GitHub» (Cloudflare Worker, codice in auth-worker/worker.js); vuoto = pulsante nascosto
 const AUTH_URL = "https://milkex-auth.gabrieletucci05.workers.dev";
 const TEXT = /\.(tex|bib|sty|cls|txt|md|bst|def|cfg)$/i;
-if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = ROOT + "vendor/pdfjs/pdf.worker.min.js";   // MILKeX Games non carica il lettore PDF
+const LETTORE = ROOT + "vendor/pdfjs/pdf.worker.min.js";
+if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = LETTORE;   // MILKeX Games non carica il lettore PDF
+// il motore del lettore si legge qui e si avvia dalla memoria: avviato dal suo indirizzo, con una rete che non risponde resterebbe in attesa anche se è già salvato
+let motore = null;
+const lettore = () => motore = motore || fetch(LETTORE).then(async r => { if (!r.ok) throw 0; pdfjsLib.GlobalWorkerOptions.workerSrc = URL.createObjectURL(new Blob([await r.arrayBuffer()], { type: "text/javascript" })); }).catch(() => { motore = null; });
 
 // ---------------------------------------------------------------- piccoli aiuti
 const $ = (s, r = document) => r.querySelector(s);
@@ -67,12 +71,20 @@ function logo(cls = "") {
 }
 
 // ---------------------------------------------------------------- GitHub
-const token = () => store.get(TK);
+const PK = "gpass";   // MILKeX Games: il permesso rilasciato dal server di MILKeX al posto della chiave di GitHub
+const token = () => window.MX_GAMES && store.get(PK) || store.get(TK);
 async function gh(path, opt = {}) {
+  // GitHub che non risponde (VPN, rete che va e viene): dopo 20 secondi vale come «manca la rete», invece di aspettare per sempre. I PDF e i salvataggi no: possono metterci di più
+  const stop = opt.raw && !opt.attesa || opt.method && opt.method !== "GET" ? null : new AbortController(), scade = stop && setTimeout(() => stop.abort(), opt.attesa || 20000);
+  try { return await ghVai(path, opt, stop); }
+  catch (e) { throw stop && stop.signal.aborted ? new TypeError("GitHub non risponde") : e; }
+  finally { clearTimeout(scade); }
+}
+async function ghVai(path, opt, stop) {
   const r = await fetch(path.startsWith("http") ? path : GH + path, {
     method: opt.method || "GET", cache: "no-store",
     headers: { Authorization: "Bearer " + token(), Accept: opt.accept || "application/vnd.github+json", ...(opt.body ? { "Content-Type": "application/json" } : {}) },
-    body: opt.body ? JSON.stringify(opt.body) : undefined,
+    body: opt.body ? JSON.stringify(opt.body) : undefined, signal: stop ? stop.signal : undefined,
   });
   if (r.status === 401) { store.set(TK, null); store.set(MEK, null); throw Object.assign(new Error(window.MX_GAMES ? "L'accesso a GitHub è scaduto: rientra con GitHub dalle impostazioni." : "L'accesso a GitHub è scaduto: ricollega il telefono dal computer."), { auth: true }); }
   if (opt.raw) return r;
@@ -83,13 +95,32 @@ async function gh(path, opt = {}) {
 }
 const isLatex = r => (r.language || "").toLowerCase() === "tex" || /progetto latex|milkex/i.test(r.description || "") && !/^milkex(-[a-z]+)?$/i.test(r.name);
 
+// MILKeX Games: il permesso si chiede dopo l'accesso e si rinnova da solo, al massimo una volta a settimana.
+// L'accesso si toglie soltanto se il server lo rifiuta due volte di fila: senza rete, o con GitHub fermo, resta dov'è
+let rinnovo = null;
+function permesso(forza) {
+  if (rinnovo) return rinnovo;
+  if (!token() || !forza && store.get(PK) && Date.now() - (store.get("gpassat") || 0) < 7 * 864e5) return Promise.resolve(true);
+  rinnovo = (async () => {
+    for (let i = 0; ; i++) {
+      const r = await fetch(AUTH_URL + "/pass", { headers: { Authorization: "Bearer " + token() }, cache: "no-store" }), j = await r.json().catch(() => ({}));
+      if (r.ok && j.pass) { store.set(PK, j.pass); store.set("gpassat", Date.now()); store.set(TK, null); store.set("gperso", null); store.set(MEK, { ...store.get(MEK), login: j.login, name: j.login }); return true; }
+      if (r.status !== 401) throw new TypeError(j.error || "server non raggiungibile");
+      if (i) { fuori(); throw Object.assign(new Error(j.error || "accesso non valido"), { auth: true }); }
+      await new Promise(k => setTimeout(k, 2500));
+    }
+  })().finally(() => { rinnovo = null; dispatchEvent(new Event("mxconto")); });
+  return rinnovo;
+}
+// accesso perso senza volerlo: ci si ricorda di chi era, così la stanza dei giochi lo dice
+function fuori() { store.set("gperso", (store.get(MEK) || {}).login || "1"); for (const k of [PK, TK, MEK, "gpassat"]) store.set(k, null); }
+const entraGitHub = () => { location.href = AUTH_URL + "/login?r=" + encodeURIComponent(location.origin + location.pathname); };
+
 async function loadMe() {
-  const me = await gh("/user");
+  const me = await gh("/user", { attesa: 12000 });
   // come sul computer: MILKeX è solo per gli account invitati al repository delle versioni
-  // La chiave di MILKeX Games legge solo il profilo e non vede quel repository: lì l'invito lo controlla il server
   try {
-    if (!window.MX_GAMES) await gh("/repos/GabryTucci/MILKeX-app");
-    else { const r = await fetch(AUTH_URL + "/saves", { headers: { Authorization: "Bearer " + token() }, cache: "no-store" }); if (r.status === 401) throw Object.assign(new Error("non invitato"), { status: 403 }); }
+    await gh("/repos/GabryTucci/MILKeX-app");
   }
   catch (e) { if (e.status === 404 || e.status === 403) { store.set(TK, null); throw Object.assign(new Error(`L'account GitHub ${me.login} non è invitato a MILKeX: chiedi al proprietario di aggiungerti.`), { auth: true }); } }
   store.set(MEK, { login: me.login, name: me.name || me.login, avatar: me.avatar_url });
@@ -107,6 +138,8 @@ const when = t => {
   return d.toLocaleDateString("it-IT", { weekday: "short", day: "numeric", month: "short" }) + " alle " + d.toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
 };
 async function listProjects() {
+  // se la rete cade a metà elenco restano le informazioni di prima: senza, i PDF già salvati non si aprirebbero più
+  const noti = store.get("projects") || [], prima = k => (noti.find(p => pk(p) === k) || {}).info || null;
   let repos = [];
   for (let p = 1; p < 6; p++) {
     const page = await gh(`/user/repos?per_page=100&page=${p}&sort=pushed&affiliation=owner,collaborator,organization_member`);
@@ -122,7 +155,7 @@ async function listProjects() {
     try {
       const res = await gh(`/repos/${r.full_name}/contents/milkex.json?ref=${PDF_BRANCH}`, { accept: "application/vnd.github.raw", raw: true });
       if (res.ok) info = await res.json();
-    } catch { }
+    } catch { info = prima(r.full_name); }
     return { full: r.full_name, name: r.name, owner: r.owner.login, branch: r.default_branch, pushed: r.pushed_at, latex: isLatex(r) || !!info, info,
       perm: r.permissions || {} };
   }));
@@ -140,7 +173,7 @@ async function listProjects() {
       if (names.has(ref)) try {
         const res = await gh(`/repos/${r.full_name}/contents/milkex.json?ref=${encodeURIComponent(ref)}`, { accept: "application/vnd.github.raw", raw: true });
         if (res.ok) info = await res.json();
-      } catch { }
+      } catch { info = prima(r.full_name + "@" + b.name); }
       return { full: r.full_name, name: info?.name || slug.replace(/-[0-9a-f]{6}$/, ""), owner: r.owner.login, branch: b.name, defBranch: r.default_branch,
         pdfRef: ref, hub: true, pushed: r.pushed_at, latex: true, info, perm: r.permissions || {} };
     })));
@@ -170,23 +203,106 @@ async function listProjects() {
 async function pdfCache() { try { return await caches.open("milkex-pdf"); } catch { return null; } }
 async function getPdf(p, fresh) {
   const key = new Request(location.origin + "/__pdf/" + pk(p) + "/" + encodeURIComponent(p.info.pdf));
-  const c = await pdfCache();
-  const info = p.info;
+  const c = await pdfCache(), info = p.info, copia = c && await c.match(key);
   const saved = store.get("pdfAt:" + pk(p) + "/" + p.info.pdf);
-  if (c && !fresh && saved && info && saved >= info.compiledAt) {
-    const hit = await c.match(key); if (hit) return { data: await hit.arrayBuffer(), cached: true };
-  }
+  if (copia && !fresh && saved && saved >= info.compiledAt) return { data: await copia.arrayBuffer(), cached: true };
+  if (copia && !navigator.onLine) return { data: await copia.arrayBuffer(), cached: true, offline: true };
   try {
-    const r = await gh(`/repos/${p.full}/contents/${enc(info.pdf)}?ref=${encodeURIComponent(pdfRef(p))}`, { accept: "application/vnd.github.raw", raw: true });
+    const r = await gh(`/repos/${p.full}/contents/${enc(info.pdf)}?ref=${encodeURIComponent(pdfRef(p))}`, { accept: "application/vnd.github.raw", raw: true, ...(copia ? { attesa: 8000 } : {}) });   // con una copia pronta non si aspetta una rete che non risponde
     if (!r.ok) throw new Error("PDF non trovato (" + r.status + ")");
     const data = await r.arrayBuffer();
-    if (c) { await c.put(key, new Response(data.slice(0), { headers: { "Content-Type": "application/pdf" } })); store.set("pdfAt:" + pk(p) + "/" + p.info.pdf, info.compiledAt); }
-    return { data };
+    let pieno = false;
+    if (c && token()) try { await c.put(key, new Response(data.slice(0), { headers: { "Content-Type": "application/pdf" } })); store.set("pdfAt:" + pk(p) + "/" + p.info.pdf, info.compiledAt); } catch { pieno = true; }
+    return { data, pieno };
   } catch (e) {
-    const hit = c && await c.match(key);
-    if (hit) return { data: await hit.arrayBuffer(), cached: true, offline: true };
+    if (copia && !e.auth) return { data: await copia.arrayBuffer(), cached: true, offline: true };
     throw e;
   }
+}
+// PDF sempre sul dispositivo: dopo ogni elenco aggiornato si scaricano, uno alla volta, quelli nuovi o ricompilati, con riepiloghi ed esercizi
+const tieni = () => store.get("offline") !== false;
+const pdfDi = p => p.info ? [p.info.pdf, p.info.summaries, p.info.exercises].filter(Boolean) : [];
+async function salvati() {   // i PDF già qui, come "progetto/file"
+  const c = await pdfCache(), out = new Set();
+  if (c) for (const r of await c.keys()) out.add(decodeURIComponent(new URL(r.url).pathname.replace(/^\/__pdf\//, "")));
+  return out;
+}
+const scarico = { via: false, n: 0, tot: 0, pieno: false, dillo: null };   // dillo: chi mostra a che punto è
+async function tieniPdf(projects) {
+  if (scarico.via || !tieni() || !token()) return;
+  const con = navigator.connection; if (con && (con.saveData || con.type === "cellular")) return;   // dove il telefono lo dice, niente rete a consumo
+  scarico.via = true; scarico.pieno = false;
+  try {
+    const qui = await salvati(), da = [];
+    for (const p of projects) for (const pdf of pdfDi(p)) if (!qui.has(pk(p) + "/" + pdf) || !((store.get("pdfAt:" + pk(p) + "/" + pdf) || 0) >= p.info.compiledAt)) da.push({ ...p, info: { ...p.info, pdf } });
+    scarico.n = 0; scarico.tot = da.length; if (!da.length) return;
+    navigator.storage?.persist?.().catch(() => { });
+    for (const p of da) {
+      if (!tieni() || !token()) break;
+      scarico.n++; scarico.dillo?.();
+      try { if ((await getPdf(p, true)).pieno) { scarico.pieno = true; break; } }
+      catch (e) { if (e.auth || noNet(e)) break; }   // un PDF che non c'è non ferma gli altri
+    }
+  } catch { } finally { scarico.via = false; scarico.dillo?.(); }
+}
+// l'app stessa deve aprirsi senza rete già dalla prima volta: i suoi file, compreso il lettore dei PDF che altrimenti arriva solo aprendone uno
+async function tieniApp() {
+  try {
+    await navigator.serviceWorker.ready;
+    const c = await caches.open("milkex-mobile-shell"), qui = location.origin;
+    const file = new Set([location.origin + location.pathname, new URL(LETTORE, location.href).href, ...performance.getEntriesByType("resource").map(e => e.name).filter(u => u.startsWith(qui) && !u.includes("/__pdf/"))]);
+    for (const u of file) if (!await c.match(u, { ignoreSearch: true })) await c.add(u).catch(() => { });
+  } catch { }
+}
+
+// MILKeX Games: tutti i giochi sul dispositivo, per giocare senza rete anche a quelli mai aperti. L'elenco (offline.json, da pubblica.py) ha
+// l'impronta di ogni file: si scaricano solo quelli cambiati, e il pacco vale solo quando è completo (lo legge sw.js)
+const PACCO = "milkex-games-", FINITO = "__finito", giochi = { via: false, n: 0, tot: 0, stato: "" };   // stato: "" non si sa, "via", "pronti", "no", "pieno", "risparmio"
+const giochiDi = (s, n = 0, tot = 0) => { Object.assign(giochi, { stato: s, n, tot }); dispatchEvent(new Event("mxconto")); };
+const impronta = async b => { const t = new TextEncoder().encode("blob " + b.byteLength + "\0"), u = new Uint8Array(t.length + b.byteLength); u.set(t); u.set(new Uint8Array(b), t.length); return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-1", u)), x => x.toString(16).padStart(2, "0")).join(""); };
+async function tieniGiochi(forza) {
+  if (giochi.via || !("caches" in window) || !navigator.serviceWorker || !crypto.subtle) return;
+  giochi.via = true; const url = f => new URL(f, location.origin + location.pathname.replace(/[^/]*$/, "")).href;
+  try {
+    const pacchi = (await caches.keys()).filter(k => k.startsWith(PACCO)), finiti = [];
+    for (const k of pacchi) if (await (await caches.open(k)).match(url(FINITO))) finiti.push(k);
+    if (finiti.length) giochiDi("pronti");
+    let L; try { const r = await fetch(url("offline.json") + "?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) throw 0; L = await r.json(); } catch { if (!finiti.length) giochiDi("no"); return; }
+    const nome = PACCO + L.v, butta = async () => { for (const k of pacchi) if (k !== nome) await caches.delete(k); };
+    if (finiti.includes(nome)) return void await butta();
+    if (!forza && !finiti.length && navigator.connection?.saveData) return giochiDi("risparmio");
+    await navigator.serviceWorker.ready; navigator.storage?.persist?.().catch(() => { });
+    const c = await caches.open(nome), vecchio = finiti.length ? await caches.open(finiti[0]) : null, file = Object.entries(L.f); let i = 0, fatti = 0, male = null;
+    const dice = () => { if (!finiti.length) giochiDi("via", fatti, file.length); }; dice();
+    const gioca = () => document.documentElement.classList.contains("mxplaying"), uno = async ([f, h]) => {
+      const u = url(f); if ((await c.match(u))?.headers.get("x-mx") === h) return;
+      const v = vecchio && await vecchio.match(u); if (v && v.headers.get("x-mx") === h) return c.put(u, v);
+      const r = await fetch(u + "?h=" + h.slice(0, 8), { cache: "no-store" }); if (!r.ok) throw new Error(f + " " + r.status);
+      const b = await r.arrayBuffer(); if (await impronta(b) !== h) throw new Error(f + " di un'altra versione");
+      await c.put(u, new Response(b, { headers: { "Content-Type": r.headers.get("Content-Type") || "application/octet-stream", "x-mx": h } }));
+    };
+    await Promise.all([0, 1, 2, 3, 4, 5].map(async k => { while (i < file.length && !male) {
+      if (gioca()) { if (k) { await new Promise(r => setTimeout(r, 1000)); continue; } await new Promise(r => setTimeout(r, 60)); }   // durante una partita un file alla volta, con calma
+      const x = file[i++]; try { await uno(x); fatti++; if (!(fatti % 20)) dice(); } catch (e) { male = male || e; }
+    } }));
+    if (male) throw male;
+    await c.put(url(FINITO), new Response(L.v)); await butta();
+    // le copie sparse dei giochi non servono più
+    const s = await caches.open("milkex-mobile-shell"); for (const k of await s.keys()) if (k.url.startsWith(url("./"))) await s.delete(k);
+    giochiDi("pronti");
+  } catch (e) { if (giochi.stato !== "pronti") giochiDi(e.name === "QuotaExceededError" ? "pieno" : "no"); } finally { giochi.via = false; }
+}
+if (window.MX_GAMES) {
+  addEventListener("online", () => setTimeout(tieniGiochi, 4000)); setInterval(() => { if (!document.hidden && navigator.onLine && ["no", "via"].includes(giochi.stato)) tieniGiochi(); }, 120000);
+  addEventListener("mxrete", e => { const { progressi, punti } = e.detail; dispatchEvent(new Event("mxconto")); if (punti || progressi) toast(punti ? "Di nuovo in rete: " + (progressi ? "progressi e " : "") + (punti > 1 ? "punteggi caricati" : "punteggio caricato") : "Di nuovo in rete: progressi caricati", 3200); });
+}
+// nelle impostazioni: se i giochi si aprono anche senza rete
+function offlineBox() {
+  const p = h("p", { role: "status" }), b = h("button", { class: "cta ghost", type: "button", onclick: () => tieniGiochi(true) }, "Salva i giochi adesso"), box = h("div", { class: "gacct", style: "margin-bottom:1.1rem" }, h("b", {}, "Giocare senza rete"), p, b);
+  const di = () => { if (di.visto && !box.isConnected) return removeEventListener("mxconto", di); di.visto = di.visto || box.isConnected; const s = giochi.stato, q = window.MX_CODA ? window.MX_CODA() : 0;
+    p.textContent = (s === "pronti" ? "Tutti i giochi sono salvati qui: si aprono anche senza rete." : s === "via" ? `Sto salvando i giochi: ${Math.round(100 * giochi.n / (giochi.tot || 1))}%.` : s === "pieno" ? "Non c'è abbastanza spazio sul dispositivo per salvare i giochi." : s === "risparmio" ? "Il risparmio dati è attivo, quindi i giochi non si salvano da soli. Sono circa 12 MB." : !s ? "Controllo i giochi salvati…" : "I giochi non sono ancora tutti salvati: tieni aperta questa pagina con la rete per un minuto.")
+      + (q ? ` In attesa della rete: ${q === 1 ? "un punteggio" : q + " punteggi"} per le classifiche.` : " Progressi e record fatti senza rete si caricano da soli quando torna."); b.hidden = s === "pronti" || s === "via" || !s; };
+  di(); addEventListener("mxconto", di); if (!giochi.stato) tieniGiochi(); return box;
 }
 
 // ---------------------------------------------------------------- schermate
@@ -202,7 +318,7 @@ function show(screen, back = false) {
 }
 function go(make) {
   if (closing) return popChain.then(() => go(make));   // prima si toglie dalla cronologia la voce del foglio appena chiuso
-  stack.push(make); show(make()); history.pushState({ d: stack.length }, "");
+  stack.push(make); show(make()); scorta = 0; history.pushState({ d: stack.length }, "");
 }
 function goBack() { if (stack.length > 1) { stack.pop(); show(stack[stack.length - 1](), true); } }
 // Pannelli aperti (fogli e guida): ognuno ha una voce nella cronologia, così la freccia del telefono chiude quello e non la schermata.
@@ -228,25 +344,40 @@ function closeLayer(L, popped) {   // popped: la voce l'ha già tolta la freccia
 }
 const closeSheet = v => layers[layers.length - 1]?.close(v);
 // un gioco aperto ha la sua voce nella cronologia: la freccia del telefono lo chiude e torna dove eri (senza uscire dal sito)
-let gameEntry = false, skipPop = false;
+// Dentro un gioco, il laboratorio e il Test la freccia va alla schermata prima (MX_INDIETRO, scr.onBack) e serve un'altra voce per la freccia dopo.
+// Android salta le voci aggiunte senza un tocco, quindi se ne tiene qualcuna di scorta, aggiunta mentre si tocca: gameN nei giochi, scorta nelle schermate con scr.scorta
+let gameN = 0, scorta = 0, skipPop = false, uscendo = false;
+const gioca = () => document.documentElement.classList.contains("mxplaying");
 new MutationObserver(() => {
-  const playing = document.documentElement.classList.contains("mxplaying");
-  if (playing && !gameEntry) { gameEntry = true; history.pushState({ game: 1, d: stack.length }, ""); }
-  else if (!playing && gameEntry) { gameEntry = false; if (history.state?.game) { skipPop = true; history.back(); } }   // chiuso dalla casetta: togli la voce
+  if (gioca() && !gameN) { gameN = 1; history.pushState({ game: 1, d: stack.length }, ""); }
+  else if (!gioca() && gameN) { gameN = 0; const n = history.state?.game; if (n) { skipPop = true; history.go(-n); } }   // chiuso dalla casetta: togli le voci
 }).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+for (const t of ["pointerup", "click"]) addEventListener(t, () => setTimeout(() => {
+  if (layers.length || closing || skipPop || popWait || uscendo) return;
+  if (gioca()) { if (gameN && gameN < 4 && history.state?.game === gameN) history.pushState({ game: ++gameN, d: stack.length }, ""); }
+  else if (!gameN && current?.scorta && scorta < 3 && history.state?.d === stack.length && (history.state.res || 0) === scorta) history.pushState({ d: stack.length, res: ++scorta }, "");
+}, 0), true);
 addEventListener("popstate", () => {
   if (skipPop) { skipPop = false; return; }
   if (popWait) { const ok = popWait; popWait = null; return ok(); }
   if (layers.length) return layers[layers.length - 1].close(null, true);
-  if (window.MX_GAME_CLOSE && document.documentElement.classList.contains("mxplaying")) { gameEntry = false; window.MX_LAB?.torna ? MX_LAB.torna(window.MX_GAME_CLOSE) : window.MX_GAME_CLOSE(); return; }
-  if (MOB) {
-    if (current?.onBack?.()) return history.pushState({ d: stack.length }, "");   // la schermata ha gestito lei la freccia (quiz in corso, modifiche non salvate)
-    const st = history.state, d = st?.d || 0;
-    // «avanti» verso un foglio chiuso o una schermata che non c'è più: si resta dove si è
-    if (st && (st.sheet || st.game || d > Math.max(1, stack.length))) { skipPop = true; return history.back(); }
-    if (d && d === stack.length) return;
-    while (d && stack.length - 1 > d) stack.pop();
+  const st = history.state, d = st?.d || 0;
+  if (window.MX_GAME_CLOSE && gioca()) {
+    const n = st?.game || 0; if (n > gameN) { skipPop = true; return history.go(gameN - n); }   // «avanti»: non c'è niente
+    gameN = n;
+    if (!window.MX_INDIETRO?.()) window.MX_LAB?.torna ? MX_LAB.torna(window.MX_GAME_CLOSE) : window.MX_GAME_CLOSE();
+    else if (!gameN) { gameN = 1; history.pushState({ game: 1, d: stack.length }, ""); }
+    return;
   }
+  // «avanti» verso un foglio chiuso, un gioco chiuso o una schermata che non c'è più: si resta dove si è
+  if (st && (st.sheet || st.game || d > Math.max(1, stack.length) || d === stack.length && (st.res || 0) > scorta)) { skipPop = true; return history.back(); }
+  // finestre e ricerca aperte sopra al PDF: la freccia chiude quelle
+  const sopra = () => { const f = $("#mxhl-sheet"), c = current?.querySelector(".findbar:not([hidden]) .fnav:last-child"); if (f) { f.click(); if (f.isConnected) f.remove(); } else if (c) c.click(); return !!(f || c); };
+  // la schermata ha gestito lei la freccia (quiz in corso, laboratorio aperto, modifiche non salvate)
+  if (!uscendo && (sopra() || current?.onBack?.())) { if (d === stack.length) scorta = st.res || 0; else { scorta = 0; history.pushState({ d: stack.length }, ""); } return; }
+  if (d && d === stack.length) { if (current?.scorta) { uscendo = true; history.go(-1 - (st.res || 0)); } return; }   // si esce davvero: via anche le voci di scorta
+  uscendo = false; scorta = st?.res || 0;
+  while (d && stack.length - 1 > d) stack.pop();
   window.MX_LAB?.torna ? MX_LAB.torna(goBack) : goBack();   // dal menu del laboratorio si torna alla stanza con lo zoom
 });
 
@@ -380,6 +511,36 @@ function themeButton() {
   };
   paint(); return b;
 }
+// ---------- Mimì (tema chiaro) o Mumù (tema scuro) in piedi sul primo riquadro dell'elenco dei progetti. È una sola e segue l'elenco quando si ridisegna;
+// si muove piano e solo mentre si vede; con gli effetti al minimo resta ferma. Toccandola muggisce
+const mucca = (() => {
+  let c = null, x, vista = false, orologio = 0, ultimo = 0, atto = 0, fino = 0, muu = 0;
+  const posa = { p: 0, walk: 0, crouch: 0, lie: 0, graze: 0, chew: 0, closed: 0, moo: 0 }, ATTI = [{}, { graze: 1, chew: 1 }, { lie: 1, chew: 1 }, { lie: 1, closed: 1 }], DOPO = [[1, 1, 2], [0, 2], [3, 0], [2]];
+  const R = document.documentElement, ferma = () => R.classList.contains("noanim") || R.classList.contains("bgstill") || matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const disegna = t => {
+    const K = window.MX_COW; if (!K || !K.mumu || !window.MX_COW3) return false;
+    x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, c.width, c.height); x.setTransform(1, 0, 0, 1, 36, 58);
+    R.dataset.theme === "light" ? K.draw(x, t, posa, false) : K.mumu(x, t, posa); return true;
+  };
+  const giro = () => {
+    clearTimeout(orologio); orologio = 0; if (!c || !vista || document.hidden) return;
+    const t = performance.now(), dt = Math.min(200, t - ultimo); ultimo = t;
+    if (!ferma()) {
+      if (t > fino) { const d = DOPO[atto]; atto = d[Math.floor(Math.random() * d.length)]; fino = t + 7000 + Math.random() * 9000; }
+      for (const k of ["lie", "graze", "chew", "closed", "moo"]) { const v = k === "moo" ? +(t < muu) : t < muu && k !== "lie" ? 0 : ATTI[atto][k] || 0, q = dt / (k === "lie" ? 1300 : 550); posa[k] += Math.max(-q, Math.min(q, v - posa[k])); }
+    } else Object.assign(posa, { lie: 0, graze: 0, chew: 0, closed: 0, moo: 0 });
+    const ok = disegna(ferma() ? 0 : t); if (!ok || !ferma()) orologio = setTimeout(giro, !ok ? 250 : R.classList.contains("mxeco") ? 180 : 90);
+  };
+  return riga => {
+    if (!c) {
+      c = h("canvas", { class: "mucca", width: 84, height: 66, "aria-hidden": "true", onclick: () => { muu = performance.now() + 1100; if (atto === 3) { atto = 2; fino = muu + 5000; } giro(); } }); x = c.getContext("2d");
+      new IntersectionObserver(l => { vista = l[l.length - 1].isIntersecting; giro(); }).observe(c);
+      new MutationObserver(giro).observe(R, { attributes: true, attributeFilter: ["data-theme", "class"] });
+      document.addEventListener("visibilitychange", giro);
+    }
+    riga.classList.add("conmucca"); riga.append(c);
+  };
+})();
 // ---------- mascotte delle schermate vuote (le stesse del computer, a turno)
 function mascot() {
   const w = h("div", { class: "msc" });
@@ -410,12 +571,21 @@ function homeScreen() {
   const me = store.get(MEK) || {};
   const list = h("div", {}), q = h("input", { type: "search", placeholder: "Cerca un progetto", "aria-label": "Cerca un progetto", oninput: () => draw() });
   const refreshBtn = h("button", { class: "round", "aria-label": "Aggiorna", onclick: () => load(true) }, icon("sync"));
-  let projects = (store.get("projects") || []).map(withFresh), offline = false, failed = null, loading = false, invites = [];
+  let projects = (store.get("projects") || []).map(withFresh), offline = false, failed = null, loading = false, invites = [], qui = new Set();
+  const stato = h("div", { class: "offline", role: "status", hidden: true });
+  const guarda = async () => {
+    const attivo = scarico.via && scarico.n > 0;
+    stato.hidden = !attivo && !scarico.pieno;
+    stato.textContent = attivo ? `Salvo i PDF per leggerli offline: ${scarico.n} di ${scarico.tot}` : "Spazio finito sul dispositivo: non tutti i PDF si leggono offline";
+    const s = await salvati(); if (s.size !== qui.size || [...s].some(x => !qui.has(x))) { qui = s; draw(); }
+  };
+  scarico.dillo = guarda; guarda();
   const draw = () => {
     const f = q.value.trim().toLowerCase();
     const items = projects.filter(p => !f || p.name.toLowerCase().includes(f) || p.owner.toLowerCase().includes(f));
     list.replaceChildren();
-    if (offline && projects.length) list.append(h("div", { class: "offline", role: "status" }, "Senza rete: si aprono i PDF già scaricati"));
+    if (offline && projects.length) list.append(h("div", { class: "offline", role: "status" }, "Senza rete: si leggono i progetti con scritto «offline»"));
+    list.append(stato);
     if (invites.length) {
       list.append(h("div", { class: "sect" }, invites.length === 1 ? "Un invito da accettare" : `${invites.length} inviti da accettare`));
       invites.forEach(i => list.append(inviteCard(i)));
@@ -423,6 +593,7 @@ function homeScreen() {
     const mine = items.filter(p => p.owner === me.login), shared = items.filter(p => p.owner !== me.login);
     const sec = (title, arr) => { if (!arr.length) return; list.append(h("div", { class: "sect" }, title)); arr.forEach((p, i) => list.append(card(p, i))); };
     sec("I tuoi progetti", mine); sec("Condivisi con te", shared);
+    const prima = list.querySelector(".sect"); if (prima) mucca(prima);
     if (!projects.length && loading) list.append(...skels(5));
     else if (!projects.length && offline) list.append(retryBox(noNet(failed) ? "Manca la rete: non posso leggere i tuoi progetti da GitHub. Controlla la connessione e riprova." : "Non riesco a leggere i tuoi progetti da GitHub: " + failed.message, () => load(true)));
     else if (!items.length) list.append(h("div", { class: "empty" }, mascot(), h("div", {}, f ? "Nessun progetto con questo nome." : "Nessun progetto LaTeX su GitHub. Collega un progetto a GitHub da MILKeX sul computer.")));
@@ -431,7 +602,7 @@ function homeScreen() {
     h("div", { class: "thumb" + (p.info ? "" : " off"), "aria-hidden": "true" }, (p.name[0] || "?").toUpperCase()),
     h("div", { class: "t" }, h("b", {}, p.info?.name || p.name),
       h("small", {}, p.info ? [`PDF ${ago(p.info.compiledAt)}`, p.info.by ? ` · ${p.info.by}` : "",
-        h("span", { class: "pill" + (p.info.source === "github" ? " ok" : "") }, p.info.source === "github" ? "da GitHub" : "dal PC"), p.info.summaries ? h("span", { class: "pill" }, "riepiloghi") : ""]
+        h("span", { class: "pill" + (p.info.source === "github" ? " ok" : "") }, p.info.source === "github" ? "da GitHub" : "dal PC"), p.info.summaries ? h("span", { class: "pill" }, "riepiloghi") : "", qui.has(pk(p) + "/" + p.info.pdf) ? h("span", { class: "pill" }, "offline") : ""]
         : [p.owner !== me.login ? "di " + p.owner + " · " : "", "nessun PDF: tocca per compilarlo"])),
     h("span", { class: "chev" }, icon("right")));
   // inviti di GitHub ai progetti dei colleghi: si accettano o si rifiutano da qui, come sul computer
@@ -463,7 +634,7 @@ function homeScreen() {
     loading = true; loadInvites();
     refreshBtn.disabled = true; refreshBtn.firstChild.style.animation = "ringSpin 1s linear infinite";
     if (!projects.length) list.replaceChildren(...skels(5));
-    try { projects = await listProjects(); offline = false; }
+    try { projects = await listProjects(); offline = false; tieniPdf(projects); }
     catch (e) { if (e.auth) return start(); offline = true; failed = e; if (force) toast(noNet(e) ? "Manca la rete" : e.message); }
     loading = false; refreshBtn.disabled = false; refreshBtn.firstChild.style.animation = "";
     draw();
@@ -511,13 +682,19 @@ function syncBox() {
   const btn = h("button", { class: "cta ghost", type: "button", onclick: async () => { btn.disabled = true; btn.textContent = "Sincronizzo…"; await (window.MX_SYNC ? window.MX_SYNC() : null); say(); btn.disabled = false; btn.textContent = "Sincronizza ora"; } }, "Sincronizza ora");
   return h("div", { class: "gacct" }, h("b", {}, "Giochi"), txt, btn);
 }
+// interruttore «PDF offline»: spento non scarica più da solo, ma i PDF già salvati o aperti restano
+function tieniBox() {
+  const b = h("button", { type: "button", class: "tieni", role: "switch", onclick: () => { store.set("offline", !tieni()); di(); if (tieni()) tieniPdf((store.get("projects") || []).map(withFresh)); } }, h("span", {}, "PDF offline"), h("i", { "aria-hidden": "true" }));
+  const di = () => b.setAttribute("aria-checked", String(tieni())); di();
+  return h("div", { class: "fxbox tienibox" }, b, h("p", {}, "Salva da solo i PDF di tutti i progetti, con riepiloghi ed esercizi, per leggerli senza rete."));
+}
 async function accountSheet() {
   const me = store.get(MEK) || {};
   const theme = h("div", { class: "seg", role: "group", "aria-label": "Tema" }, [["light", "Chiaro"], ["dark", "Scuro"]].map(([k, l]) => h("button", { "data-t": k, onclick: () => setTheme(k, paint) }, h("span", { html: k === "light" ? SUN : MOON }).firstChild, l)));
   const paint = () => theme.querySelectorAll("button").forEach(b => { const on = b.dataset.t === document.documentElement.dataset.theme; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
   paint();
   const v = await sheet(me.name || "Account", h("div", { class: "acctb" }, h("p", {}, `Collegato a GitHub come @${me.login}. Puoi scollegare questo dispositivo: i PDF salvati vengono cancellati.`),
-    theme, fxControl(), syncBox(),
+    theme, tieniBox(), fxControl(), syncBox(),
     h("div", { class: "mlist" },
       h("button", { class: "mitem", onclick: () => closeSheet("feedback") }, icSvg(IC_FB), "Invia un feedback su MILKeX"),
       h("button", { class: "mitem", onclick: () => closeSheet("guide") }, helpIcon(), "Guida"))),
@@ -861,6 +1038,7 @@ function viewerScreen(p) {
       const r = await getPdf(p, fresh);
       if (r.offline) toast("Senza rete: questo è il PDF salvato sul dispositivo");
       scr.data = r.data;
+      await lettore();
       const nd = await pdfjsLib.getDocument({ data: new Uint8Array(r.data.slice(0)), isEvalSupported: false }).promise;
       // un solo PDF aperto alla volta: quello della schermata precedente si chiude (le schermate si ricreano sempre)
       if (window.MX_PDF && window.MX_PDF !== nd) window.MX_PDF.destroy(); window.MX_PDF = doc = nd;
@@ -869,7 +1047,7 @@ function viewerScreen(p) {
       hl?.docChanged();
       if (p.jumpTo) { const j = p.jumpTo; p.jumpTo = null; scr.jumpTo = j; jumpToSection(j); }
     } catch (e) {
-      pages.replaceChildren(h("div", { class: "empty" }, icon("close"), h("div", {}, "Non riesco ad aprire il PDF: " + why(e))));
+      pages.replaceChildren(h("div", { class: "empty" }, icon("close"), h("div", {}, noNet(e) ? "Manca la rete e questo PDF non è ancora salvato sul dispositivo. Aprilo una volta con la rete per leggerlo anche offline." : "Non riesco ad aprire il PDF: " + why(e))));
     }
   };
   // pagine: segnaposto della giusta misura, disegnate solo quando entrano nello schermo
@@ -1437,7 +1615,7 @@ function quizScreen(p) {
   }
   const openSection = x => go(() => viewerScreen({ ...p, jumpTo: x }));
   let chi = null;
-  scr.onBack = () => !!chi?.back?.();   // la freccia del telefono fa come quella in alto: prima esce dal quiz, poi dal Test
+  scr.scorta = true; scr.onBack = () => !!chi?.back?.();   // la freccia del telefono fa come quella in alto: prima esce dal quiz, poi dal Test
   const run = () => window.MX_CHI ? chi = MX_CHI(body, { load, saveResult, saveQuestions, key: p.full + "#" + p.branch, openSection }) : body.replaceChildren(h("div", { class: "empty" }, "Aggiorna MILKeX Mobile per usare il Test."));
   setTimeout(run, 0);
   return scr;
@@ -1447,7 +1625,7 @@ function quizScreen(p) {
 async function start() {
   layers.splice(0).forEach(L => L.kill?.()); if (MOB) $("#app").inert = false;
   current?.leaving?.();
-  stack.length = 0; $("#app").replaceChildren(); current = null;
+  stack.length = 0; scorta = 0; uscendo = false; $("#app").replaceChildren(); current = null;
   // MILKeX Games: solo i giochi, aperti a tutti (niente GitHub, niente progetti)
   if (window.MX_GAMES) {
     // chi ha accesso a MILKeX può entrare con GitHub per ritrovare i progressi; gli altri giocano come sempre
@@ -1457,15 +1635,17 @@ async function start() {
     if (le) toast(decodeURIComponent(le[1]), 3600);
     codeLink();
     if (t) {
-      store.set(TK, decodeURIComponent(t[1]));
-      try { const me = await loadMe(); toast(`Collegato come @${me.login}: i progressi dei giochi sono gli stessi di MILKeX`, 4200); window.MX_SYNC && window.MX_SYNC(); }
-      catch (e) { store.set(TK, null); store.set(MEK, null); toast(e.message || "Accesso non riuscito", 5000); }
+      store.set(PK, null); store.set(TK, decodeURIComponent(t[1]));
+      try { await permesso(true); toast(`Collegato come @${store.get(MEK).login}: i progressi dei giochi sono gli stessi di MILKeX`, 4200); window.MX_SYNC && window.MX_SYNC(); }
+      catch (e) { toast(e.auth ? "Accesso non riuscito: " + e.message : "Accesso salvato, ma il server non risponde: riprovo da solo", 5000); }
     } else checkToken();
+    perso();
     return;
   }
   // collegamento dal codice QR del computer: il token arriva nel frammento (#t=…), che non lascia il dispositivo
   const m = location.hash.match(/[#&]t=([^&]+)/);
   const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  const nuova = !!m && decodeURIComponent(m[1]) !== token();   // l'icona sull'iPad riapre ogni volta l'indirizzo con la stessa chiave: non è un accesso nuovo
   if (m) store.set(TK, decodeURIComponent(m[1]));
   // accesso con GitHub annullato o non riuscito: lo si dice nella schermata di benvenuto
   const le = location.hash.match(/[#&]loginerr=([^&]+)/);
@@ -1479,8 +1659,21 @@ async function start() {
   if (!keep) { if (m || /[#&]t=/.test(location.hash)) history.replaceState(null, "", location.pathname); }
   else setTimeout(() => { if (/[#&]t=/.test(location.hash)) history.replaceState(history.state, "", location.pathname); }, 600000);
   if (!token()) { stack.push(() => welcomeScreen()); return show(welcomeScreen()); }
-  if (store.get(MEK) && !m) checkToken();
-  if (!store.get(MEK) || m) { try { await loadMe(); } catch (e) { if (e.auth || !store.get(MEK)) { store.set(TK, null); return show(welcomeScreen(e.message)); } } }
+  if (nuova) store.set(MEK, null);
+  if (store.get(MEK)) checkToken();   // già collegato: si apre subito, GitHub si controlla intanto
+  else {
+    const entra = async () => {
+      show(h("div", { class: "screen" }, h("div", { class: "scroll" }, h("div", { class: "empty", role: "status" }, "Mi collego a GitHub…"))));
+      try { await loadMe(); return true; }
+      catch (e) {
+        if (!noNet(e)) { store.set(TK, null); show(welcomeScreen(e.message)); return false; }
+        // manca solo la rete: l'accesso resta salvato e si riprova
+        show(h("div", { class: "screen" }, h("div", { class: "scroll" }, retryBox("GitHub non risponde. Controlla la connessione, e la VPN se è accesa, poi riprova.", () => start()))));
+        return false;
+      }
+    };
+    if (!await entra()) return;
+  }
   stack.push(homeScreen); show(homeScreen()); history.replaceState({ d: 1 }, "");
 }
 (function boot() {
@@ -1493,6 +1686,8 @@ async function start() {
   }
   start();
   if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => { });
+  if ("serviceWorker" in navigator && window.pdfjsLib) setTimeout(tieniApp, 4000);
+  if (window.MX_GAMES) setTimeout(tieniGiochi, 5000);
   // tornando sull'app aggiorna l'elenco
   document.addEventListener("visibilitychange", () => { if (!document.hidden && current?.refresh) current.refresh(); });
 })();
@@ -1502,9 +1697,10 @@ window.MX_PLAYGROUND = () => !!(current && current.classList.contains("lab"));
 window.MX_GH_TOKEN = () => token();
 window.MX_GH_LOGIN = () => (token() && (store.get(MEK) || {}).login) || "";   // il nome nei giochi di chi ha fatto l'accesso
 // accesso scaduto o revocato su GitHub: il dispositivo si scollega invece di dire «collegato» per sempre
-window.MX_GH_EXPIRED = () => { store.set(TK, null); store.set(MEK, null); };
-async function checkToken() {
+window.MX_GH_EXPIRED = () => { if (window.MX_GAMES) return checkToken(true); store.set(TK, null); store.set(MEK, null); };
+async function checkToken(forza) {
   if (!token() || !navigator.onLine) return;
+  if (window.MX_GAMES) return permesso(forza).then(() => { }, e => { if (e.auth) perso(); });
   try { const me = await gh("/user"); store.set(MEK, { login: me.login, name: me.name || me.login, avatar: me.avatar_url }); }
   catch (e) { if (e.auth) { toast(e.message, 6000); if (!window.MX_GAMES) start(); } }
 }
@@ -1515,12 +1711,12 @@ async function checkAppUpdate() {
     const cur = ((document.querySelector('script[src*="app.js"]') || {}).src || "").match(/[?&]v=([\w.]+)/)?.[1];
     if (!cur) return;
     const v = (await (await fetch("version.txt?t=" + Date.now(), { cache: "no-store" })).text()).trim();
-    if (!v || v === cur || document.getElementById("appupd")) return;
+    if (!/^[\d.]+$/.test(v) || v === cur || document.getElementById("appupd")) return;
     const bar = document.createElement("div"); bar.id = "appupd";
-    bar.innerHTML = `<span>È pronta MILKeX Mobile <b>${v}</b></span><button>Aggiorna ora</button>`;
+    bar.innerHTML = `<span>È pronta MILKeX ${window.MX_GAMES ? "Games" : "Mobile"} <b>${v}</b></span><button>Aggiorna ora</button>`;
     bar.querySelector("button").onclick = async () => {
       bar.querySelector("button").textContent = "Aggiorno…";
-      try { for (const k of await caches.keys()) await caches.delete(k); } catch { }
+      try { await caches.delete("milkex-mobile-shell"); } catch { }   // i PDF e i giochi salvati restano: li aggiornano tieniPdf e tieniGiochi
       try { const r = await navigator.serviceWorker?.getRegistration(); await r?.update(); } catch { }
       location.replace(location.pathname + "?v=" + v + location.hash);
     };
@@ -1645,9 +1841,9 @@ async function codeLink() {
 }
 if (window.MX_GAMES) { addEventListener("hashchange", codeLink); addEventListener("mxcodeout", () => toast("Il codice è stato cambiato su un altro dispositivo: qui i progressi restano, ma va collegato di nuovo", 6000)); }
 // MILKeX Games: copia e cancellazione dei propri dati (diritti degli articoli 15, 17 e 20 del GDPR)
-const myKeys = () => { const k = []; try { for (let i = 0; i < localStorage.length; i++) { const n = localStorage.key(i); if (/^milkex\./.test(n) || /^mx\.(gtoken|gme|theme|fx|privacy)/.test(n)) k.push(n); } } catch { } return k; };
+const myKeys = () => { const k = []; try { for (let i = 0; i < localStorage.length; i++) { const n = localStorage.key(i); if (/^milkex\./.test(n) || /^mx\.(gtoken|gpass|gpassat|gperso|gme|theme|fx|privacy)/.test(n)) k.push(n); } } catch { } return k; };
 function saveMyData() {
-  const o = {}; for (const k of myKeys()) if (!/token|games\.code/.test(k)) o[k] = localStorage.getItem(k);   // la chiave di GitHub e il codice personale non vanno in un file
+  const o = {}; for (const k of myKeys()) if (!/token|gpass|games\.code/.test(k)) o[k] = localStorage.getItem(k);   // la chiave di GitHub e il codice personale non vanno in un file
   const a = h("a", { href: URL.createObjectURL(new Blob([JSON.stringify({ sito: "MILKeX Games", creato: new Date().toISOString(), dati: o }, null, 2)], { type: "application/json" })), download: "milkex-games-dati.json" }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
 async function wipeMyData() {
@@ -1661,6 +1857,20 @@ async function wipeMyData() {
   } catch (e) { toast("Non ho cancellato niente: " + (e.message || "server non raggiungibile"), 4200); return; }
   for (const k of myKeys()) try { localStorage.removeItem(k); } catch { }
   toast("Dati cancellati", 1500); setTimeout(() => location.replace(location.pathname), 1200);
+}
+// l'accesso non vale più: prima si giocava senza saperlo, e i progressi restavano solo qui
+function perso() {
+  if (token() || !store.get("gperso") || document.querySelector(".pvn.gpr")) return;
+  const chiudi = () => { store.set("gperso", null); n.remove(); }, chi = store.get("gperso");
+  const n = h("div", { class: "pvn gpr", role: "alert" }, h("span", {}, h("b", {}, chi === "1" ? "Non sei più collegato a GitHub. " : `Non sei più collegato come @${chi}. `), "Finché non rientri, i progressi restano solo su questo dispositivo. Rientrando si uniscono a quelli salvati."),
+    h("div", {}, h("button", { type: "button", onclick: entraGitHub }, "Rientra"), h("button", { type: "button", class: "gno", onclick: chiudi }, "Non ora")));
+  document.body.append(n);
+}
+// sotto ai giochi: dove finiscono i progressi, sempre in vista
+function statoSalvataggi() {
+  const b = h("button", { type: "button", class: "lab-lnk lab-conto", onclick: () => gamesSettings() });
+  const di = () => { const me = token() && (store.get(MEK) || {}).login; b.textContent = navigator.onLine === false ? "Senza rete: i progressi restano qui" + (token() || window.MX_CODE && window.MX_CODE.get() || window.MX_CODA && window.MX_CODA() ? " e si caricano dopo" : "") : token() ? "Progressi salvati su " + (me ? "@" + me : "GitHub") : window.MX_CODE && window.MX_CODE.get() ? "Progressi salvati col codice" : "Progressi solo su questo dispositivo"; };
+  di(); setTimeout(di, 1500); for (const t of ["mxconto", "online", "offline"]) addEventListener(t, di); return b;
 }
 // prima visita: solo un'informazione, perché non c'è niente per cui serva un consenso
 function privacyNote() {
@@ -1679,14 +1889,14 @@ async function gamesSettings() {
     h("b", {}, "Utente di MILKeX?"),
     me ? h("p", {}, `Sei collegato${me.login ? " come @" + me.login : ""}: i giochi hanno gli stessi progressi di MILKeX sul computer e sul telefono.`)
        : h("p", {}, "Se hai accesso a MILKeX, entra con GitHub per ritrovare qui gli stessi progressi del computer e del telefono. Per giocare non serve."),
-    me ? h("button", { class: "cta ghost", type: "button", onclick: () => { store.set(TK, null); store.set(MEK, null); toast("Account scollegato: i progressi restano su questo dispositivo"); document.querySelector(".sheet-back")?.click(); } }, "Scollega l'account")
-       : h("button", { class: "cta ghbtn", type: "button", onclick: () => { location.href = AUTH_URL + "/login?r=" + encodeURIComponent(location.origin + location.pathname); } }, "Accedi con GitHub"),
+    me ? h("button", { class: "cta ghost", type: "button", onclick: () => { for (const k of [PK, TK, MEK, "gpassat", "gperso"]) store.set(k, null); dispatchEvent(new Event("mxconto")); toast("Account scollegato: i progressi restano su questo dispositivo"); document.querySelector(".sheet-back")?.click(); } }, "Scollega l'account")
+       : h("button", { class: "cta ghbtn", type: "button", onclick: entraGitHub }, "Accedi con GitHub"),
     me ? syncBox() : null);
   const mydata = h("div", { class: "gacct" }, h("b", {}, "I tuoi dati"),
     h("p", {}, "Progressi e impostazioni stanno su questo dispositivo; in rete ci sono solo soprannome, punteggi e, con il codice o l'account, i salvataggi. ", h("a", { href: "privacy.html" }, "Privacy, cookie e regole")),
     h("div", { class: "pvb" }, h("button", { class: "cta ghost", type: "button", onclick: saveMyData }, "Scarica i miei dati"), h("button", { class: "cta ghost", type: "button", onclick: () => wipeMyData() }, "Cancella i miei dati")));
   const nomeB = h("div", {}, inp), F = !me && window.MX_NAME_FIELD && window.MX_NAME_FIELD(inp, cur);
-  const v = await sheet("Impostazioni", h("div", {}, ecoBox(),
+  const v = await sheet("Impostazioni", h("div", {}, ecoBox(), offlineBox(),
     me ? h("p", {}, "Nelle classifiche e nelle partite online compari con il nome del tuo account GitHub", me.login ? h("b", {}, " @" + me.login) : "", ". Lo prendono da soli tutti i giochi e da qui non si cambia.") : h("p", {}, "Il nome con cui compari nelle classifiche e nelle partite online, insieme agli utenti di MILKeX (quelli con la μ). Lo vedono tutti: meglio un soprannome che il tuo nome vero."), me ? null : nomeB, me ? null : codeBox(() => { let n = ""; try { n = localStorage.getItem("milkex.games.name") || ""; } catch { } if (inp.value === cur) inp.value = n; cur = n; if (F) F.dico(""); }), acct, mydata),
     me ? [{ label: "Chiudi", ghost: true }] : [{ label: "Salva", value: "ok" }, { label: "Chiudi", ghost: true }]);
   if (v !== "ok" || me) return;
@@ -1708,7 +1918,7 @@ function gamesScreen() {
     ? h("div", { class: "lab-bar" }, logo("mini"), h("h1", {}, h("span", { html: 'MIL<span class="lxk">K</span><span class="lxe">e</span>X Games' }), h("small", {}, "giochi di fisica per le pause")),
         ic(trophyButton()), ic(themeButton()), ingranaggio(gamesSettings))
     : h("div", { class: "lab-bar" }, ic(h("button", { "aria-label": "Indietro", onclick: () => history.back() }, backIcon())), h("h1", { class: "tex" }, "Giochi", h("small", {}, "per le pause dallo studio")), ic(trophyButton()), ingranaggio(() => sheet("Impostazioni dei giochi", ecoBox(), [{ label: "Chiudi", ghost: true }])));
-  const piede = () => window.MX_GAMES ? [h("button", { type: "button", class: "lab-lnk", onclick: feedbackSheet }, "Invia un feedback"), h("a", { class: "lab-lnk", href: "privacy.html" }, "Privacy, cookie e regole")] : null;
+  const piede = () => window.MX_GAMES ? [statoSalvataggi(), h("button", { type: "button", class: "lab-lnk", onclick: feedbackSheet }, "Invia un feedback"), h("a", { class: "lab-lnk", href: "privacy.html" }, "Privacy, cookie e regole")] : null;
   (function put(n) { if (window.MX_LAB && box.parentNode) window.MX_LAB.casa(box, { piede, eco: false, guida: window.MX_GAMES ? h("span", { class: "lab-guida" }) : ic(helpButton()) }); else if (n < 200) setTimeout(put, 50, n + 1); })(0);   // milk-lab.js può arrivare dopo
   return h("div", { class: "screen s-games mxlab" }, bar, box);
 }
@@ -1721,13 +1931,15 @@ function labScreen() {
   const scr = h("div", { class: "screen" },
     h("div", { class: "bar" }, h("button", { class: "round", "aria-label": "Indietro", onclick: () => history.back() }, backIcon()),
       h("h1", {}, h("span", { class: "hd" }, "Mumù"), h("span", { class: "hl" }, "Mimì"), h("small", {}, h("span", { class: "hd" }, "nel mondo astronomico"), h("span", { class: "hl" }, "nel mondo quantistico"))), MOB ? helpButton() : null, themeButton()),
-    h("div", { class: "labhint" }, h("span", { class: "hd" }, "Prendi la mucca e lanciala"), h("span", { class: "hl" }, "Spara a Mimì e ai suoi fotoni · ? per la guida")));
-  let M = null;
+    h("div", { class: "labhint" }, h("span", { class: "hd" }, "Lancia Mumù sulle stelle, in ordine · ? per la guida"), h("span", { class: "hl" }, "Spara a Mimì e ai suoi fotoni · ? per la guida")));
+  let M = null, fuori = false;
   const entra = () => { if (M) { M.via(); M = null; } scr.classList.add("lab"); }, via = n => ({ n, pri: 1, k: "go", go: entra });
   const menu = solo => { scr.classList.remove("lab"); if (M) M.via();
-    M = window.MX_LAB.menu(scr, { id: "lab", t: "Mimì e Mumù nel mondo della fisica", casse: "lab", solo, esci: () => solo ? entra() : history.back(),
+    M = window.MX_LAB.menu(scr, { id: "lab", t: "Mimì e Mumù nel mondo della fisica", casse: "lab", solo, esci: () => { if (solo) return entra(); fuori = true; history.back(); },
       tasti: [via("Entra"), { n: "Che cosa si può fare", k: "help", go: () => M.foglio({ t: "Che cosa si può fare", html: REGOLE(), tasti: [via("Entra")] }) }] }); };
   scr.guida = () => menu({ t: "Che cosa si può fare", html: REGOLE(), tasti: [via("Ho capito")], dietro: entra });   // dal «?» comune, a laboratorio aperto
+  // la freccia: dalle casse al menu, da una pagina al menu, dal laboratorio aperto al menu; dal menu si esce
+  scr.scorta = true; scr.onBack = () => { if (fuori) return false; if (window.MX_LAB?.inVolo()) return true; if (window.MX_CHEST?.isOpen()) { MX_CHEST.indietro(); return true; } if (M) return M.indietro(); if (!window.MX_LAB) return false; menu(); return true; };
   scr.leaving = () => { if (M) { M.via(); M = null; } };
   if (window.MX_LAB) { menu(); requestAnimationFrame(() => M?.e.querySelector(".pri")?.focus({ preventScroll: true })); } else entra();
   return scr;
@@ -1764,7 +1976,7 @@ if (window.visualViewport) {
     { t: "Il PDF del progetto", d: "Scorri per leggere, allarga con due dita per ingrandire." },
     { el: '.s-view [aria-label="Indietro"]', t: "Indietro", d: "Torna alla schermata di prima." },
     { el: '.s-view [aria-label="Cerca nel PDF"]', t: "Cerca", d: "Trova una parola nel PDF e passa da un risultato all'altro." },
-    { el: '.s-view [aria-label="Scarica"]', t: "Scarica", d: "Salva il PDF sul dispositivo, anche per leggerlo offline." },
+    { el: '.s-view [aria-label="Scarica"]', t: "Scarica", d: "Salva una copia del PDF fra i tuoi file. Per leggerlo qui senza rete non serve: ci pensa «PDF offline», nelle impostazioni dell'account." },
     { el: '.s-view [aria-label="Altro"]', t: "Altro", d: "Gli strumenti per evidenziare, la guida e, se il progetto li ha, riepiloghi ed esercizi fatti con l'AI. Nei tuoi progetti da qui inviti un collega." },
     { el: '.s-view .dock button:first-child', t: "Indice", d: "Salta a un capitolo o a un paragrafo." },
     { el: '.s-view [aria-label="Test del χ²"]', t: "Test del χ²", d: "Un quiz a tempo sugli argomenti del progetto." },

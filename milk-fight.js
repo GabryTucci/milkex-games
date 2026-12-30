@@ -1547,8 +1547,9 @@ if (TOUCH) { const m = mine(), due = spK() === "2", k = due ? "s2" : "s1", r = M
     if (!G.revived && window.MX_QUIZ) {   // la prima sconfitta si può recuperare rispondendo a una domanda
       G.revived = true; SFX("sbagliato");
       setTimeout(() => {
-        const host = document.createElement("div"); over.replaceChildren(host);
+        if (M0 || box.hidden) return; const host = document.createElement("div"); over.replaceChildren(host);
         window.MX_QUIZ(host, ok => {
+          if (M0 || box.hidden) return;   // nel frattempo si è tornati alla scelta
           if (ok === "restart") { over.innerHTML = ""; if (KX) KX.earn("fight", 10); return scelta(); }
           if (!ok) { over.innerHTML = ""; return endScreen(false); }
           over.innerHTML = "";
@@ -1664,6 +1665,19 @@ if (TOUCH) { const m = mine(), due = spK() === "2", k = due ? "s2" : "s1", r = M
       document.documentElement.classList.remove("mxplaying", "mxfight"); document.documentElement.style.overflow = "";
     });
   }
+  // un passo indietro con la freccia del telefono: prima la pausa, poi la scelta della mucca. Online si chiede, e per lasciare serve il tasto
+  window.MX_FIGHT_BACK = () => {
+    if (box.hidden) return; if (M0) return false; if (!G) return false;
+    if (G.net && G.phase !== "over") {
+      const p = over.querySelector("#ftNo"); if (p) { p.click(); return true; } if (!G.A) { const c = G.roster ? "net2" : "net"; NET.quit(); G = null; over.innerHTML = ""; scelta(c); return true; }
+      over.innerHTML = `<div><h2>Lasci l'incontro?</h2><p>Online l'incontro non si ferma, e se esci vince l'altra parte.</p><button class="ghost" id="ftSi" type="button">Lascia</button> <button class="go" id="ftNo" type="button">Continua</button></div>`;
+      over.querySelector("#ftNo").onclick = () => { over.innerHTML = ""; }; over.querySelector("#ftSi").onclick = () => { const c = G && G.roster ? "net2" : "net"; NET.quit(); G = null; over.innerHTML = ""; scelta(c); }; return true;
+    }
+    if (G.phase === "fight" && !G.paused) { pause(true); return true; }
+    if (G.phase === "cine" && !G.paused) { cineSkip(); return true; } if (G.phase === "intro") return true;
+    const s = over.querySelector("#ftSel,#ftQuit"); box.querySelectorAll(".mxcd").forEach(x => x.remove()); if (s) s.click(); else { G.paused = false; G.phase = "over"; NET.quit(); scelta(); }
+    return true;
+  };
   window.MX_FIGHT_CLOSE = close; window.MX_FIGHT_TEST = { get G() { return G; }, press, release, now, passo: ms => { CK += ms; if (G.phase === "intro" && CK - G.t0 > 1500) G.phase = "fight"; if (G.phase === "fight") { G.timer -= ms / 1000; if (G.timer <= 0) timeUp(); } if (G.phase !== "cine") update(ms, CK); } };
   window.MX_FIGHT_OPEN = () => withVeil(() => {
     document.documentElement.classList.add("mxplaying", "mxfight"); document.documentElement.style.overflow = "hidden";

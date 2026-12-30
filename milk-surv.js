@@ -686,6 +686,7 @@ html.mxsurv{overflow:hidden}`;
   // ------------------------------------------------------------------ apertura e chiusura
   const RC = document.documentElement.classList, sndB = $("#svS"), sndOn = () => ls.get("milkex.sound") !== "0";
   function close() { if (box.hidden) return; viaMenu(); NET.quit(); keep(); G = null; shopT = ""; calm(); FRA.via(raf); raf = 0; over.replaceChildren(); box.hidden = true; RC.remove("mxplaying", "mxsurv"); }
+  window.MX_SURV_BACK = () => { if (box.hidden) return; if (M0 || !G) return false; if (shopT) closeShop(); else if (G.over) home(); else if (!G.paused) pause(); else if (G.net) resume(); else $("#c")?.click(); return true; };   // online la freccia non fa mai lasciare la partita: c'è il tasto
   $("#svH").onclick = () => { SFX("clic"); if (G && !G.over && !G.paused) return pause(); if (G) return home(); close(); };
   $("#svP").onclick = () => { SFX("clic"); pause(); }; $("#svB").onclick = () => { SFX("clic"); shopT ? closeShop() : shop(); };
   const sndPaint = () => { sndB.innerHTML = svg(sndOn() ? "snd" : "mute"); sndB.setAttribute("aria-pressed", String(sndOn())); }; sndB.onclick = () => { ls.set("milkex.sound", sndOn() ? "0" : "1"); sndPaint(); SFX("clic"); };

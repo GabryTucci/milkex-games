@@ -790,6 +790,11 @@ html.mxmuule .gamebtn{display:none!important}html.mxeco .mxml .nd.now::before{an
   const veil = f => window.MX_VEIL && !RC.contains("noanim") ? window.MX_VEIL(f) : f();
   function close() { if (box.hidden) return; veil(() => { manca = null; viaMenu(); stopG(); hide(); box.hidden = true; map.innerHTML = ""; RC.remove("mxplaying", "mxmuule"); document.documentElement.style.overflow = ""; }); }
   $(".mxhome").onclick = e => { e.stopPropagation(); close(); };
+  window.MX_MUULE_BACK = () => {
+    if (box.hidden) return; if (M0) return false;
+    if (!ov.hidden) { const x = ov.querySelector("[data-x]"); if (x) x.click(); else { if (G && G.S.over) showMap(G.id); hide(); } } else if (G) { if (!G.busy) leave(); } else menu();
+    return true;
+  };
   window.MX_MUULE_CLOSE = close; window.MX_MUULE_OPEN = () => veil(() => { D = load(); RC.add("mxplaying", "mxmuule"); document.documentElement.style.overflow = "hidden"; box.hidden = false; if (skyGo) skyGo(); imgs(); if (window.MX_LAB.inVolo()) { manca = showMap; menu(); window.MX_LAB.dopo(() => { const f = manca; manca = null; if (f) f(); }); } else { showMap(); menu(); }   /* disegnare la mappa è lungo: se il menu arriva in volo dalla stanza la si prepara all'arrivo */ if (window.MX_SFX_PRELOAD) window.MX_SFX_PRELOAD("clic", "nightmare-colpito", "nightmare-raccolto", "nightmare-sparo", "lab-cannone", "mimi-tunnel", "record"); });
   window.MX_MUULE_TEST = { E, LEV, get G() { return G; }, begin, move, busy: () => !!(G && G.busy), svg: k => SRC[k] };
 })();

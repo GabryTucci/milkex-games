@@ -21,7 +21,7 @@
     { id: "surv", n: "Muurvivor", go: () => window.MX_SURV && window.MX_SURV() },
     { id: "fight", n: "Muurtal Kombat", go: () => window.MX_FIGHT && window.MX_FIGHT() },
     { id: "chess", n: "Muu-Chess", sospesa: () => { const d = js("milkex.chess.game"); return d && d.mv ? (d.mv.length >> 1) + 1 : 0; }, go: () => window.MX_CHESS && window.MX_CHESS() },
-    { id: "sid", n: "Sidereus Muuuuncius", iniziata: () => { const d = js("milkex.sidereus"); return !!(d && d.disc && Object.keys(d.disc).length); }, go: () => window.MX_SIDEREUS && window.MX_SIDEREUS() },
+    { id: "sid", n: "Sidereus Muuncius", iniziata: () => { const d = js("milkex.sidereus"); return !!(d && d.disc && Object.keys(d.disc).length); }, go: () => window.MX_SIDEREUS && window.MX_SIDEREUS() },
     { id: "lab", n: "Mimì e Mumù nel mondo della fisica", go: () => window.MX_LAB_GO && window.MX_LAB_GO() }];
   const by = id => G.find(g => g.id === id);
   // l'ultimo gioco aperto: { id, t }, solo su questo dispositivo (è scritto in mobile/privacy.html)
@@ -256,6 +256,8 @@
     // la partita sotto non deve sentire né dita né tasti; Esc in una pagina torna al menu
     for (const n of ["pointerdown", "pointermove", "pointerup", "touchstart", "touchmove", "touchend", "mousedown", "click", "wheel"]) g.addEventListener(n, e => e.stopPropagation(), { passive: true });
     const esc = () => { if (foglio) (foglio.dietro || casa)(); else torna(() => o.esci()); }; g.addEventListener("keydown", e => { if (e.key === "Escape") { e.stopPropagation(); esc(); } else if (e.key !== "Tab") e.stopPropagation(); });
+    // la freccia del telefono (MX_INDIETRO, in milk-game.js): da una pagina a quella prima; dal menu risponde false e si esce dal gioco. f.gesto: dove porta la freccia, se non è lo stesso posto di Esc
+    g.indietro = () => { if (!foglio) return false; (foglio.gesto || foglio.dietro || (o.tasti && o.tasti.length ? casa : o.esci))(); return true; };
     // se il tasto premuto è sparito dalla pagina il fuoco non è più qui dentro: Esc vale lo stesso
     const fuori = e => { if (e.key === "Escape" && !chiuso && e.target === document.body && !(window.MX_CHEST && window.MX_CHEST.isOpen())) { e.stopImmediatePropagation(); esc(); } }; document.addEventListener("keydown", fuori, true);
     const tasto = (b, i) => el("button", { type: "button", class: "lab-btn" + (b.pri ? " pri" : ""), "data-k": b.k, disabled: b.no, onclick: () => { if (!foglio) scelto = i; if (window.MX_SFX) window.MX_SFX("clic"); b.go(); } }, b.pri && !foglio && via(), b.n);
@@ -285,7 +287,7 @@
     box.querySelectorAll(":scope>.gm").forEach(x => x.via ? x.via() : x.remove()); box.append(g); box.classList.add("gm-on");
     const a = new ResizeObserver(() => { forma(); monta(); }), b = new MutationObserver(() => monta()); a.observe(box); b.observe(RAD, { attributes: true, attributeFilter: ["data-theme"] }); if (document.fonts) document.fonts.ready.then(() => { if (!chiuso) monta(1); });
     g.via = () => { if (chiuso) return; chiuso = true; document.removeEventListener("keydown", fuori, true); a.disconnect(); b.disconnect(); if (g.contains(document.activeElement)) document.activeElement.blur(); g.remove(); if (!box.querySelector(":scope>.gm")) box.classList.remove("gm-on"); };
-    if (o.solo) pagina({ indietro: false, ...o.solo }); else casa(); return { e: g, via: g.via, foglio: pagina, casa, get aperto() { return !chiuso; } };
+    if (o.solo) pagina({ indietro: false, ...o.solo }); else casa(); return { e: g, via: g.via, indietro: g.indietro, foglio: pagina, casa, get aperto() { return !chiuso; } };
   }
 
   const voce = ([n, f, d]) => `<div><b>${n}</b><em>${f}</em><span>${d}</span></div>`;
@@ -293,13 +295,14 @@
   const regole = () => {
     const mimi = `<h3>Mimì, nel mondo quantistico (tema chiaro)</h3><div class="chp-el gm-voci">${[
       ["La mucca", "Eₙ → E₁ + ħω", "Colpita sale di un livello, poi ricade a terra ed emette un fotone. Se la colpisci ancora mentre è in alto sale di più, fino a E₅, e il fotone cambia colore."],
-      ["Spettro del giorno", "ν = ΔE / h", "Colpisci i fotoni con il cannone prima che scappino: rosso, giallo, verde e viola. Con le quattro righe complete guadagni 60 muuoni, una volta al giorno."],
+      ["Spettro del giorno", "ν = ΔE / h", "Ogni giorno un elemento diverso, con i colori delle sue righe vere. Colpisci i fotoni con il cannone nell'ordine indicato: il salto da E₂ dà la riga meno energetica, quello da E₅ la più energetica. Fuori ordine non conta. Completo vale 60 muuoni, una volta al giorno."],
       ["Cannone all'uranio", "E = hν", "Tocca l'icona e il cannone compare in basso al centro. La canna segue il puntatore; col dito, tieni premuto e trascina. Vicino alla mucca o a un fotone la mira si aggancia: lascia per sparare un proiettile."],
       ["Scatola di Schrödinger", "|ψ⟩ = α|viva⟩ + β|morta⟩", "Trascinala sulla mucca per chiuderla dentro. Tocca la scatola per aprirla e far uscire la mucca."],
       ["Scanner a raggi X", "|α|² = |β|² = ½", "Compare quando la mucca è nella scatola. Passalo sopra: ogni passaggio è una nuova misura, viva o morta, 50% e 50%."]].map(voce).join("")}</div>`;
     const mumu = `<h3>Mumù, nel mondo astronomico (tema scuro)</h3><div class="chp-el gm-voci">${[
-      ["Mumù astronauta", "p = m v", "Prendila e lanciala: vola nella direzione in cui la lasci e rimbalza piano sui bordi dello schermo."],
-      ["Gravità delle galassie", "F = G m M / r²", "Se passa vicino a una galassia o a una nebulosa, la gravità la attira: può entrare in orbita e girarci intorno."]].map(voce).join("")}</div>`;
+      ["Mumù astronauta", "p = m v", "Prendila e lanciala: vola nella direzione in cui la lasci e rimbalza sui bordi. Dopo tre rimbalzi torna a galleggiare."],
+      ["Costellazione di oggi", "12 costellazioni vere", "Ogni giorno una costellazione diversa. Lancia Mumù sulle stelle nell'ordine indicato: la prossima è quella fra i quattro angoli arancioni. Completa vale 60 muuoni, una volta al giorno."],
+      ["Buco nero", "F = G m M / r²", "La gravità curva i lanci che gli passano vicino: usala per girargli intorno. Chi supera l'orizzonte non torna, e Mumù ricomincia dal suo posto. Le stelle già toccate restano."]].map(voce).join("")}</div>`;
     return `<p>Nessuna classifica e nessuna fine: si prova e si guarda che cosa succede. Il tasto del tema cambia mondo.</p>` + (document.documentElement.dataset.theme === "dark" ? mumu + mimi : mimi + mumu); };
 
   const ridisegna = () => document.querySelectorAll(".mxlab .lab-box").forEach(b => b.lab && b.lab());

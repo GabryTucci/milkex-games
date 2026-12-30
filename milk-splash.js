@@ -281,8 +281,9 @@ ${still ? "#splash .sp-name,#splash .sp-sub,#splash .sp-bar,#splash .sp-bar i,#s
     const b = document.createElement("div"); b.setAttribute("role", "alert");
     b.style.cssText = "position:fixed;left:24px;right:24px;bottom:calc(40px + env(safe-area-inset-bottom,0px));z-index:3;text-align:center;font:15px/1.5 system-ui,sans-serif";
     b.innerHTML = '<p style="margin:0 0 12px">Il caricamento non va avanti. Controlla la connessione e riprova.</p><button type="button" style="min-height:44px;padding:0 22px;border:0;border-radius:8px;font:500 15px system-ui,sans-serif;background:' + (dark ? "#f2914f;color:#1d1222" : "#b8511a;color:#fffcf6") + '">Ricarica</button>';
-    b.querySelector("button").onclick = async () => {   // solo i file dell'app in cache: partite e impostazioni restano
-      try { await caches.delete("milkex-mobile-shell"); for (const r of await navigator.serviceWorker.getRegistrations()) if (new URL("./", location.href).href === r.scope) await r.unregister(); } catch (e) { }
+    b.querySelector("button").onclick = async () => {   // solo i file dell'app in cache: partite e impostazioni restano 
+      try { if (!(await fetch("version.txt?t=" + Date.now(), { cache: "no-store" })).ok) throw 0;   // senza rete le copie salvate sono l'unico modo di aprire l'app
+        for (const k of await caches.keys()) if (k === "milkex-mobile-shell" || k.startsWith("milkex-games-") && window.MX_GAMES) await caches.delete(k); for (const r of await navigator.serviceWorker.getRegistrations()) if (new URL("./", location.href).href === r.scope) await r.unregister(); } catch (e) { }
       location.reload(); };
     sp.append(b);
   }, 12000);

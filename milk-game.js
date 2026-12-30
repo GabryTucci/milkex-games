@@ -916,23 +916,60 @@ html.mxplaying.mxmini{overflow:auto!important}
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   // MILKeX Games: orario firmato dal server all'apertura, rimandato con il punteggio (il server scarta quelli impossibili)
   let ticket = "";
-  const getTicket = () => { if (window.MX_GAMES && !ticket) fetch(SCORES + "?ticket=1").then(r => r.json()).then(j => { ticket = ticket || j.ticket || ""; }).catch(() => { }); };
+  const TIENI = "milkex.games.ticket";   // un orario firmato resta sul dispositivo: serve ai punteggi fatti senza rete. Si cambia ogni trenta giorni
+  const orario = () => { try { return localStorage.getItem(TIENI) || ""; } catch { return ""; } };
+  const getTicket = () => window.MX_GAMES && !ticket ? fetch(SCORES + "?ticket=1").then(r => r.json()).then(j => { ticket = ticket || j.ticket || ""; if (ticket && !(Date.now() - parseInt(orario(), 36) < 30 * 864e5)) try { localStorage.setItem(TIENI, ticket); } catch { } }).catch(() => { }) : Promise.resolve();
   setTimeout(getTicket, 0); addEventListener("online", getTicket);
-  async function scoreCall(game, score, name) {
+  // ---------- punteggi in attesa: ogni punteggio si segna prima di mandarlo e si toglie quando il server risponde. Senza rete, o chiudendo prima, parte più tardi
+  const CODA = "milkex.games.coda";
+  const coda = () => { try { const v = JSON.parse(localStorage.getItem(CODA)); return v && typeof v === "object" && !Array.isArray(v) ? v : {}; } catch { return {}; } };
+  const scriviCoda = c => { try { if (Object.keys(c).length) localStorage.setItem(CODA, JSON.stringify(c)); else localStorage.removeItem(CODA); } catch { } dispatchEvent(new Event("mxconto")); };
+  const inCoda = (g, s) => { const c = coda(), o = c[g]; if (!o || s > o.s) { c[g] = { s, t: o && o.t || orario() || ticket || undefined }; scriviCoda(c); } };
+  const viaCoda = (g, s) => { const c = coda(); if (c[g] && c[g].s <= s) { delete c[g]; scriviCoda(c); } };
+  const senzaRete = e => e instanceof TypeError || e instanceof SyntaxError || e && (e.stato >= 500 || e.stato === 429);   // SyntaxError: una rete che chiede l'accesso risponde con una sua pagina
+  const attesa = () => window.AbortSignal && AbortSignal.timeout ? { signal: AbortSignal.timeout(15000) } : {};
+  window.MX_CODA = () => Object.keys(coda()).length;
+  let mando = null;
+  window.MX_CODA_GO = () => mando || (mando = (async () => {
+    let n = 0; const nome = window.MX_NAME(); if (navigator.onLine === false || window.MX_GAMES && !nome && !ghTok()) return 0;
+    if (window.MX_CODA() && !orario()) await getTicket();
+    for (const [g, o] of Object.entries(coda())) {
+      if (o.no > Date.now() && o.n === nome) continue;   // rifiutato da poco con questo nome
+      if (g === "mondi") { if (await window.MX_MONDI_SCORE()) n++; continue; }
+      try { await scoreCall(g, o.s, nome || null, o.t || orario()); n++; }
+      catch (e) { if (senzaRete(e)) break; const c = coda(); if (c[g]) { c[g].no = Date.now() + 36e5; c[g].n = nome; c[g].k = (c[g].k || 0) + 1; if (c[g].k > 24) delete c[g]; scriviCoda(c); } }
+    }
+    return n;
+  })().finally(() => { mando = null; }));
+  async function scoreCall(game, score, name, orarioDi) {
+    if (!score) return chiamaPunti(game, score, name);
+    inCoda(game, score);
+    const j = await chiamaPunti(game, score, name, orarioDi).catch(e => { throw e && (e.name === "TimeoutError" || e.name === "AbortError") ? new TypeError("rete") : e; });
+    viaCoda(game, score); return j;
+  }
+  async function chiamaPunti(game, score, name, orarioDi) {
     if (!score) getTicket();
     if (window.MX_GH_TOKEN || window.MX_GAMES) {   // dal browser direttamente al Worker
       const hd = { "Content-Type": "application/json" };
       if (window.MX_GH_TOKEN && window.MX_GH_TOKEN()) hd.Authorization = "Bearer " + window.MX_GH_TOKEN();   // su MILKeX Games solo chi ha fatto l'accesso
-      const r = score ? await fetch(SCORES, { method: "POST", headers: hd, body: JSON.stringify({ game, score, name, pid: window.MX_GAMES ? mxPid() : undefined, ticket: ticket || undefined }) }) : await fetch(SCORES + "?game=" + game);
+      const r = score ? await fetch(SCORES, { method: "POST", headers: hd, body: JSON.stringify({ game, score, name, pid: window.MX_GAMES ? mxPid() : undefined, ticket: orarioDi || ticket || undefined }), ...attesa() }) : await fetch(SCORES + "?game=" + game);
       const j = await r.json(); if (r.status === 401 && j.expired && window.MX_GH_EXPIRED) window.MX_GH_EXPIRED();
-      if (!r.ok) throw Object.assign(new Error(j.error || ""), { preso: !!j.preso });
+      if (!r.ok) throw Object.assign(new Error(j.error || ""), { preso: !!j.preso, stato: r.status });
       return { me: (j.me && j.me.name) || name || "", top: j.top.map(x => ({ login: x.name, score: x.score, milkex: x.milkex })) };
     }
     // MILKeX sul computer: passa dal server, che firma con l'account GitHub dell'utente
-    const r = await fetch("/api/score?game=" + (game === "mimi" || game === "sid" || game === "fight" || game === "chess" || game === "muule" || game === "surv" || game === "surv2" || game === "kart" ? game : ""), score ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ score }) } : {});
-    const j = await r.json(); if (!r.ok) throw new Error(j.error || "");
+    const r = await fetch("/api/score?game=" + (game === "mimi" || game === "sid" || game === "fight" || game === "chess" || game === "muule" || game === "mondi" || game === "surv" || game === "surv2" || game === "kart" ? game : ""), score ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ score }) } : {});
+    const j = await r.json(); if (!r.ok) throw Object.assign(new Error(j.error || ""), { stato: r.status });
     return j;
   }
+  // Mimì e Mumù nel Muultiverso: in classifica va la somma dei voti migliori, livello per livello. Chi ha finito un livello prima che ci fossero i voti prende il minimo, 18
+  const mondiVoti = () => { try { const v = JSON.parse(localStorage.getItem("milkex.mondi")); return v && v.v === 1 ? Object.values(v.l || {}).reduce((s, q) => s + Math.max(18, Math.min(31, q[4] || 0)), 0) : 0; } catch { return 0; } };
+  // si manda a fine livello e aprendo la classifica, solo se è cambiata; senza un nome si aspetta che venga scelto
+  window.MX_MONDI_SCORE = async () => {
+    const s = mondiVoti(), nome = window.MX_NAME(), segno = nome + ":" + s; if (!s || window.MX_GAMES && !nome && !ghTok()) return null;
+    try { if (localStorage.getItem("milkex.mondi.sent") === segno) { viaCoda("mondi", s); return null; } } catch { }
+    try { const j = await scoreCall("mondi", s, nome || null); try { localStorage.setItem("milkex.mondi.sent", segno); } catch { } return j; } catch { return null; }
+  };
   // ---------- progressi in comune: chi ha accesso a MILKeX ritrova le stesse partite sul computer, sul telefono e su MILKeX Games.
   // Chi gioca su MILKeX Games senza account può creare un codice personale (MX_CODE, più sotto); senza codice i progressi restano sul dispositivo.
   const SAVES = SCORES.replace(/scores$/, "saves"), SYNC_KEYS = ["milkex.sidereus", "milkex.flappy", "milkex.invaders", "milkex.chess", "milkex.muule", "milkex.mondi", "milkex.surv", "milkex.surv2", "milkex.surv.w", "milkex.kart", "milkex.kart.best", "milkex.chest"];
@@ -988,12 +1025,14 @@ html.mxplaying.mxmini{overflow:auto!important}
     const M = JSON.parse(JSON.stringify(ra !== rb ? (ra > rb ? A : B) : (tot(A) >= tot(B) ? A : B)));
     M.seen = Object.assign({}, A.seen, B.seen, A.disc, B.disc); M.gold = uni(A.gold, B.gold);
     M.nobel = mx(A.nobel, B.nobel); M.past = mx(A.past, B.past); M.runs = mx(ra, rb);
+    // albero, premi delle storie alternative e tappe della Frontiera sono per sempre: restano tutti quelli presi su ogni dispositivo
+    M.tree = uni(A.tree, B.tree); M.premi = uni(A.premi, B.premi); M.front = {}; for (const k of new Set([...Object.keys(A.front || {}), ...Object.keys(B.front || {})])) M.front[k] = mx((A.front || {})[k], (B.front || {})[k]);
     M.clicks = mx(A.clicks, B.clicks); M.done = mx(A.done, B.done);
     M.quiz = { ok: mx(A.quiz && A.quiz.ok, B.quiz && B.quiz.ok), ko: mx(A.quiz && A.quiz.ko, B.quiz && B.quiz.ko) };
     if (ra === rb) {
       M.disc = uni(A.disc, B.disc);
       M.own = {}; for (const k of new Set([...Object.keys(A.own || {}), ...Object.keys(B.own || {})])) M.own[k] = mx((A.own || {})[k], (B.own || {})[k]);
-      M.era = 0; for (const g of ["scrittura", "tolomeo", "stampa", "lavoisier", "elettrone", "web"]) { if (!M.disc[g]) break; M.era++; }   // l'era dipende solo dalle scoperte: un salvataggio sbagliato si corregge
+      M.era = 0; for (const g of ["scrittura", "tolomeo", "stampa", "lavoisier", "elettrone", "web", "prossimo"]) { if (!M.disc[g]) break; M.era++; }   // l'era dipende solo dalle scoperte: un salvataggio sbagliato si corregge
       M.total = mx(A.total, B.total); M.ideas = mx(A.ideas, B.ideas); M.boost = mx(A.boost, B.boost);
       M.wait = uni(A.wait, B.wait); for (const k in M.disc) delete M.wait[k];
       if (A.start && B.start) M.start = Math.min(A.start, B.start);
@@ -1015,7 +1054,7 @@ html.mxplaying.mxmini{overflow:auto!important}
     }
     if (k === "milkex.mondi") {   // Muultiverso: per ogni livello restano tutti gli appunti e i muuoni presi e il tempo più basso
       const J = s => { try { const v = JSON.parse(s); return v && v.v === 1 ? v : null; } catch { return null; } }, A = J(a), B = J(b); if (!B) return a; if (!A) return b;
-      const M = { ...((B.at || 0) > (A.at || 0) ? B : A), l: {}, st: { ...A.st, ...B.st } };
+      const M = { ...((B.at || 0) > (A.at || 0) ? B : A), l: {}, st: { ...A.st, ...B.st } }; const og = Math.floor(Date.now() / 864e5) + 1, an = Math.max(0, ...[A.an, B.an].filter(v => v > 0 && v <= og)); if (an) M.an = an; else delete M.an;   // giorno dell'ultima anomalia premiata: vale su tutti i dispositivi
       for (const i of Object.keys({ ...A.l, ...B.l }).sort((x, y) => x - y)) { const N = q => q ? q.length < 4 ? [q[0], 0, q[2] || 0, 0, 0] : q : [0, 0, 0, 0, 0], x = N(A.l[i]), y = N(B.l[i]); M.l[i] = [x[0] | y[0], x[1] && y[1] ? Math.min(x[1], y[1]) : x[1] || y[1], x[2] | y[2], x[3] | y[3], Math.max(x[4] || 0, y[4] || 0)]; }
       return JSON.stringify(M);
     }
@@ -1070,9 +1109,13 @@ html.mxplaying.mxmini{overflow:auto!important}
   }
   // all'avvio, ogni due minuti e quando si lascia la pagina
   setTimeout(() => window.MX_SYNC(), 1500);
-  setInterval(() => { if (!document.hidden) window.MX_SYNC(); }, 120000);
+  setInterval(() => { if (!document.hidden) allinea(); }, 120000);
+  // appena torna la rete: prima i progressi (si uniscono a quelli in rete), poi i punteggi in attesa
+  const allinea = async avvisa => { const c = await window.MX_SYNC(), n = await window.MX_CODA_GO(); if (avvisa) dispatchEvent(new CustomEvent("mxrete", { detail: { progressi: c, punti: n } })); };
+  let tornaT = 0; addEventListener("online", () => { clearTimeout(tornaT); tornaT = setTimeout(() => allinea(true), 1500); });
+  setTimeout(() => window.MX_CODA_GO(), 5000);
   document.addEventListener("visibilitychange", () => window.MX_SYNC());
-  const synced = () => Promise.race([window.MX_SYNC(), new Promise(r => setTimeout(r, 6000))]);   // prima di aprire un gioco, senza farlo aspettare troppo
+  const synced = () => Promise.race([window.MX_SYNC(), new Promise(r => setTimeout(r, window.MX_SYNC_STATE.err === "rete non raggiungibile" ? 1200 : 6000))]);   // prima di aprire un gioco, senza farlo aspettare troppo
   // punteggi grandi (le intuizioni di Sidereus) in notazione scientifica: 2,83 × 10⁶
   const SUP = "⁰¹²³⁴⁵⁶⁷⁸⁹";
   window.MX_FMT_SCORE = n => { n = Number(n) || 0; if (n < 1e6) return Math.floor(n).toLocaleString("it-IT");
@@ -1081,7 +1124,7 @@ html.mxplaying.mxmini{overflow:auto!important}
     el.innerHTML = j.top.length ? j.top.map(x => `<li data-s="${+x.score || 0}" class="${String(x.login).toLowerCase() === String(j.me).toLowerCase() ? "me" : ""}">${esc(x.login)}${x.milkex ? ' <i class="mxu" title="utente di MILKeX">μ</i>' : ""} — ${window.MX_FMT_SCORE(x.score)}</li>`).join("") : "<li>sei il primo!</li>";
   }
   // el: l'elenco della classifica nel pannello di fine partita
-  window.MX_SCORE_UI = async (el, game, score) => {
+  window.MX_SCORE_UI = async (el, game, score, fatto) => {   // fatto(): che cosa fare al posto di disegnare l'elenco
     if (!el) return;
     const name = window.MX_NAME() || null;
     const chiedi = msg => {   // MILKeX Games senza account: la prima volta si sceglie il nome, e se intanto l'ha preso un altro si sceglie di nuovo
@@ -1091,7 +1134,7 @@ html.mxplaying.mxmini{overflow:auto!important}
       const inp = box.querySelector("input"), F = window.MX_NAME_FIELD(inp), go = async () => {
         if (!await F.salva()) return;
         const ol = document.createElement("ol"); ol.className = el.className; ol.id = el.id; if (el.dataset.style) ol.dataset.style = el.dataset.style; ol.innerHTML = "<li>classifica in arrivo…</li>"; box.replaceWith(ol);
-        window.MX_SCORE_UI(ol, game, score);
+        window.MX_SCORE_UI(ol, game, score, fatto);
       };
       box.querySelector("button").onclick = e => { e.stopPropagation(); go(); };
       inp.addEventListener("keydown", e => { e.stopPropagation(); if (e.key === "Enter") go(); });
@@ -1100,8 +1143,8 @@ html.mxplaying.mxmini{overflow:auto!important}
       setTimeout(() => inp.focus(), 50);
     };
     if (window.MX_GAMES && score && !name && !ghTok()) return chiedi();
-    try { const j = await scoreCall(game, score, name); if (el.isConnected) (el.dataset.style === "q" ? window.MX_DRAW_TOP_Q : drawTop)(el, j); }
-    catch (e) { if (e.preso && window.MX_GAMES && !ghTok() && el.isConnected) return chiedi("questo nome è già usato da un'altra persona: scegline un altro"); if (el.isConnected) el.outerHTML = `<small>Classifica non disponibile${e && e.message ? " (" + esc(e.message) + ")" : ""}.</small>`; }
+    try { const j = await scoreCall(game, score, name); if (fatto) return fatto(); if (el.isConnected) (el.dataset.style === "q" ? window.MX_DRAW_TOP_Q : drawTop)(el, j); }
+    catch (e) { if (e.preso && window.MX_GAMES && !ghTok() && el.isConnected) return chiedi("questo nome è già usato da un'altra persona: scegline un altro"); if (el.isConnected && score && senzaRete(e)) el.outerHTML = "<small>La classifica ora non risponde. Il punteggio è salvato qui e ci andrà da solo appena torna la rete.</small>"; else if (el.isConnected) el.outerHTML = `<small>Classifica non disponibile${e && e.message ? " (" + esc(e.message) + ")" : ""}.</small>`; }
   };
   const LBCSS = `
 .lbbox{--lin:var(--line-2,rgba(128,118,150,.3));--sec:var(--ink-3,var(--mut));--vio:var(--purple,#7a4fd0);--sof:var(--purple-soft,rgba(122,79,208,.12))}
@@ -1142,19 +1185,21 @@ html.mxplaying.mxmini{overflow:auto!important}
 .pbar{height:8px;background:var(--lin);-webkit-mask:repeating-linear-gradient(90deg,#000 0 4px,transparent 0 6px);mask:repeating-linear-gradient(90deg,#000 0 4px,transparent 0 6px)}
 .pbar i{display:block;height:100%;background:var(--ink-3,var(--mut))}.plev .me .pbar i{background:var(--vio)}
 .psc{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.lbbox .mxname{max-width:340px;margin:16px auto}:root:not(#_#_) .lbbox .mxname :is(input,button){min-height:44px!important;border:1px solid var(--sec)!important;border-image:none!important;border-radius:8px!important}.lbbox .mxname small{opacity:1;font-size:12px;color:var(--sec)}
 .lbfoot{font-size:12px;line-height:1.5;color:var(--sec)}`;
   // ---------- schermata delle classifiche: prima si sceglie il gioco, poi si vede il podio. La stessa su telefono, sito e computer ----------
   const BOARDS = [   // gruppo grafico, nome, elenchi [chiave, etichetta], che cosa conta
     ["gnight", "Nightmare", [["nightmare"]], "Conta il punteggio migliore di una partita."],
     ["gflap", "Quantum Mimì", [["mimi"]], "Conta il punteggio migliore di una partita."],
-    ["gsid", "Sidereus Muuuuncius", [["sid"]], "Contano le intuizioni di tutte le tue storie."],
+    ["gsid", "Sidereus Muuncius", [["sid"]], "Contano le intuizioni di tutte le tue storie."],
     ["gfight", "Muurtal Kombat", [["fight", "Contro i bot"], ["elo", "Online"]], "Conta il punteggio migliore della scalata contro i bot."],
     ["gchess", "Muu-Chess", [["chess", "Contro i bot"], ["chesselo", "Online"]], "Il miglior Elo raggiunto contro i bot, in partite senza mosse annullate. Si parte da 800."],
     ["gmuule", "Muulecole", [["muule"]], "Conta la somma dei tuoi record in tutti i livelli."],
+    ["gmondi", "Mimì e Mumù nel Muultiverso", [["mondi"]], "Conta la somma dei tuoi voti migliori in tutti i livelli: ognuno vale fino a 31, cioè 30 e lode."],
     ["gsurv", "Muurvivor", [["surv", "Da soli"], ["surv2", "In due"]], "Conta il punteggio migliore di una partita."],
     ["gkart", "Mumù Kart", [["kart"]], "Conta il punteggio migliore di un Gran Premio intero: quattro gare, piazzamenti e tempi."]];
   const ELO = "Chi vince gli incontri online sale, chi perde scende: si parte da 1000 e battere chi è più in alto fa guadagnare di più.";
-  const PCAP = { mimi: "|ψ⟩ = Σ cₙ|n⟩", fight: "F = m·a", elo: "ΔR = K·(S − E)", chess: "ΔR = K·(S − E)", chesselo: "ΔR = K·(S − E)", muule: "S = k ln Ω", surv: "∀ε>0 ∃δ>0", surv2: "|ψ⟩ = |↑↓⟩ + |↓↑⟩", kart: "a = v²/r" };
+  const PCAP = { mimi: "|ψ⟩ = Σ cₙ|n⟩", fight: "F = m·a", elo: "ΔR = K·(S − E)", chess: "ΔR = K·(S − E)", chesselo: "ΔR = K·(S − E)", muule: "S = k ln Ω", mondi: "Ĥ|Ψ⟩ = 0", surv: "∀ε>0 ∃δ>0", surv2: "|ψ⟩ = |↑↓⟩ + |↓↑⟩", kart: "a = v²/r" };
   const MU = '<i class="mxu" title="utente di MILKeX">μ</i>', none = t => `<p class="lbnone">${t}</p>`;
   // podio: i primi tre su tre caselle della tavola periodica (Au, Ag, Cu), gli altri come livelli energetici
   function podium(rows, game) {
@@ -1221,12 +1266,13 @@ html.mxplaying.mxmini{overflow:auto!important}
           const r = await fetch(SCORES.replace(/scores$/, g === "elo" ? "fight/rank" : "chess/rank"), { cache: "no-store" }); if (!r.ok) throw 0; const j = await r.json(), who = ((me && me()) || myName || stored).toLowerCase();
           rows = (j.top || []).map(x => ({ name: x.name, score: +x.elo || 0, mx: x.mx, me: !!who && x.name.toLowerCase() === who }));
         } else {
-          const j = await scoreCall(g, 0, stored || null); if (j.me) myName = String(j.me); const who = String(j.me || (me && me()) || stored).toLowerCase();
+          const j = g === "mondi" && await window.MX_MONDI_SCORE() || await scoreCall(g, 0, stored || null); if (j.me) myName = String(j.me); const who = String(j.me || (me && me()) || stored).toLowerCase();
           rows = (j.top || []).map(x => ({ name: String(x.login), score: +x.score || 0, mx: x.milkex, me: !!who && String(x.login).toLowerCase() === who }));
         }
-      } catch { if (n === seq) { out.innerHTML = none("Classifica non raggiungibile. Controlla la connessione.") + '<button type="button" class="lbr">Riprova</button>'; out.querySelector(".lbr").onclick = () => load(B, g); } return; }
+      } catch { if (n === seq) { out.innerHTML = none(navigator.onLine === false ? "Senza rete la classifica non si vede. I punteggi fatti adesso ci andranno da soli appena torna." : "Classifica non raggiungibile. Controlla la connessione.") + '<button type="button" class="lbr">Riprova</button>'; out.querySelector(".lbr").onclick = () => load(B, g); } return; }
       if (n !== seq) return;   // nel frattempo si è scelto altro
       out.innerHTML = rows.length ? podium(rows.slice(0, 10), g) : none(elo ? "Ancora nessuna partita online: giocane una per entrare in classifica." : "Ancora nessun punteggio: gioca una partita per entrare in classifica."); podium3(out);
+      if (g === "mondi" && window.MX_GAMES && !stored && !ghTok() && mondiVoti()) { const ol = document.createElement("ol"); out.append(ol); window.MX_SCORE_UI(ol, g, mondiVoti(), () => load(B, g)); }   // ha già dei voti ma non un nome
     };
     home();
   };
@@ -1243,8 +1289,9 @@ html.mxplaying.mxmini{overflow:auto!important}
     if (G.revived) return gameOver();
     G.over = true; G.revived = true;
     setTimeout(() => {
-      const host = document.createElement("div"); host.className = "mxintro nm"; over.replaceChildren(host);
+      if (menuN || box.hidden) return; const host = document.createElement("div"); host.className = "mxintro nm"; over.replaceChildren(host);
       window.MX_QUIZ(host, ok => {
+        if (menuN || box.hidden) return;   // nel frattempo si è tornati al menu
         if (ok === "restart") return gameOver();   // niente domanda: schermata di fine (bocciato o record) come sempre
         if (!ok) return gameOver();
         over.innerHTML = ""; G.lives = 1; G.bombs = [];
@@ -1382,6 +1429,7 @@ html.mxplaying.mxmini{overflow:auto!important}
     const mostra = on => { cl.hidden = !on; box.hidden = on; $(".lab-striscia").hidden = on; tp.textContent = on ? "Torna ai giochi" : "Classifiche"; if (on) window.MX_BOARD(cl.firstChild, { pic: id => { const g = document.createElement("div"), i = window.MX_LAB.figura(id); g.className = "gpic"; if (i) g.append(i); return g; } }); };
     // sotto a un gioco la stanza resta aperta e ferma: uscendo dal gioco la si ritrova
     const tasti = e => { if (document.documentElement.classList.contains("mxplaying") || document.querySelector(".lab-volo")) return; if (e.key === "Escape") { e.stopPropagation(); if (!cl.hidden) { mostra(false); tp.focus(); } else close(true); } else if (e.key === "Tab") { const q = [...d.querySelectorAll("button")].filter(b => b.offsetParent && !b.disabled), k = q.indexOf(document.activeElement); if (k < 0 || !e.shiftKey && k === q.length - 1 || e.shiftKey && !k) { e.preventDefault(); q[e.shiftKey ? q.length - 1 : 0].focus(); } } };
+    d.indietro = () => cl.hidden ? close(true) : mostra(false);
     tp.onclick = () => mostra(!box.hidden); $(".x").onclick = () => close(true); addEventListener("keydown", tasti, true); document.body.append(d); window.MX_LAB.casa(box); $(".lab-ogg")?.focus({ preventScroll: true });
   };
   /* Mimì e Mumù nel mondo della fisica, sul computer: il menu comune e, sotto, il laboratorio da solo (laboratorio.html), senza la home attorno.
@@ -1392,13 +1440,16 @@ html.mxplaying.mxmini{overflow:auto!important}
     const R = document.documentElement, d = document.createElement("div"), f = document.createElement("iframe"); d.className = "mxlb"; d.style.cssText = "position:fixed;inset:0;z-index:8000;background:var(--cream)"; f.title = "Il laboratorio di Mimì e Mumù"; f.style.cssText = "position:absolute;inset:0;width:100%;height:100%;border:0";
     let M = null, dentro = false, pronta = false; const via = () => { if (M) { M.via(); M = null; } };
     const apri = () => { if (dentro && pronta) { f.contentWindow.MX_ENTRA(); f.contentWindow.focus(); } }, entra = () => { via(); dentro = true; apri(); }, pri = n => ({ n, pri: 1, k: "go", go: entra });
+    const menuLab = () => { M = window.MX_LAB.menu(d, { id: "lab", t: "Mimì e Mumù nel mondo della fisica", casse: "lab", esci: fuori, tasti: [pri("Entra"), { n: "Che cosa si può fare", k: "help", go: () => M.foglio({ t: "Che cosa si può fare", html: window.MX_LAB.regole(), tasti: [pri("Entra")] }) }] }); };
     const fuori = () => { if (chiudiLab !== fuori) return; chiudiLab = null; veil(() => { via(); d.remove(); R.classList.remove("mxplaying"); }); };
     // chiamate da laboratorio.html
     d.pronta = () => { pronta = true; apri(); }; d.esci = fuori;
     d.tema = () => { const cambia = () => { settings.theme = settings.theme === "dark" ? "light" : "dark"; saveSettings(); }; window.MX_PIX && MX_PIX.tema ? MX_PIX.tema(cambia, settings.theme !== "dark") : cambia(); };
+    // dal laboratorio aperto si torna al suo menu, dal menu si esce
+    fuori.indietro = () => { if (!dentro) return false; const w = f.contentWindow; if (w && w.MX_INDIETRO && w.MX_INDIETRO()) return true; dentro = false; menuLab(); return true; };
     chiudiLab = fuori; d.append(f); const carica = () => { if (d.isConnected && !f.src) f.src = BASE + "laboratorio.html"; }; veil(() => {
       document.body.append(d); R.classList.add("mxplaying");
-      M = window.MX_LAB.menu(d, { id: "lab", t: "Mimì e Mumù nel mondo della fisica", casse: "lab", esci: fuori, tasti: [pri("Entra"), { n: "Che cosa si può fare", k: "help", go: () => M.foglio({ t: "Che cosa si può fare", html: window.MX_LAB.regole(), tasti: [pri("Entra")] }) }] });
+      menuLab();
       window.MX_LAB.dopo(carica);   // a volo finito: caricarsi prima lo farebbe andare a scatti
     });
   };
@@ -1409,7 +1460,7 @@ html.mxplaying.mxmini{overflow:auto!important}
     d.innerHTML = `<div class="mxc"><div class="k">Gioca nell'attesa</div><h3>Quale gioco?</h3>
       <button data-g="f"><b>Quantum <em>Mimì</em></b><span>Mimì vola nel campo quantistico e attraversa le barriere di potenziale per effetto tunnel</span></button>
       <button data-g="n"><b class="gth">Nightmare</b><span>before the exam: difendi Mumù, la mucca astronauta, dai concetti che fanno paura</span></button>
-      <button data-g="s"><b>Sidereus Muuuuncius</b><span>gioco incrementale: la storia della scienza con Mimì e Mumù, dalla preistoria a oggi</span></button>
+      <button data-g="s"><b>Sidereus Muuncius</b><span>gioco incrementale: la storia della scienza con Mimì e Mumù, dalla preistoria a oggi</span></button>
       <button data-g="k"><b>Muurtal Kombat</b><span>picchiaduro: mucche scienziate, combo e mosse speciali</span></button>
       <button data-g="c"><b>Muu-Chess</b><span>scacchi con effetto tunnel, entanglement e altre otto abilità</span></button>
       <button data-g="u"><b>Muulecole</b><span>144 rompicapo con atomi, prismi, uranio ed entanglement</span></button>
@@ -1427,6 +1478,16 @@ html.mxplaying.mxmini{overflow:auto!important}
     openNight();
   };
   window.MX_GAME_CLOSE = () => { if (window.MX_CHEST) window.MX_CHEST.close(); if (window.MX_FLAPPY_CLOSE) window.MX_FLAPPY_CLOSE(); if (window.MX_SIDEREUS_CLOSE) window.MX_SIDEREUS_CLOSE(); if (window.MX_FIGHT_CLOSE) window.MX_FIGHT_CLOSE(); if (window.MX_CHESS_CLOSE) window.MX_CHESS_CLOSE(); if (window.MX_MUULE_CLOSE) window.MX_MUULE_CLOSE(); if (window.MX_MONDI_CLOSE) window.MX_MONDI_CLOSE(); if (window.MX_SURV_CLOSE) window.MX_SURV_CLOSE(); if (window.MX_KART_CLOSE) window.MX_KART_CLOSE(); if (chiudiLab) chiudiLab(); if (!box.hidden) btn.click(); };
+  // un passo indietro (freccia del telefono, scorrimento su iPad): true se il gioco è andato alla sua schermata precedente, false se era già al menu e quindi si chiude
+  window.MX_INDIETRO = () => {
+    const L = window.MX_LAB; if (L && L.inVolo() || busy) return true;
+    if (window.MX_CHEST && window.MX_CHEST.isOpen()) { window.MX_CHEST.indietro(); return true; }
+    if (!document.querySelector(".mdleg")) { const g = [...document.querySelectorAll(".gm")].filter(x => x.getClientRects().length).pop(); if (g && g.indietro && g.indietro()) return true; }
+    for (const k of ["FLAPPY", "SIDEREUS", "FIGHT", "CHESS", "MUULE", "MONDI", "SURV", "KART"]) { const f = window["MX_" + k + "_BACK"], r = f && f(); if (r !== undefined) return r; }
+    if (chiudiLab) return chiudiLab.indietro();
+    if (box.hidden || menuN || mini || !window.MX_LAB) return false;
+    box.querySelectorAll(".mxcd").forEach(x => x.remove()); newGame(); G.over = true; start(); return true;
+  };
   // mentre si gioca nell'attesa: una pillola in alto dice a che punto è la compilazione e avvisa quando ha finito
   let pill = null;
   window.MX_WAIT_STATUS = (text, done, ok = true) => {

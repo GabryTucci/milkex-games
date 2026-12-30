@@ -788,6 +788,15 @@ html.mxeco .mxch .rg,html.mxeco .mxch svg.ov .w{animation:none!important}html.no
     if (e.key === "ArrowLeft") look((G.view == null ? G.mv.length : G.view) - 1); else if (e.key === "ArrowRight" && G.view != null) look(G.view + 1);
   }, true);
   function ask(t, bs) { const el = $("#chAsk"); el.innerHTML = `<span>${esc(t)}</span>`; for (const [l, fn] of bs) { const b = document.createElement("button"); b.type = "button"; b.className = "pill"; b.textContent = l; b.onclick = () => { closeAsk(); if (fn) fn(); }; el.append(b); } }
+  // un passo indietro con la freccia del telefono: dalla partita si torna al menu, dove resta sospesa; online si chiede sempre
+  window.MX_CHESS_BACK = () => {
+    if (box.hidden) return; const b = over.querySelector("#lX,#nBk,#sBk,#rOk"); if (b) { b.click(); return true; }
+    if (over.querySelector(".chcard")) { home(); return true; } if (!G) return false;
+    if (bd.querySelector(".promo")) promoClose(); else if (arm) { arm = null; closeAsk(); draw(); } else if ($("#chAsk").innerHTML) closeAsk();
+    else if (G.mode === "net" && !G.over) $("#chAct [data-a=quit]")?.click();
+    else { if (G.clk && !G.over && G.mv.length) { G.clk[G.S[E.TURN]] -= now() - G.t0; store(); } home(); }
+    return true;
+  };
   function closeAsk() { $("#chAsk").innerHTML = ""; }
 
   // ------------------------------------------------------------------ fine partita

@@ -450,6 +450,7 @@ html.mxflappy .gamebtn{display:none!important}
       if (!G || !G.over) return;
       const host = document.createElement("div"); over.replaceChildren(host);
       window.MX_QUIZ(host, ok => {
+        if (M || box.hidden) return;   // nel frattempo si è tornati al menu
         if (ok === "restart" || !ok) { over.innerHTML = ""; return finish(performance.now(), why, true); }   // schermata di fine (bocciato o record)
         over.innerHTML = "";
         const now = performance.now();
@@ -511,6 +512,7 @@ html.mxflappy .gamebtn{display:none!important}
     });
   }
   window.MX_FLAPPY_TEST = { get G() { return G; }, addWall };
+  window.MX_FLAPPY_BACK = () => { if (box.hidden) return; if (M || box.classList.contains("mini")) return false; box.querySelectorAll(".mxcd").forEach(x => x.remove()); MUSIC(false); startScreen(false); return true; };
   window.MX_FLAPPY_CLOSE = close;
   window.MX_FLAPPY_OPEN = (mini) => withVeil(() => {
     box.classList.toggle("mini", !!mini); document.documentElement.classList.add("mxplaying", "mxflappy"); document.documentElement.classList.toggle("mxmini", !!mini);

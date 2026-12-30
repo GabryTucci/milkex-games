@@ -17,6 +17,7 @@
     { id: "otto", name: "Ottocento", when: "1800 – 1900" },
     { id: "nove", name: "Novecento", when: "1900 – 1990" },
     { id: "oggi", name: "Oggi", when: "dal 1990" },
+    { id: "fron", name: "Frontiera", when: "quello che non sappiamo ancora" },
   ];
   const PRODUCERS = [
     { id: "racc", era: 0, name: "Raccoglitrice", desc: "osserva piante e animali", base: 15, rate: .1 },
@@ -40,6 +41,9 @@
     { id: "rete", era: 6, name: "Rete di ricerca globale", desc: "migliaia di scienziati collegati" },
     { id: "tele", era: 6, name: "Telescopio spaziale", desc: "osserva sopra l'atmosfera" },
     { id: "ia", era: 6, name: "Intelligenza artificiale", desc: "cerca schemi nei dati di tutta la scienza" },
+    { id: "neut", era: 7, name: "Telescopio di neutrini", desc: "migliaia di occhi in fondo al Mediterraneo" },
+    { id: "inte", era: 7, name: "Interferometro spaziale", desc: "tre sonde e un triangolo di luce" },
+    { id: "qubi", era: 7, name: "Calcolatore quantistico", desc: "prova molte strade prima di misurare" },
   ];
   // studiosi dalla settima in poi: ogni livello costa circa ×14 e produce circa ×5,5 del precedente
   PRODUCERS.forEach((p, i) => { if (p.base == null) { p.base = Math.round(2e6 * Math.pow(14, i - 5) / 1e3) * 1e3; p.rate = Math.round(1400 * Math.pow(5.5, i - 5)); } });
@@ -334,30 +338,98 @@
   Object.assign(WIKI, WIKI_RARE);
   const PBY = Object.fromEntries(PRODUCERS.map(p => [p.id, p])), DBY = Object.fromEntries(DISC.map(d => [d.id, d]));
 
+  // ---------------------------------------------------------------- dopo la prima storia
+  // Frontiera: problemi aperti davvero. Non si risolvono: si finanziano le tappe, che restano per sempre. sa: che cosa si sa; no: che cosa no; t: tappe [nome, domanda]
+  const FRONT = [
+    { id: "oscura", pic: "DM", name: "Materia oscura", sa: "Le galassie si muovono come se contenessero circa cinque volte più materia di quella che vediamo.", no: "Nessuno ha mai rivelato una sua particella. Non sappiamo di che cosa è fatta.", t: [
+      ["Le curve di rotazione", ["Vera Rubin misurò la velocità delle stelle nelle galassie a spirale. Che cosa trovò?", ["Lontano dal centro la velocità resta quasi costante", "La velocità cala come per i pianeti intorno al Sole", "Lontano dal centro le stelle sono quasi ferme", "Le stelle esterne girano al contrario"], "Con la sola materia visibile la velocità dovrebbe calare. Serve altra massa, oppure una gravità diversa da come la conosciamo."]],
+      ["L'ammasso Proiettile", ["Due ammassi di galassie si sono scontrati. Dove si trova quasi tutta la massa, secondo le lenti gravitazionali?", ["Con le galassie, separata dal gas caldo", "Nel gas caldo rimasto in mezzo", "Sparsa in modo uniforme", "Tutta in una sola galassia"], "Il gas contiene quasi tutta la materia ordinaria e nello scontro si è frenato. La massa è passata oltre."]],
+      ["Un rivelatore sotto la montagna", ["Perché i rivelatori di materia oscura del Gran Sasso stanno sottoterra?", ["La roccia ferma quasi tutti i raggi cosmici", "Lì la gravità è molto più forte", "La materia oscura si accumula nelle grotte", "Così non serve raffreddarli"], "I raggi cosmici darebbero milioni di falsi segnali. Sotto 1400 metri di roccia ne arriva circa uno su un milione."]],
+      ["Non vedere niente", ["Un esperimento cerca per anni e non trova nulla. Che cosa ha ottenuto?", ["Un limite: esclude le particelle che avrebbe dovuto vedere", "La prova che la materia oscura non esiste", "La prova che il rivelatore è rotto", "Niente di utile"], "Ogni risultato nullo restringe il campo. È così che si decide dove cercare dopo."]]] },
+    { id: "gravita", pic: "ℏG", name: "Gravità quantistica", sa: "La relatività generale e la meccanica quantistica superano ogni prova, ciascuna nel suo campo.", no: "Non sappiamo descriverle insieme, per esempio al centro di un buco nero. Stringhe e gravità a loop sono proposte, ancora senza conferme.", t: [
+      ["La scala di Planck", ["Combinando ℏ, G e c si ottiene una lunghezza. Quanto vale?", ["Circa 10⁻³⁵ metri", "Circa 10⁻¹⁰ metri, come un atomo", "Circa 10⁻¹⁵ metri, come un protone", "Circa 10⁻⁷ metri, come un virus"], "È la scala dove gli effetti quantistici della gravità dovrebbero contare. LHC arriva a circa 10⁻¹⁹ metri: siamo lontanissimi."]],
+      ["Buchi neri che evaporano", ["Secondo Hawking, come cambia la temperatura di un buco nero se è più piccolo?", ["È più alta", "È più bassa", "Resta uguale", "È sempre zero"], "La temperatura va come 1/M. Per un buco nero con la massa del Sole sono circa 60 miliardesimi di kelvin: nessuno l'ha mai misurata."]],
+      ["L'informazione perduta", ["Perché l'evaporazione di un buco nero è un paradosso?", ["Sembra cancellare l'informazione, e la meccanica quantistica non lo permette", "Crea energia dal nulla", "Va più veloce della luce", "Fa crescere la massa senza limite"], "Se la radiazione è solo calore, non dice che cosa era caduto dentro. Come se ne esce si discute ancora."]],
+      ["Due masse in due posti", ["Due piccole masse interagiscono solo con la gravità. Se diventassero entangled, che cosa suggerirebbe?", ["Che la gravità si comporta in modo quantistico", "Che la teoria delle stringhe è dimostrata", "Che la gravità non esiste", "Che l'energia non si conserva"], "È un esperimento proposto nel 2017, per ora oltre le nostre capacità. Che cosa proverebbe con esattezza è discusso."]]] },
+    { id: "vita", pic: "RNA", name: "Origine della vita", sa: "La vita c'era già almeno 3,5 miliardi di anni fa, e tutti i viventi conosciuti hanno un antenato comune.", no: "Non sappiamo come si passò dalla chimica alla prima cellula, né dove successe.", t: [
+      ["Scintille in un'ampolla", ["Nel 1953 Miller e Urey fecero scoccare scintille in una miscela di gas. Che cosa ottennero?", ["Amminoacidi", "Cellule vive", "DNA completo", "Un virus"], "Erano i mattoni, non la vita. E l'atmosfera antica forse era diversa da quella che usarono."]],
+      ["Il mondo a RNA", ["Perché l'RNA è un buon candidato per l'inizio?", ["Conserva informazioni e sa anche accelerare reazioni", "È più stabile del DNA", "Si forma solo dentro le cellule", "Non contiene carbonio"], "Oggi i due compiti sono divisi fra DNA e proteine. L'RNA sa farli entrambi, anche se meno bene."]],
+      ["Sorgenti in fondo al mare", ["Che cosa offrivano le sorgenti idrotermali alcaline?", ["Energia da differenze chimiche naturali", "Luce per la fotosintesi", "Ossigeno puro", "Un posto senza gravità"], "Fra il fluido della sorgente e l'acqua del mare c'è una differenza di acidità simile a quella che le cellule usano ancora oggi. È un'ipotesi, non l'unica."]],
+      ["LUCA", ["Che cos'è LUCA?", ["L'ultimo antenato comune di tutti i viventi di oggi", "Il primo essere vivente in assoluto", "Il fossile più antico mai trovato", "Il primo animale"], "Prima di LUCA c'erano già altre forme di vita, che non hanno lasciato discendenti. Lo si ricostruisce confrontando i geni."]]] },
+    { id: "pnp", pic: "NP", name: "P contro NP", sa: "Per molti problemi controllare una soluzione è facile, ma i metodi che conosciamo per trovarla diventano lentissimi.", no: "Nessuno ha dimostrato che un metodo veloce non esista. In palio c'è un milione di dollari.", t: [
+      ["Controllare è facile", ["Quale problema è facile da controllare ma, per quanto si sa, difficile da risolvere?", ["Un sudoku grande quanto si vuole", "Mettere in ordine un elenco", "Trovare il numero più grande di una lista", "Sommare due numeri"], "Controllare un sudoku pieno richiede poco. Per riempirlo, al crescere della griglia, non si conoscono metodi sempre veloci."]],
+      ["Uno per tutti", ["Trovi un metodo veloce per un solo problema NP-completo. Che cosa succede?", ["Ne ottieni uno per tutti i problemi NP", "Vale solo per quel problema", "Vale solo per i casi piccoli", "Diventa più lento con il tempo"], "Ogni problema NP si può tradurre in uno NP-completo. Se ne conoscono migliaia: basterebbe risolverne uno."]],
+      ["Se fossero uguali", ["Con un metodo veloce per i problemi NP, che cosa sarebbe a rischio?", ["Gran parte della crittografia di oggi", "Il teorema di Pitagora", "La tavola periodica", "La velocità della luce"], "Molti codici si basano su problemi facili da controllare e difficili da risolvere. Il metodo, però, dovrebbe essere veloce anche in pratica."]],
+      ["Dimostrare che non si può", ["Perché provare tanti programmi lenti non basta a dimostrare che P è diverso da NP?", ["Bisogna escludere ogni metodo possibile, anche quelli mai pensati", "I computer di oggi sono troppo lenti", "I programmi contengono sempre errori", "Servono almeno mille programmi"], "Dire «non esiste» è molto più difficile di «non l'ho trovato». Vale in tutta la matematica."]]] },
+    { id: "antimat", pic: "e⁺", name: "Antimateria scomparsa", sa: "Per quanto ne sappiamo, il Big Bang avrebbe dovuto creare materia e antimateria in parti uguali. Oggi vediamo quasi solo materia.", no: "Le differenze misurate fra le due sono troppo piccole per spiegarlo.", t: [
+      ["Il positrone", ["Che cosa succede quando un elettrone incontra un positrone a bassa energia?", ["Si annichilano, di solito in fotoni", "Formano un protone", "Si respingono", "Si fermano e basta"], "Tutta la loro massa diventa energia. La PET, in ospedale, funziona così."]],
+      ["Un miliardo e uno", ["Quanta materia in più c'era, all'inizio, rispetto all'antimateria?", ["Circa una particella ogni miliardo di coppie", "Il doppio", "Una particella ogni dieci", "Nessuna: erano uguali"], "Le coppie si sono annichilate, ed è rimasto quell'avanzo. Tutto quello che vedi viene da lì."]],
+      ["Lo specchio imperfetto", ["Che cosa vuol dire che una particella viola la simmetria CP?", ["Materia e antimateria non si comportano in modo perfettamente speculare", "Va più veloce della luce", "Non conserva l'energia", "Non ha massa"], "Si vide nel 1964 nei kaoni. Nel 2025 LHCb l'ha annunciata anche nei barioni, la famiglia del protone. Non basta ancora."]],
+      ["Antimateria che cade", ["Nel 2023 al CERN hanno lasciato libero dell'antidrogeno. Che cosa ha fatto?", ["È caduto verso il basso", "È salito", "È rimasto sospeso", "È diventato idrogeno"], "Cade come la materia, entro gli errori di misura. Se fosse salito, avremmo dovuto riscrivere la relatività generale."]]] },
+    { id: "mente", pic: "Ψ", name: "La coscienza", sa: "Sappiamo quali zone del cervello lavorano in molte attività e che cosa si perde quando si danneggiano.", no: "Non sappiamo perché quell'attività sia accompagnata da un'esperienza, né come misurarla in un altro essere.", t: [
+      ["Contare i neuroni", ["Quanti neuroni ha, più o meno, un cervello umano?", ["86 miliardi", "86 milioni", "8 miliardi", "1000 miliardi"], "Lo ha misurato il gruppo di Suzana Herculano-Houzel nel 2009, sciogliendo il tessuto e contando i nuclei."]],
+      ["Due metà", ["Che cosa collega i due emisferi del cervello?", ["Il corpo calloso", "Il cervelletto", "Il midollo spinale", "Il nervo ottico"], "Circa 200 milioni di fibre. In chi le ha avute tagliate, per curare l'epilessia, i due emisferi possono dare risposte diverse."]],
+      ["Una partita a tennis", ["Come si può cercare la coscienza in chi non riesce a rispondere?", ["Si chiede di immaginare un'azione e si guarda il cervello", "Si pesa il cervello", "Si misura solo il battito del cuore", "Si contano i neuroni"], "Nel 2006 una paziente ritenuta in stato vegetativo immaginò di giocare a tennis: si attivarono le stesse zone di chi è sveglio."]],
+      ["Teorie a confronto", ["Due gruppi rivali scrivono prima quali risultati darebbero loro torto. Perché?", ["Così nessuno può adattare la teoria al risultato", "Per finire prima", "Per fare meno esperimenti", "Perché una teoria è già dimostrata"], "Nel 2025 due teorie della coscienza si sono sfidate così. Nessuna delle due ne è uscita intatta."]]] }];
+  const NTAPPE = FRONT.length * 4;
+  // albero dei Muubel: tre rami da cinque, si comprano dall'alto in basso. Spendere non toglie il +10% di ogni Premio
+  const AC = [2, 5, 10, 20, 40];
+  const ALBERO = [
+    ["Mimì", "clic ed Eureka", [["m1", "Zoccolo svelto", "Ogni clic vale il triplo."], ["m2", "Occhio lungo", "I lampi di Eureka arrivano due volte più spesso."], ["m3", "Lampo lungo", "L'Eureka dura un minuto in più."], ["m4", "Lampo accecante", "L'Eureka moltiplica per 5 invece che per 3."], ["m5", "Un'idea tira l'altra", "Ogni clic vale anche il 2% delle intuizioni al secondo."]]],
+    ["Mumù", "studiosi e attesa", [["u1", "Borse di studio", "Gli studiosi costano il 10% in meno."], ["u2", "Turno di notte", "A gioco chiuso le intuizioni crescono del 50% in più."], ["u3", "Fare scuola", "Ogni 50 studiosi dello stesso tipo, quel tipo rende il 25% in più."], ["u4", "Lunga assenza", "Il gioco va avanti da solo fino a 96 ore invece di 48."], ["u5", "Gravità comune", "Tutta la produzione raddoppia."]]],
+    ["Memoria", "ricominciare", [["r1", "Stelle più vive", "Ogni stella d'oro dà il 2% invece dell'1%."], ["r2", "Ricordi del fuoco", "Le nuove storie cominciano con la Preistoria già scoperta."], ["r3", "Lo so già", "Le scoperte già d'oro si comprano senza domanda."], ["r4", "Ricordi di Atene", "Le nuove storie cominciano con anche l'Antichità già scoperta."], ["r5", "Ricordi del chiostro", "Le nuove storie cominciano con anche il Medioevo già scoperto."]]]];
+  // storie alternative: una regola che cambia la partita e, arrivando al Prossimo passo, un premio per sempre
+  const STORIE = [
+    { id: "biblio", pic: "▤", n: "La Biblioteca non brucia", r: "Gli studiosi dell'Antichità rendono 20 volte tanto, ma le scoperte del Medioevo costano il triplo.", p: "Tutta la produzione +30%." },
+    { id: "muta", pic: "☾", n: "Solo studiosi", r: "I clic non danno intuizioni. Cominci con 10 raccoglitrici.", p: "A gioco chiuso le intuizioni crescono del 50% in più." },
+    { id: "sola", pic: "①", n: "Una scuola per era", r: "In ogni era puoi assumere un solo tipo di studioso, che rende quattro volte tanto. Scegli bene il primo.", p: "Ogni storia comincia con 25 studiosi per ogni tipo della Preistoria." },
+    { id: "esame", pic: "⚖", n: "Esame severo", r: "Le scoperte costano il 30% in meno, ma ogni risposta sbagliata ti toglie metà delle intuizioni.", p: "Dopo un errore puoi riprovare subito." },
+    { id: "gatto", pic: "ψ", n: "Il gatto di Schrödinger", r: "Un minuto la produzione è quasi ferma, il minuto dopo è due volte e mezza.", p: "Ogni clic vale il doppio." }];
+  const SBY = Object.fromEntries(STORIE.map(s => [s.id, s]));
+
   // ---------------------------------------------------------------- stato e salvataggio
-  const KEY = "milkex.sidereus", OFFLINE_MAX = 48 * 3600;
+  const KEY = "milkex.sidereus", OFFLINE_MAX = () => (tr("u4") ? 96 : 48) * 3600;
   // nobel, past (idee delle storie precedenti), runs, seen (enciclopedia), quiz e clic restano anche dopo la rinascita
   const fresh = () => ({ v: 1, ideas: 0, total: 0, clicks: 0, era: 0, own: {}, disc: {}, wait: {}, boost: 0, last: Date.now(), quiz: { ok: 0, ko: 0 },
-    nobel: 0, past: 0, runs: 0, seen: {}, gold: {}, start: Date.now(), done: 0 });
+    nobel: 0, past: 0, runs: 0, seen: {}, gold: {}, start: Date.now(), done: 0,
+    tree: {}, premi: {}, front: {}, mod: "", duro: 0 });   // tree: potenziamenti presi; premi: storie alternative finite; front: tappe finanziate (restano per sempre); mod: la storia di adesso
   // l'era è sempre quella aperta dalle scoperte fatte: un salvataggio con un'era sbagliata si corregge da solo
-  const eraOf = d => { let e = 0; for (let x; e < 6 && (x = DISC.find(q => q.next === e + 1)) && d[x.id];) e++; return e; };
+  const eraOf = d => { let e = 0; for (let x; e < 7 && (x = DISC.find(q => q.next === e + 1)) && d[x.id];) e++; return e; };
   const loadS = () => { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 1) return Object.assign(fresh(), s, { era: eraOf(s.disc || {}) }); } catch { } return fresh(); };
   let S = loadS();
   for (const k in S.disc) S.seen[k] = 1;   // salvataggi della prima versione
   // Premi Muubel: dipendono da tutte le idee avute in tutte le storie; ognuno dà +10% a tutta la produzione
   const NOBEL_UNIT = 1.5e22;   // prima storia completa (circa 2,5·10²⁴ idee): circa 12 Nobel
-  const nobelFor = () => Math.floor(Math.sqrt((S.past + S.total) / NOBEL_UNIT));
-  const nobelGain = () => Math.max(0, nobelFor() - S.nobel);
+  // oltre i 40 crescono più piano, altrimenti dalla terza storia in poi tutto durerebbe pochi minuti; chi arriva in fondo ne riceve comunque almeno 25
+  const nobelFor = () => { const n = Math.sqrt((S.past + S.total) / NOBEL_UNIT); return Math.floor(n > 40 ? 40 + TARA.NK * Math.log2(n / 40) : n); };
+  const nobelGain = () => Math.max(S.era > 6 && S.disc.prossimo ? 25 : 0, nobelFor() - S.nobel);
+  // taratura delle storie dopo la prima: DK rincaro delle scoperte a ogni storia (pieno all'ultima era, quasi niente nelle prime), FT costo delle quattro tappe, FS storie finite che servono per aprirle
+  const TARA = { NK: 14, DK: 300, DG: 2.5, FT: [2e25, 3e28, 4e29, 1e30], FS: [1, 2, 4, 6] };
+  const finite = () => (S.runs || 0) + (S.era > 6 ? 1 : 0), chiusa = r => { const n = S.front[r.id] || 0; return n < 4 && finite() < TARA.FS[n] ? TARA.FS[n] : 0; };   // chiusa: quante storie servono per la prossima tappa, 0 se è aperta
+  const tr = id => !!(S.tree || {})[id], pr = id => !!(S.premi || {})[id], mod = id => S.mod === id;
+  const tappe = () => FRONT.reduce((n, r) => n + Math.min(4, S.front[r.id] || 0), 0), stelle = () => 1 + (tr("r1") ? .02 : .01) * Object.keys(S.gold).length;
+  const liberi = () => Math.max(0, S.nobel - ALBERO.reduce((n, [, , l]) => n + l.reduce((a, [id], i) => a + (tr(id) ? AC[i] : 0), 0), 0));   // Premi ancora da spendere
+  const EUX = () => tr("m4") ? 5 : 3, EUS = () => (kab("bagno") ? 90 : 60) + (tr("m3") ? 60 : 0);
+  const gatto = () => Math.floor(Date.now() / 60000) % 2 ? 2.5 : .1;
+  const dcost = d => d.cost * (S.duro ? Math.pow(TARA.DK * Math.pow(TARA.DG, S.duro - 1), d.era / 6) : 1) * (mod("biblio") && d.era === 2 ? 3 : 1) * (mod("esame") ? .7 : 1);
+  // tappe: ognuna costa più di quella prima; si può scegliere quale problema mandare avanti
+  const fcost = r => TARA.FT[Math.min(3, S.front[r.id] || 0)] * Math.pow(1.5, FRONT.indexOf(r)) * (mod("esame") ? .7 : 1);
+  const altra = p => mod("sola") ? PRODUCERS.find(q => q.era === p.era && q !== p && S.own[q.id]) : null;   // una scuola per era: quella già scelta
+  // che cosa c'è già quando comincia una storia
+  const prepara = () => { const n = tr("r5") ? 3 : tr("r4") ? 2 : tr("r2") ? 1 : 0; for (const d of DISC) if (d.era < n && !d.rare) S.disc[d.id] = S.seen[d.id] = S.gold[d.id] = 1; S.era = eraOf(S.disc);
+    if (pr("sola") && !mod("sola")) for (const p of PRODUCERS) if (!p.era) S.own[p.id] = 25; if (mod("muta")) S.own.racc = Math.max(10, S.own.racc || 0); };
   const save = () => { S.last = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { } };
 
-  const cost = p => Math.ceil(p.base * Math.pow(1.15, S.own[p.id] || 0));
+  const cost = p => Math.ceil(p.base * (tr("u1") ? .9 : 1) * Math.pow(1.15, S.own[p.id] || 0));
   // casse e collezione (milk-chest.js): mantello, cielo, scintille e abilità; i muuoni arrivano da scoperte, ere, Eureka e clic
   const KX = window.MX_CHEST, kab = id => !!KX && KX.ab("sid", id), kv = s => KX ? KX.val("sid", s) : null, muu = n => KX ? KX.earn("sid", n) : 0, muuTx = n => n ? `<p>${KX.COIN} +${n} muuoni per le casse</p>` : "";
-  const mult = () => { const m = { click: kab("mente") ? 1.5 : 1, all: (1 + .1 * S.nobel) * (1 + .01 * Object.keys(S.gold).length) * (kab("giganti") ? 1.1 : 1), pct: 0 }; for (const d of DISC) if (S.disc[d.id]) { const e = d.eff;
+  const mult = () => { const m = { click: kab("mente") ? 1.5 : 1, all: (1 + .1 * S.nobel) * stelle() * (kab("giganti") ? 1.1 : 1) * Math.pow(1.1, tappe()) * (tr("u5") ? 2 : 1) * (pr("biblio") ? 1.3 : 1), pct: tr("m5") ? .02 : 0 };
+    for (const p of PRODUCERS) { const k = (mod("biblio") && p.era === 1 ? 20 : 1) * (mod("sola") ? 4 : 1) * (tr("u3") ? 1 + .25 * Math.floor((S.own[p.id] || 0) / 50) : 1); if (k !== 1) m[p.id] = k; }
+    for (const d of DISC) if (S.disc[d.id]) { const e = d.eff;
     if (e.click) m.click *= e.click; if (e.all) m.all *= e.all; if (e.clickPct) m.pct += e.clickPct; if (e.prod) m[e.prod] = (m[e.prod] || 1) * e.x; } return m; };
   const boostOn = () => S.boost > Date.now();
-  const rate = () => { const m = mult(); let r = 0; for (const p of PRODUCERS) r += (S.own[p.id] || 0) * p.rate * (m[p.id] || 1); return r * m.all * (boostOn() ? 3 : 1); };
-  const clickVal = () => { const m = mult(); return (1 * m.click + m.pct * rate()) * (boostOn() ? 3 : 1); };
+  const rate = media => { const m = mult(); let r = 0; for (const p of PRODUCERS) r += (S.own[p.id] || 0) * p.rate * (m[p.id] || 1); return r * m.all * (boostOn() ? EUX() : 1) * (mod("gatto") ? media ? 1.3 : gatto() : 1); };   // media: il tempo passato via, metà dei minuti per stato
+  const clickVal = () => { if (mod("muta")) return 0; const m = mult(); return (tr("m1") ? 3 : 1) * (pr("gatto") ? 2 : 1) * (1 * m.click + m.pct * rate()) * (boostOn() ? EUX() : 1); };
   const add = n => { S.ideas += n; S.total += n; };
 
   // numeri: 1 234 · 12,3 mila · 4,56 mln · 7,89 mld · poi 1,23·10¹⁵
@@ -1115,6 +1187,7 @@
   ];
   const PROP_SHADOW = [4.4, 5, 5.2, 6.2, 5, 4.4, 0];
   const FITS = NEW_FITS.map((f, i) => Object.assign({}, f, { prop(c, t, by) { c.translate(2.4, 0); if (PROP_SHADOW[i]) shadow(c, PROP_SHADOW[i], 31); OLD_FITS[i].prop.call(this, c, t, by); } }));
+  FITS.push(FITS[6]);   // alla Frontiera si va vestite come oggi
   function cowSvg() { return `<canvas class="sd-cowcv"></canvas>`; }
   // scenario a tutto schermo: paesaggio largo, la mucca sta sul terreno al centro
   // il paese intorno alla mucca: case, alberi e mezzi dell'epoca, appoggiati sul terreno (y ≈ 404)
@@ -1212,7 +1285,7 @@
   }
   // sfondi in pixel 3D (milk-sid3d.js), tenuti da parte: al massimo gli ultimi quattro
   const SCN = new Map(), sceneSvg = era => { const S3 = window.MX_SID3, k = era + (dark() ? "d" : "l"); if (!S3) return sceneFlat(era); let s = SCN.get(k); if (!s) { try { s = S3.scene(era, dark()); } catch (e) { console.warn("sfondo", e); return sceneFlat(era); } SCN.set(k, s); if (SCN.size > 4) SCN.delete(SCN.keys().next().value); } return s; };
-  function sceneFlat(era) { return sceneBase(era).replace(/<\/svg>$/, village(era, dark()) + "</svg>"); }
+  function sceneFlat(era) { era = Math.min(6, era); return sceneBase(era).replace(/<\/svg>$/, village(era, dark()) + "</svg>"); }
   function sceneBase(era) {
     const d = dark();
     const stars = Array.from({ length: 70 }, (_, i) => { const x = (i * 137) % 800, y = (i * 61) % 230, r = .6 + (i % 3) * .45;
@@ -1718,6 +1791,24 @@ html.mxsid .gamebtn{display:none!important}
 :root:not([data-theme="dark"]) .sid:has(.mxcsky){--glassbg:rgba(255,252,246,.95)}.sid .mxcbg{opacity:.92;-webkit-mask:linear-gradient(#000 30%,transparent 66%);mask:linear-gradient(#000 30%,transparent 66%)}
 .sid .sd-chest{pointer-events:auto;align-self:center;--mxcf:var(--sdg,rgba(255,252,246,.86));--mxcl:var(--line);color:var(--ink)!important}:root[data-theme="dark"] .sid .sd-chest{--mxcf:rgba(26,21,41,.86)}
 @media (max-width:760px){.sid .sd-chest{position:absolute;right:0;top:226px;padding:6px 11px!important}}
+/* dopo la prima storia: Frontiera, albero dei Muubel, storie alternative */
+.sid .sd-fp{margin:0 0 12px;color:var(--mut);font-size:13px;line-height:1.5}
+.sid .sd-fr .tp{grid-row:1/4;grid-column:3;display:flex;gap:4px}.sid .sd-fr .tp i{width:10px;height:10px;border:1px solid var(--mut);box-sizing:border-box}.sid .sd-fr .tp i.on{background:#e7b94a;border-color:#a8741a}
+.sid .sd-fr .ic{font-size:17px}
+.sid .sd-tp details{border-top:1px solid var(--line);padding:2px 0}.sid .sd-tp summary{cursor:pointer;min-height:40px;display:flex;align-items:center;color:var(--ink);font-size:15px}.sid .sd-tp{margin:0 0 14px;border-bottom:1px solid var(--line)}
+.sid .sd-storia{margin:0 0 12px;padding:12px 14px;border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:8px;background:var(--paper)}.sid .sd-storia b{font-weight:600;font-size:15px}.sid .sd-storia p{margin:4px 0 0;font-size:13px;line-height:1.45;color:var(--mut)}
+.sid .sd-nobel .sd-b2{margin-top:8px}
+.sid .sd-pre{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}.sid .sd-nobel .sd-pre>b{font:600 14px "Geist",system-ui,sans-serif}.sid .sd-pre p{display:flex;gap:10px;align-items:center;margin:8px 0 0;font-size:14px;color:var(--mut)}.sid .sd-pre p.ok{color:var(--ink)}
+.sid .sd-pre i{flex:none;width:30px;height:30px;display:grid;place-items:center;border:1px solid var(--line);border-radius:6px;font-style:normal}.sid .sd-pre .ok i{background:#f2c14e;border-color:#a8741a;color:#3a2505}.sid .sd-pre small{display:block;font-family:inherit!important;font-size:12px!important}
+.sid .sd-al{margin:0 0 16px;justify-content:flex-start}
+.sid .sd-alb>div{width:min(860px,100%)}
+.sid .sd-rami{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:0 0 16px}.sid .sd-rami h4{margin:0 0 8px;font:600 16px "Geist",system-ui,sans-serif;color:var(--ink)}.sid .sd-rami h4 small{display:block;font-weight:400;font-size:12px;color:var(--mut)}
+.sid .sd-rami button{display:block;width:100%;margin:0 0 8px;padding:10px 12px;text-align:left;border:1px solid var(--line);border-radius:8px;background:none;color:var(--ink);font:400 13px/1.4 "Geist",system-ui,sans-serif;cursor:pointer;opacity:.55}.sid .sd-rami button:disabled{cursor:default}
+.sid .sd-rami button.si,.sid .sd-rami button.ha{opacity:1}.sid .sd-rami button.si:not(:disabled){border-color:var(--acc);box-shadow:inset 0 -3px 0 var(--acc)}.sid .sd-rami button.ha{background:color-mix(in srgb,#f2c14e 22%,transparent);border-color:#c8922a}
+.sid .sd-rami b{display:block;font-weight:600;font-size:14px}.sid .sd-rami span{display:block;color:var(--mut)}.sid .sd-rami em{display:block;margin-top:4px;font:500 12px "Geist Mono",ui-monospace,monospace;color:var(--ink)}
+.sid .sd-sc{display:grid;gap:8px;margin:0 0 16px}.sid .sd-sc label{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:8px;cursor:pointer;font-size:14px;line-height:1.45;color:var(--mut)}.sid .sd-sc label:has(:checked){border-color:var(--acc);background:color-mix(in srgb,var(--acc) 8%,transparent)}.sid .sd-sc label:has(:focus-visible){outline:2px solid var(--acc);outline-offset:2px}
+.sid .sd-sc input{flex:none;width:18px;height:18px;margin:2px 0 0;accent-color:var(--acc)}.sid .sd-sc b{display:block;font-weight:600;color:var(--ink)}.sid .sd-sc em{font:500 11px "Geist Mono",ui-monospace,monospace;color:#b07d1c}.sid .sd-sc small{display:block;font-size:13px;color:var(--ink)}
+@media (max-width:760px){.sid .sd-rami{grid-template-columns:minmax(0,1fr)}}
 `;
   document.head.append(css);
 
@@ -1725,7 +1816,7 @@ html.mxsid .gamebtn{display:none!important}
   // simboli: un segno per ogni studioso e scoperta (niente emoji: segni tipografici e lettere)
   const PIC0 = { racc: "✿", osse: "☾", arti: "◈", scri: "✎", filo: "φ", bibl: "▤",
     fuoco: "△", pietra: "◆", luna: "☽", agri: "❦", ruota: "⊕", scrittura: "ℵ", babi: "60", ippo: "⚕", pita: "a²", atomi: "⚛", euclide: "∴", archi: "π", erato: "⊙", tolomeo: "☉",
-    copi: "✠", alch: "☿", univ: "Ⅲ", acca: "℘", osso: "✶", labo: "⚖", soci: "§", poli: "⚙", indu: "⌁", isti: "Ψ", acce: "◎", calc: "01", rete: "⌘", tele: "✧", ia: "∂",
+    copi: "✠", alch: "☿", univ: "Ⅲ", acca: "℘", osso: "✶", labo: "⚖", soci: "§", poli: "⚙", indu: "⌁", isti: "Ψ", acce: "◎", calc: "01", rete: "⌘", tele: "✧", ia: "∂", neut: "ν", inte: "◬", qubi: "Q",
     zero: "0", sapienza: "ب", algebra: "x²", ottica: "◐", canone: "⚕", bussola: "✣", fibonacci: "φ", occhiali: "∞", orologio: "◷", impeto: "→", polvere: "✺", stampa: "A",
     copernico: "☉", vesalio: "♡", tycho: "✦", keplero: "⬭", galileo: "☄", harvey: "♥", cartesio: "xy", torricelli: "Hg", calcolo: "∫", newton: "F", linneo: "✾", lavoisier: "⚗",
     volta: "+−", dalton: "●", carnot: "η", faraday: "Φ", pasteur: "✹", darwin: "✤", maxwell: "∇", mendel: "Aa", mendeleev: "Fe", boltzmann: "S", michelson: "c", raggix: "X", elettrone: "e⁻",
@@ -1733,15 +1824,15 @@ html.mxsid .gamebtn{display:none!important}
     esopianeti: "♁", oscura: "Λ", genoma: "ATG", higgs: "H", crispr: "✂", onde: "∿", quantico: "|ψ⟩", buconero: "●", alphafold: "∑", mrna: "μ", webb: "⬡", prossimo: "?",
     lascaux: "♉", anticitera: "⊛", arcobaleno: "⌒", animalcoli: "∘", radioattivita: "☢", fondo: "≈", sintetico: "✳" };
   const PIC = new Proxy(PIC0, { get: (o, k) => o[k] && o[k] + "︎" });
-  const YEARS = ["~10⁵ a.C.", "~500 a.C.", "~1000", "1543", "1800", "1900", "2000"];
-  const TIMELINE = ["Preistoria", "Antichità", "Medioevo", "Rivoluzione scientifica", "Ottocento", "Novecento", "Oggi"];
+  const YEARS = ["~10⁵ a.C.", "~500 a.C.", "~1000", "1543", "1800", "1900", "2000", "da adesso"];
+  const TIMELINE = ["Preistoria", "Antichità", "Medioevo", "Rivoluzione scientifica", "Ottocento", "Novecento", "Oggi", "Frontiera"];
   const box = document.createElement("div"); box.className = "sid"; box.hidden = true;
   box.innerHTML = `<div class="sd-world" id="sdStage"><div id="sdScene"></div><div class="sd-deco" id="sdDeco"></div>
       <div class="sd-pod" id="sdPod"><button class="sd-cow" id="sdCow" type="button" aria-label="Pensa: aggiungi intuizioni"></button></div>
       <div class="sd-count glass"><span class="sd-k"><var>I</var>(<var>t</var>) =</span><b id="sdIdeas">0</b><span id="sdRate"></span><span class="sd-boost" id="sdBoost" hidden></span></div>
       <button class="sd-medal" id="sdMedal" type="button" hidden aria-label="I tuoi Premi Muubel"></button><div class="sd-time glass" id="sdTime"></div></div>
     <div class="sd-top"><span class="mxleft" style="display:flex;gap:8px;align-items:center"><button class="mxhome" type="button" title="Esci dal gioco (Esc)" aria-label="Esci dal gioco">${window.MX_HOME_ICON || "⌂"}<span>Home</span></button></span>
-      <span class="sd-title glass">Sidereus <i>M<u>uuuu</u>ncius</i></span><button class="sd-help glass" id="sdHelp" type="button" title="Come si gioca" aria-label="Come si gioca">?</button>
+      <span class="sd-title glass">Sidereus <i>M<u>uu</u>ncius</i></span><button class="sd-help glass" id="sdHelp" type="button" title="Come si gioca" aria-label="Come si gioca">?</button>
       <button class="sd-help glass" id="sdTheme" type="button" title="Tema chiaro o scuro" aria-label="Tema chiaro o scuro"></button><span class="sd-fxw"><button class="sd-help glass" id="sdFx" type="button" title="Effetti e animazioni" aria-label="Effetti e animazioni" aria-expanded="false"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg></button>
       <div class="sd-fxp" id="sdFxP" hidden><div class="k">Effetti</div><div class="sd-bm" id="sdFxB"><button data-f="2">Pieni</button><button data-f="1">Ridotti</button><button data-f="0">Spenti</button></div><p id="sdFxT"></p></div></span></div>
     <div class="sd-panel glass" id="sdPanel">
@@ -1793,7 +1884,7 @@ html.mxsid .gamebtn{display:none!important}
   function drawDeco() {
     const e = vEra(), dk = dark(), list = DISC.filter(d => d.era === e && (!d.rare || S.disc[d.id] || S.gold[d.id])), prods = PRODUCERS.filter(p => p.era === e);
     const tier = p => { const n = S.own[p.id] || 0; return n ? Math.min(4, 1 + Math.floor(Math.log10(n))) + ":" + Math.min(6, Math.floor(Math.log10(n + 1) * 2)) : 0; };
-    const key = [e, dk, VE >= 0, list.map(d => S.disc[d.id] ? 1 : S.gold[d.id] ? 2 : 0).join(""), prods.map(tier).join(",")].join("|");
+    const key = [e, dk, VE >= 0, list.map(d => S.disc[d.id] ? 1 : S.gold[d.id] ? 2 : 0).join(""), prods.map(tier).join(","), e > 6 ? tappe() + JSON.stringify(S.front) : ""].join("|");
     if (key === decoKey) return; decoKey = key;
     const got = new Set(list.filter(d => S.disc[d.id] || S.gold[d.id]).map(d => d.id)), fresh = decoSeen && decoSeen.e === e ? [...got].filter(id => !decoSeen.ids.has(id)) : [];
     decoSeen = { e, ids: got };
@@ -1810,7 +1901,8 @@ html.mxsid .gamebtn{display:none!important}
     prods.forEach((p, pi) => { const n = S.own[p.id] || 0; if (!n) return; const many = Math.min(4, 1 + Math.floor(Math.log10(n))), sc = .9 + Math.min(6, Math.log10(n + 1)) * .09;
       for (let j = 0; j < many; j++, k++) { const x = (7 + ((k * 37 + pi * 11) % 86)), w = 18 + (k * 13) % 30, dur = 7 + (k * 5) % 7;
         men += `<button type="button" class="sd-man" data-p="${p.id}" style="left:${x}%;--w:${(k % 2 ? -1 : 1) * w}px;--t:${dur}s;--d:${-(k * 1.7) % dur}s;--s:${(sc * (1 - j * .06)).toFixed(2)};z-index:${10 - j}" title="${p.name} · ${n.toLocaleString("it-IT")}" aria-label="${p.name}, ${n}"><span>${person(MANC[pi % 3], PIC[p.id] || "", dk)}</span></button>`; } });
-    $("#sdDeco").innerHTML = `<div class="sd-sky"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${lines}</svg>${stars}</div><div class="sd-meadow">${men}</div>`
+    const aperti = e < 7 ? "" : FRONT.map((r, i) => { const n = Math.min(4, S.front[r.id] || 0); return `<button type="button" class="sd-st${n > 3 ? " gold" : n ? "" : " dim"}" data-f="${r.id}" style="left:${12 + i * 15.2}%;top:${[30, 62, 14, 74, 24, 56][i]}%;--k:${i * -.7}s" title="${r.name}" aria-label="${r.name}, ${n} tappe su 4"><i>${r.pic}</i></button>`; }).join("");
+    $("#sdDeco").innerHTML = `<div class="sd-sky"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${lines}</svg>${stars}${aperti}</div><div class="sd-meadow">${men}</div>`
       + (VE >= 0 && VE < S.era ? `<button type="button" class="sd-back glass" id="sdBack"><span>Stai guardando ${ERAS[e].name === "Oggi" ? "Oggi" : "l" + (/^[AEIOU]/.test(ERAS[e].name) ? "'" : "a ") + ERAS[e].name}</span><b>Torna al presente →</b></button>` : "");
     if (fresh.length) SFX && setTimeout(() => box.querySelectorAll(".sd-st.new").forEach(b => b.classList.remove("new")), 2400);
   }
@@ -1830,7 +1922,7 @@ html.mxsid .gamebtn{display:none!important}
     r.classList.remove("flash"); void r.offsetWidth; r.classList.add("flash");
     setTimeout(() => r.scrollIntoView({ block: "center", behavior: fxLevel() ? "smooth" : "auto" }), 60);
   }
-  $("#sdDeco").addEventListener("click", e => { const st = e.target.closest(".sd-st[data-d]"), man = e.target.closest(".sd-man"), bk = e.target.closest("#sdBack");
+  $("#sdDeco").addEventListener("click", e => { const fr = e.target.closest("[data-f]"); if (fr) { SFX("clic"); return ricerca(FRONT.find(r => r.id === fr.dataset.f)); } const st = e.target.closest(".sd-st[data-d]"), man = e.target.closest(".sd-man"), bk = e.target.closest("#sdBack");
     if (st) { SFX("clic"); openEnc(st.dataset.d); } else if (man) { SFX("clic"); openProd(man.dataset.p); } else if (bk) viewEra(-1); });
   $("#sdTime").addEventListener("click", e => { const b = e.target.closest("[data-e]"); if (b) { SFX("clic"); viewEra(+b.dataset.e); } });
   // la mucca degli altri giochi: Mimì in piedi (tema chiaro) o Mumù astronauta (tema scuro); muggisce al clic
@@ -1984,26 +2076,62 @@ html.mxsid .gamebtn{display:none!important}
     });
     return { pos, W, H: rows.length * RH };
   }
+  const saputa = d => tr("r3") && !!S.gold[d.id];
+  // la Frontiera nell'elenco delle scoperte: un problema per riga, con le sue quattro tappe
+  function frontiera() {
+    const h = document.createElement("div"); h.className = "sd-era-h"; h.innerHTML = `${ERAS[7].name}<span>${tappe()} tappe su ${NTAPPE}</span>`;
+    const p = document.createElement("p"); p.className = "sd-fp"; p.textContent = "Problemi ancora aperti. Non si risolvono qui, ma ogni tappa finanziata resta per sempre, anche nelle storie dopo, e fa crescere la produzione del 10%.";
+    return [h, p, ...FRONT.map(r => { const n = Math.min(4, S.front[r.id] || 0), b = document.createElement("button"); b.type = "button"; b.className = "sd-row sd-fr" + (n > 3 ? " fatta" : chiusa(r) ? " fatta attesa" : ""); b.dataset.f = r.id;
+      b.innerHTML = `<span class="ic">${r.pic}</span><b>${r.name}</b><span class="tp" aria-label="${n} tappe su 4">${[0, 1, 2, 3].map(i => `<i class="${i < n ? "on" : ""}"></i>`).join("")}</span><small>${n > 3 ? "Fin qui siamo arrivati" : chiusa(r) ? `Prossima tappa dopo ${chiusa(r)} storie finite` : "Prossima tappa: " + r.t[n][0]}</small>${n > 3 || chiusa(r) ? "" : '<span class="c"></span><span class="pr"></span>'}`;
+      b.onclick = () => ricerca(r); return b; })];
+  }
+  function ricerca(r) {
+    const n = Math.min(4, S.front[r.id] || 0), c = fcost(r), w = (S.wait["f:" + r.id] || 0) - Date.now(), ch = chiusa(r), ok = n < 4 && !ch && S.ideas >= c && w <= 0;
+    const m = modal(`<div class="big">${r.pic}</div><div class="k">Problema aperto · ${n} tappe su 4</div><h3>${r.name}</h3><p><b>Che cosa si sa.</b> ${r.sa}</p><p><b>Che cosa non si sa.</b> ${r.no}</p>
+      ${n ? `<div class="sd-tp">${r.t.slice(0, n).map(([t, q]) => `<details><summary>${t}</summary><p>${q[2]}</p></details>`).join("")}</div>` : ""}
+      ${n < 4 ? `<p class="q">Prossima tappa: ${r.t[n][0]}</p>${ch ? `<p>Si apre dopo ${ch} storie finite. Ora sono ${finite()}.</p>` : ""}` : ""}<div class="sd-acts"><button class="sd-btn" type="button" data-a="no" style="background:none;color:var(--mut);box-shadow:none">Chiudi</button>${n < 4 && !ch ? `<button class="sd-btn" type="button" data-a="go" ${ok ? "" : "disabled"}>${w > 0 ? "Riprova fra " + Math.ceil(w / 1000) + " s" : (ok ? "Finanzia" : "Servono") + " · " + fmt(c)}</button>` : ""}</div>`);
+    m.querySelector('[data-a="no"]').onclick = () => m.remove();
+    const g = m.querySelector('[data-a="go"]'); if (g) g.onclick = () => {
+      m.remove(); const [t, q] = r.t[n], k = modal(`<div class="big">${r.pic}</div><div class="k">${r.name} · tappa ${n + 1} di 4</div><h3>${t}</h3>`);
+      question(k, r, ok => { k.remove(); if ((S.front[r.id] || 0) !== n || S.ideas < c) return;
+        if (!ok) return sbaglio("f:" + r.id);
+        S.ideas -= c; S.front[r.id] = n + 1; delete S.wait["f:" + r.id]; save(); renderLists(); tickUi(); const mu = muu(n > 2 ? 80 : 30), tutte = tappe() === NTAPPE; SFX("record");
+        const f = modal(tutte ? `<div class="big">∞</div><div class="k">Frontiera · tutte le tappe</div><h3>Fin qui siamo arrivati</h3><p>Hai portato i sei problemi fino al punto in cui è ferma la scienza vera. Da qui nessuno conosce la risposta.</p><p>La prossima tappa la scrive chi studia adesso. Anche tu, magari.</p>${muuTx(mu + muu(500))}<div class="sd-acts"><button class="sd-btn" type="button">Torna al presente</button></div>`
+          : `<div class="big">${r.pic}</div><div class="k">Tappa finanziata</div><h3>${t}</h3><p>${n > 2 ? r.no + " Le altre tappe non sono ancora state scritte." : "Il problema resta aperto, ma ora se ne sa di più."}</p><span class="eff">effetto · tutta la produzione +10%, per sempre</span>${muuTx(mu)}<div class="sd-acts"><button class="sd-btn" type="button">Avanti</button></div>`);
+        f.querySelector(".sd-btn").onclick = () => f.remove(); }, q); };
+  }
+  // risposta sbagliata: di solito si aspetta un po' prima di riprovare
+  function sbaglio(id) { if (mod("esame")) S.ideas *= .5; S.wait[id] = Date.now() + (pr("esame") ? 0 : 20000); save(); tickUi(); }
+  function albero() {
+    const m = modal(`<div></div>`); m.classList.add("sd-alb"); const di = () => {
+      const lib = liberi();
+      m.firstChild.innerHTML = `<div class="k">Albero dei Muubel</div><h3>${lib} da spendere</h3><p>Hai ${S.nobel} Premi Muubel. Il +10% di ognuno resta anche quando lo spendi, e quello che compri vale per sempre.</p><div class="sd-rami">${ALBERO.map(([n, s, l]) => `<section><h4>${n}<small>${s}</small></h4>${l.map(([id, t, d], i) => { const ha = tr(id), si = !ha && (!i || tr(l[i - 1][0])); return `<button type="button" data-t="${id}" class="${ha ? "ha" : si ? "si" : ""}" ${si && lib >= AC[i] ? "" : "disabled"}><b>${t}</b><span>${d}</span><em>${ha ? "Preso" : AC[i] + " Muubel"}</em></button>`; }).join("")}</section>`).join("")}</div><div class="sd-acts"><button class="sd-btn" type="button" data-a="no">Chiudi</button></div>`;
+      m.querySelector('[data-a="no"]').onclick = () => m.remove(); };
+    di(); m.setAttribute("aria-label", "Albero dei Muubel");
+    m.addEventListener("click", e => { const b = e.target.closest("[data-t]"); if (!b || b.disabled) return; const y = m.firstChild.scrollTop; S.tree[b.dataset.t] = 1; SFX("record"); save(); di(); m.firstChild.scrollTop = y; renderLists(); tickUi(); });
+  }
   function renderLists() {
     const era = ERAS[S.era];
     const inEra = DISC.filter(d => d.era === S.era && !d.rare), frac = inEra.length ? inEra.filter(d => S.disc[d.id]).length / inEra.length : 0;
-    $("#sdTime").innerHTML = TIMELINE.map((n, i) => (i ? `<span class="ln"><b style="width:${i <= S.era ? 100 : i === S.era + 1 ? Math.round(frac * 100) : 0}%"></b></span>` : "") +
+    $("#sdTime").innerHTML = TIMELINE.slice(0, S.runs || S.era > 5 ? 8 : 7).map((n, i) => (i ? `<span class="ln"><b style="width:${i <= S.era ? 100 : i === S.era + 1 ? Math.round(frac * 100) : 0}%"></b></span>` : "") +
       (i <= S.era ? `<button type="button" data-e="${i}" class="e ${i < S.era ? "done" : "now"}${i === vEra() && VE >= 0 ? " view" : ""}" title="${i === S.era ? era.when + " · l'era di adesso" : "Torna a guardare " + n}"><i></i>${n}<small>${YEARS[i]}</small></button>`
         : `<span class="e lock"><i></i>${n}<small>${YEARS[i]}</small></span>`)).join("");
     box.querySelectorAll("#sdBm button").forEach(b => b.classList.toggle("on", String(S.bm || 1) === b.dataset.m));
     const prods = PRODUCERS.filter(p => p.era <= S.era).reverse(), m = mult();   // i più recenti in cima
     const rows = prods.map(p => {
       const b = document.createElement("button"); b.className = "sd-row"; b.dataset.id = p.id; b.type = "button";
-      const each = p.rate * (m[p.id] || 1) * m.all;
-      b.innerHTML = `<span class="ic">${PIC[p.id] || "?"}</span><b>${p.name}</b><span class="n">${S.own[p.id] || 0}</span><small>${p.desc} · <var>Ṗ</var> = ${fmt(each)} s⁻¹</small><span class="c"></span><span class="pr"></span>`;
+      const each = p.rate * (m[p.id] || 1) * m.all, al = altra(p);
+      b.innerHTML = `<span class="ic">${PIC[p.id] || "?"}</span><b>${p.name}</b><span class="n">${S.own[p.id] || 0}</span><small>${al ? `in questa storia hai scelto: ${al.name}` : `${p.desc} · <var>Ṗ</var> = ${fmt(each)} s⁻¹`}</small><span class="c"></span><span class="pr"></span>`;
       b.onclick = () => buy(p); return b; });
     const nx = PRODUCERS.find(p => p.era === S.era + 1);   // il prossimo studioso, ancora da sbloccare
     if (nx) { const b = document.createElement("div"); b.className = "sd-row next"; b.innerHTML = `<span class="ic">?</span><b>${nx.name}</b><small>arriva con l'era successiva</small>`; rows.unshift(b); }
+    if (S.mod && SBY[S.mod]) { const s = SBY[S.mod], b = document.createElement("div"); b.className = "sd-storia"; b.innerHTML = `<b>${s.n}</b><p>${s.r}</p><p>Premio al Prossimo passo: ${s.p[0].toLowerCase() + s.p.slice(1)}</p>`; rows.unshift(b); }
     $("#sdProd").replaceChildren(...rows);
     $("#sdOwn").innerHTML = "<var>N</var> = " + PRODUCERS.reduce((a, p) => a + (S.own[p.id] || 0), 0) + " al lavoro";
     // albero delle scoperte, un blocco per era (dalla più recente)
     const parts = [];
-    for (let e = S.era; e >= 0; e--) {
+    if (S.era > 6) parts.push(...frontiera());
+    for (let e = Math.min(6, S.era); e >= 0; e--) {
       const list = DISC.filter(d => d.era === e && !d.rare), L = treeLayout(list);
       const h = document.createElement("div"); h.className = "sd-era-h"; h.innerHTML = `${ERAS[e].name}<span>${ERAS[e].when}</span>`;
       const t = document.createElement("div"); t.className = "sd-tree"; t.style.width = L.W + "px"; t.style.height = L.H + "px";
@@ -2015,8 +2143,8 @@ html.mxsid .gamebtn{display:none!important}
         const done = !!S.disc[d.id], open = unlocked(d), n = document.createElement("button"); n.type = "button"; n.dataset.id = d.id;
         n.className = "sd-node " + (done ? "done" : open ? "open" : "lock"); n.style.left = L.pos[d.id].x + "px"; n.style.top = L.pos[d.id].y + "px";
         const need = d.req.filter(r => !S.disc[r]).map(r => DBY[r].name).join(", ");
-        n.title = done ? d.name + " · " + d.year : open ? d.name + ": rispondi alla domanda per scoprirla" : "Serve: " + need;
-        n.innerHTML = `<span class="o">${done ? PIC[d.id] || "✓" : open ? PIC[d.id] || "?" : "?"}</span><b>${d.name}</b><small>${done ? d.year : fmt(d.cost)}</small>`;
+        n.title = done ? d.name + " · " + d.year : open ? d.name + (saputa(d) ? ": la sai già, basta comprarla" : ": rispondi alla domanda per scoprirla") : "Serve: " + need;
+        n.innerHTML = `<span class="o">${done ? PIC[d.id] || "✓" : open ? PIC[d.id] || "?" : "?"}</span><b>${d.name}</b><small>${done ? d.year : fmt(dcost(d))}</small>`;
         n.onclick = () => done ? showCard(d) : open && ask(d); t.append(n);
       }
       parts.push(h, t);
@@ -2025,7 +2153,7 @@ html.mxsid .gamebtn{display:none!important}
       if (rd) { const done = !!S.disc[rd.id], open = unlocked(rd), w = document.createElement("div"); w.className = "sd-rare";
         const n = document.createElement("button"); n.type = "button"; n.dataset.id = rd.id; n.className = "sd-node rare " + (done ? "done" : open ? "open" : "lock");
         n.title = done ? rd.name + " · " + rd.year : open ? rd.name + ": rispondi alla domanda per scoprirla" : "Si sblocca dalla seconda storia, ricominciando con i Premi Muubel";
-        n.innerHTML = `<span class="o">${done || open ? PIC[rd.id] : "?"}</span><b>${done || open ? rd.name : "Scoperta rara"}</b><small>${done ? rd.year : open ? fmt(rd.cost) : "dalla seconda storia"}</small>`;
+        n.innerHTML = `<span class="o">${done || open ? PIC[rd.id] : "?"}</span><b>${done || open ? rd.name : "Scoperta rara"}</b><small>${done ? rd.year : open ? fmt(dcost(rd)) : "dalla seconda storia"}</small>`;
         n.onclick = () => done ? showCard(rd) : open && ask(rd);
         w.innerHTML = `<span class="k">Scoperta rara · produzione ×1,5</span>`; w.append(n); parts.push(w); }
     }
@@ -2060,6 +2188,7 @@ html.mxsid .gamebtn{display:none!important}
     const gold = Object.keys(S.gold).length, rare = DISC.filter(d => d.rare && (S.disc[d.id] || S.seen[d.id])).length, row = (b, t) => `<div><b>${b}</b><span>${t}</span></div>`;
     const m = modal(`<div class="sd-mbig">${medalSvg("m")}</div><div class="k">Premi Muubel</div><h3>${S.nobel} Premi Muubel</h3>
       <p>Il Premio Muubel è il Nobel di Mimì e Mumù. Li hai vinti attraversando la storia della scienza ${S.runs === 1 ? "una volta" : S.runs + " volte"}, dalla Preistoria a oggi: ogni Muubel viene dalle intuizioni di tutte le tue storie, e ognuno rende tutta la produzione più veloce del 10%.</p>
+      <div class="sd-acts sd-al"><button class="sd-btn" type="button" data-a="alb">Albero dei Muubel · ${liberi()} da spendere</button></div>
       <div class="sd-stats sd-mst">${row(S.runs, S.runs === 1 ? "storia completata" : "storie completate")}${row(fmt(S.past + S.total), "intuizioni in tutte le storie")}
         ${row("×" + (1 + .1 * S.nobel).toFixed(1).replace(".", ","), "produzione grazie ai Muubel")}${row(Object.keys(S.seen).length + " / " + DISC.length, "voci nell'Enciclopedia")}
         ${row(gold, gold === 1 ? "stella d'oro" : "stelle d'oro")}${row(rare + " / " + DISC.filter(d => d.rare).length, "scoperte rare")}${row(S.quiz.ok, "risposte giuste")}${row(S.clicks.toLocaleString("it-IT"), "clic")}</div>
@@ -2069,27 +2198,30 @@ html.mxsid .gamebtn{display:none!important}
       <p>Ogni vincitore riceve un diploma, un premio in denaro e una medaglia d'oro con il profilo di Nobel, consegnata a Stoccolma (a Oslo quella per la pace) il 10 dicembre, anniversario della sua morte.</p>
       <a class="sd-wiki" href="https://it.wikipedia.org/wiki/Premio_Nobel" target="_blank" rel="noopener">Approfondisci su Wikipedia<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 2.5h5v5M9.5 2.5l-7 7"/></svg></a>
       <div class="sd-acts"><button class="sd-btn" type="button">Chiudi</button></div>`);
-    m.querySelector(".sd-btn").onclick = () => m.remove();
+    m.querySelector(".sd-acts:not(.sd-al) .sd-btn").onclick = () => m.remove(); m.querySelector('[data-a="alb"]').onclick = () => { m.remove(); albero(); };
   }
   $("#sdMedal").addEventListener("click", () => { SFX("clic"); nobelCard(); });
   function tickUi() {
     drawDeco(); placeMedal();
     $("#sdIdeas").innerHTML = fmt(S.ideas) + "<small>intuizioni</small>";
     $("#sdRate").innerHTML = `<var>dI/dt</var> = <em>${fmt(rate())}</em> s⁻¹ · <var>ΔI</var><sub>clic</sub> = <em>${fmt(clickVal())}</em>`;
-    const bo = $("#sdBoost"); bo.hidden = !boostOn(); $("#sdPod").classList.toggle("boost", boostOn()); if (boostOn()) bo.textContent = "Eureka ×3 · " + Math.ceil((S.boost - Date.now()) / 1000) + " s";
+    const bo = $("#sdBoost"); bo.hidden = !boostOn(); $("#sdPod").classList.toggle("boost", boostOn()); if (boostOn()) bo.textContent = `Eureka ×${EUX()} · ` + Math.ceil((S.boost - Date.now()) / 1000) + " s";
     const pct = c => Math.min(100, S.ideas / c * 100).toFixed(1) + "%";
-    box.querySelectorAll("#sdProd .sd-row[data-id]").forEach(b => { const p = PBY[b.dataset.id], n = howMany(p), c = costN(p, n), ok = S.ideas >= c; b.disabled = !ok;
+    box.querySelectorAll("#sdProd .sd-row[data-id]").forEach(b => { const p = PBY[b.dataset.id], n = howMany(p), c = costN(p, n), ok = S.ideas >= c && !altra(p); b.disabled = !ok;
       const el = b.querySelector(".c"); el.classList.toggle("no", !ok); el.innerHTML = (n > 1 ? "×" + n + " · " : "") + "<var>c</var> = " + fmt(c); b.querySelector(".pr").style.width = pct(c); });
     let ready = false;
+    box.querySelectorAll("#sdDisc .sd-fr:not(.fatta)").forEach(b => { const r = FRONT.find(x => x.id === b.dataset.f), c = fcost(r), ok = S.ideas >= c && !((S.wait["f:" + r.id] || 0) > Date.now()), el = b.querySelector(".c"); ready = ready || ok; el.classList.toggle("no", !ok); el.innerHTML = "<var>c</var> = " + fmt(c); b.querySelector(".pr").style.width = pct(c); });
     box.querySelectorAll("#sdDisc .sd-node.open").forEach(n => { const d = DBY[n.dataset.id];
-      const w = (S.wait[d.id] || 0) - Date.now(), ok = S.ideas >= d.cost && w <= 0; ready = ready || ok;
-      n.classList.toggle("ready", ok); n.querySelector(".o").style.setProperty("--p", pct(d.cost));
-      n.querySelector("small").textContent = w > 0 ? "riprova tra " + Math.ceil(w / 1000) + " s" : fmt(d.cost); });
+      const w = (S.wait[d.id] || 0) - Date.now(), ok = S.ideas >= dcost(d) && w <= 0; ready = ready || ok;
+      n.classList.toggle("ready", ok); n.querySelector(".o").style.setProperty("--p", pct(dcost(d)));
+      n.querySelector("small").textContent = w > 0 ? "riprova tra " + Math.ceil(w / 1000) + " s" : fmt(dcost(d)); });
     const tb = box.querySelector('#sdTabs [data-p="disc"]'); if (!!tb.querySelector(".dot") !== ready) tb.innerHTML = "Scoperte" + (ready ? '<span class="dot"></span>' : "");
-    const g = nobelGain(), nb = $("#sdNobel"), show = S.nobel > 0 || S.era >= 4 || g > 0, key = [show, S.nobel, g].join();
+    const g = nobelGain(), nb = $("#sdNobel"), show = S.nobel > 0 || S.era >= 4 || g > 0, lib = liberi(), key = [show, S.nobel, g, lib, S.mod, Object.keys(S.premi).length].join();
     if (nb.dataset.k !== key) { nb.dataset.k = key; nb.hidden = !show;
-      nb.innerHTML = `<div class="nb"><span class="big">M</span><div><b>${S.nobel} Premi Muubel</b><small>produzione ×${(1 + .1 * S.nobel).toFixed(1).replace(".", ",")} · ricominciando ne ricevi ${g}</small></div></div><button class="sd-btn" type="button" ${g ? "" : "disabled"}>Ricomincia la storia</button>`;
-      nb.querySelector("button").onclick = () => rebirth(false); }
+      nb.innerHTML = `<div class="nb"><span class="big">M</span><div><b>${S.nobel} Premi Muubel</b><small>produzione ×${(1 + .1 * S.nobel).toFixed(1).replace(".", ",")} · ricominciando ne ricevi ${g}</small></div></div><button class="sd-btn" type="button" ${g ? "" : "disabled"}>Ricomincia la storia</button>${S.nobel ? `<button class="sd-btn sd-b2" type="button">Albero dei Muubel · ${lib} da spendere</button>` : ""}
+        ${S.runs ? `<div class="sd-pre"><b>Storie alternative</b>${STORIE.map(s => `<p class="${pr(s.id) ? "ok" : ""}"><i>${pr(s.id) ? s.pic : "?"}</i><span>${s.n}<small>${pr(s.id) ? s.p : S.mod === s.id ? "la stai giocando" : "non ancora finita"}</small></span></p>`).join("")}</div>` : ""}`;
+      nb.querySelector("button").onclick = () => rebirth(false); const b2 = nb.querySelector(".sd-b2"); if (b2) b2.onclick = () => { SFX("clic"); albero(); }; }
+    const te = box.querySelector('#sdTabs [data-p="enc"]'), nuo = ALBERO.some(([, , l]) => { const i = l.findIndex(([id]) => !tr(id)); return i >= 0 && liberi() >= AC[i]; }); if (!!te.querySelector(".dot") !== nuo) te.innerHTML = "Enciclopedia" + (nuo ? '<span class="dot"></span>' : "");
     $("#sdStats").innerHTML = `<div><b>${fmt(S.total)}</b><span>intuizioni in tutto</span></div><div><b>${S.clicks.toLocaleString("it-IT")}</b><span>clic</span></div>` +
       `<div><b>${S.quiz.ok}</b><span>risposte giuste</span></div><div><b>${S.quiz.ko}</b><span>risposte sbagliate</span></div>` +
       `<div><b>${Object.keys(S.seen).length} / ${DISC.length}</b><span>scoperte nell'enciclopedia</span></div><div><b>${S.runs + 1}</b><span>storia</span></div>`;
@@ -2165,15 +2297,18 @@ html.mxsid .gamebtn{display:none!important}
       box2.querySelector(".sd-btn").onclick = () => done(ok); };
   }
   function ask(d) {
-    if (S.ideas < d.cost || (S.wait[d.id] || 0) > Date.now()) return;
+    if (S.ideas < dcost(d) || (S.wait[d.id] || 0) > Date.now()) return;
+    const presa = () => {
+      S.ideas -= dcost(d); S.disc[d.id] = 1; S.seen[d.id] = 1; if (S.runs >= 1) S.gold[d.id] = 1; delete S.wait[d.id]; save(); renderLists(); tickUi();
+      const mu = muu(d.next != null ? 60 : d.rare ? 25 : 12);
+      if (d.next != null) return newEra(d, mu);
+      if (saltata) SFX("giusto"); else showCard(d, true, mu);
+    }, saltata = saputa(d); if (saltata) return presa();
     const m = modal(`<div class="big">${PIC[d.id] || "?"}</div><div class="k">${d.year} · rispondi per scoprirla</div><h3>${d.name}</h3>${fig(d)}`);
     question(m, d, ok => {
       m.remove();
-      if (!ok) { S.wait[d.id] = Date.now() + 20000; save(); tickUi(); return; }
-      S.ideas -= d.cost; S.disc[d.id] = 1; S.seen[d.id] = 1; if (S.runs >= 1) S.gold[d.id] = 1; delete S.wait[d.id]; save(); renderLists(); tickUi();
-      const mu = muu(d.next != null ? 60 : d.rare ? 25 : 12);
-      if (d.next != null) return newEra(d, mu);
-      showCard(d, true, mu);
+      if (!ok) return sbaglio(d.id);
+      presa();
     });
   }
   function showCard(d, fresh, mu) {
@@ -2183,45 +2318,48 @@ html.mxsid .gamebtn{display:none!important}
   }
   function newEra(d, mu) {
     const nx = d.next;
-    if (nx >= ERAS.length) {   // fine della storia: si può rinascere con i Premi Muubel
-      if (!S.done) S.done = Date.now(); save(); SFX("record"); renderLists();
+    if (nx === 7) {   // fine della storia: si apre la Frontiera e si può rinascere con i Premi Muubel
+      const st = SBY[S.mod], vinta = st && !pr(st.id); if (st) S.premi[st.id] = 1; const mv = vinta ? muu(200) : 0;
+      if (!S.done) S.done = Date.now(); S.era = 7; VE = -1; save(); SFX("record"); sceneKey = ""; drawScene(); renderLists(); tickUi();
       const days = ((S.done - S.start) / 864e5);
-      const m = modal(`<div class="big">✦</div><div class="k">Fine della storia · per ora</div><h3>${d.name}</h3><p>${d.card}</p>
-        <p>Hai attraversato tutta la storia della scienza in ${days < 1 ? Math.max(1, Math.round(days * 24)) + " ore" : days.toFixed(1).replace(".", ",") + " giorni"}. Ora puoi ricominciare dalla Preistoria con <b style="color:var(--acc)">${nobelGain()} Premi Muubel</b>: ognuno rende tutta la produzione più veloce del 10%.</p>
-        <div class="sd-acts"><button class="sd-btn" type="button" data-a="no" style="background:none;color:var(--mut);box-shadow:none">Più tardi</button><button class="sd-btn" type="button" data-a="go">Ricomincia la storia</button></div>`);
-      m.querySelector('[data-a="no"]').onclick = () => m.remove();
-      m.querySelector('[data-a="go"]').onclick = () => { m.remove(); rebirth(true); };
+      const m = modal(`<div class="big">✦</div><div class="k">Fine della storia nota</div><h3>${d.name}</h3><p>${d.card}</p>
+        <p>Hai attraversato tutta la storia della scienza in ${days < 1 ? Math.max(1, Math.round(days * 24)) + " ore" : days.toFixed(1).replace(".", ",") + " giorni"}. ${vinta ? `<b style="color:var(--acc)">${st.n}: finita.</b> Premio per sempre: ${st.p[0].toLowerCase() + st.p.slice(1)} ` : ""}</p><p>Davanti c'è la <b>Frontiera</b>: sei problemi che nessuno ha ancora risolto. Le tappe che finanzi restano per sempre.</p><p>Quando vuoi, puoi anche ricominciare dalla Preistoria con <b style="color:var(--acc)">${nobelGain()} Premi Muubel</b>: ognuno rende tutta la produzione più veloce del 10% e si spende nell'albero dei Muubel.</p>${muuTx(mu + mv)}
+        <div class="sd-acts"><button class="sd-btn" type="button" data-a="no" style="background:none;color:var(--mut);box-shadow:none">Ricomincia la storia</button><button class="sd-btn" type="button" data-a="go">Vai alla Frontiera</button></div>`);
+      m.querySelector('[data-a="go"]').onclick = () => { m.remove(); if (box.classList.contains("min")) setFold(false); $('#sdTabs [data-p="disc"]').click(); $("#sdDisc").closest(".pane").scrollTop = 0; };
+      m.querySelector('[data-a="no"]').onclick = () => { m.remove(); rebirth(false); };
       return;
     }
     S.era = nx; VE = -1; save(); sceneKey = ""; drawScene(); renderLists(); SFX("record");
-    const E = ERAS[nx], m = modal(`<div class="k">Nuova era · ${E.when}</div><h3>${E.name}</h3><p>${d.card}</p><p>Arrivano nuovi studiosi e nuove scoperte. Mimì e Mumù si sono vestite per l'occasione.</p>${muuTx(mu)}<div class="sd-acts"><button class="sd-btn" type="button">Entra nell'${E.name}</button></div>`);
+    const E = ERAS[nx], m = modal(`<div class="k">Nuova era · ${E.when}</div><h3>${E.name}</h3><p>${d.card}</p><p>Arrivano nuovi studiosi e nuove scoperte. Mimì e Mumù si sono vestite per l'occasione.</p>${muuTx(mu)}<div class="sd-acts"><button class="sd-btn" type="button">Comincia</button></div>`);
     m.querySelector(".sd-btn").onclick = () => m.remove();
   }
 
   // rinascita: si riparte dalla Preistoria; restano Nobel, enciclopedia e statistiche
-  function rebirth(sure) {
+  function rebirth(sure, scelta = "") {
     const g = nobelGain();
     if (!sure) {
       const m = modal(`<div class="big">M</div><div class="k">Premi Muubel</div><h3>Ricominciare la storia?</h3>
-        <p>Torni alla Preistoria: intuizioni, studiosi e scoperte si azzerano. Tieni l'Enciclopedia, le statistiche e i Premi Muubel.</p><p>Dalla seconda storia in poi: in ogni era c'è una <b>scoperta rara</b>, ogni scoperta che rifai diventa una <b>stella d'oro</b> che resta nel cielo per sempre (+1% di produzione ciascuna), e sotto il contatore trovi la medaglia dei tuoi Muubel.</p>
+        <p>Torni alla Preistoria: intuizioni, studiosi e scoperte si azzerano. Tieni l'Enciclopedia, i Premi Muubel, l'albero e le tappe della Frontiera.</p>${S.runs ? "" : `<p>Dalla seconda storia in poi in ogni era c'è una <b>scoperta rara</b>, e ogni scoperta che rifai diventa una <b>stella d'oro</b> che resta per sempre.</p>`}
         <p>Ne ricevi <b style="color:var(--acc)">${g}</b> nuovi: in tutto ${S.nobel + g}, cioè tutta la produzione ×${(1 + .1 * (S.nobel + g)).toFixed(1).replace(".", ",")}.</p>
+        <p class="q">Quale storia vuoi vivere?</p><div class="sd-sc" role="radiogroup" aria-label="Quale storia">${[{ id: "", n: "Com'è andata davvero", r: "Nessuna regola in più.", p: "" }, ...STORIE].map((s, i) => `<label><input type="radio" name="sdst" value="${s.id}" ${i ? "" : "checked"}><span><b>${s.n}${pr(s.id) ? " <em>finita</em>" : ""}</b>${s.r}${s.p ? `<small>Premio: ${s.p[0].toLowerCase() + s.p.slice(1)}</small>` : ""}</span></label>`).join("")}</div>
         <div class="sd-acts"><button class="sd-btn" type="button" data-a="no" style="background:none;color:var(--mut);box-shadow:none">Annulla</button><button class="sd-btn" type="button" data-a="go" ${g ? "" : "disabled"}>Ricomincia</button></div>`);
       m.querySelector('[data-a="no"]').onclick = () => m.remove();
-      m.querySelector('[data-a="go"]').onclick = () => { m.remove(); rebirth(true); };
+      m.querySelector('[data-a="go"]').onclick = () => { const v = m.querySelector("input:checked").value; m.remove(); rebirth(true, v); };
       return;
     }
     if (!g) return;
-    S = Object.assign(fresh(), { nobel: S.nobel + g, past: S.past + S.total, runs: S.runs + 1, seen: S.seen, gold: S.gold, quiz: S.quiz, clicks: S.clicks, bm: S.bm });
+    S = Object.assign(fresh(), { nobel: S.nobel + g, past: S.past + S.total, runs: S.runs + 1, seen: S.seen, gold: S.gold, quiz: S.quiz, clicks: S.clicks, bm: S.bm, tree: S.tree, premi: S.premi, front: S.front, mod: scelta, duro: Math.min(6, S.runs + 1), wipe: S.wipe });
+    prepara();
     save(); sceneKey = ""; drawScene(); renderLists(); tickUi(); SFX("record"); muu(250);
-    const m = modal(`<div class="big">M</div><div class="k">Storia n. ${S.runs + 1}</div><h3>Di nuovo nella Preistoria</h3><p>Con ${S.nobel} Premi Muubel tutto va ${Math.round(S.nobel * 10)}% più veloce. Le domande che conosci già ti aspettano di nuovo: rispondi e vai avanti. Ogni scoperta che rifai diventa una stella d'oro, e in ogni era ti aspetta una scoperta rara.</p><div class="sd-acts"><button class="sd-btn" type="button">Comincia</button></div>`);
-    m.querySelector(".sd-btn").onclick = () => m.remove();
+    const m = modal(`<div class="big">M</div><div class="k">Storia n. ${S.runs + 1}</div><h3>${scelta ? SBY[scelta].n : "Di nuovo nella Preistoria"}</h3>${scelta ? `<p>${SBY[scelta].r}</p>` : ""}<p>Con ${S.nobel} Premi Muubel tutto va ${Math.round(S.nobel * 10)}% più veloce. ${liberi() >= 2 ? `Hai ${liberi()} Muubel da spendere nell'albero.` : ""}</p><div class="sd-acts">${liberi() >= 2 ? `<button class="sd-btn" type="button" data-a="alb" style="background:none;color:var(--mut);box-shadow:none">Apri l'albero</button>` : ""}<button class="sd-btn" type="button" data-a="ok">Comincia</button></div>`);
+    m.querySelector('[data-a="ok"]').onclick = () => m.remove(); const al = m.querySelector('[data-a="alb"]'); if (al) al.onclick = () => { m.remove(); albero(); };
   }
 
   // ricominciare da zero: tre conferme, l'ultima scrivendo una parola, perché si perde tutto (anche Nobel ed enciclopedia)
   function wipe(step = 1) {
     const no = `<button class="sd-btn" type="button" data-a="no" style="background:none;color:var(--mut);box-shadow:none">Annulla</button>`;
     const txt = [, `<div class="k">Ricomincia da zero · 1/3</div><h3>Cancellare la partita?</h3><p>Torni alla Preistoria come la prima volta. A differenza dei Premi Muubel, <b>non tieni niente</b>.</p>`,
-      `<div class="k">Ricomincia da zero · 2/3</div><h3>Sicura?</h3><p>Perdi ${fmt(S.total + S.past)} intuizioni, ${Object.keys(S.disc).length} scoperte di questa storia, ${Object.keys(S.seen).length} voci dell'enciclopedia, ${S.nobel} Premi Muubel e tutte le statistiche. Non si può annullare.</p>`,
+      `<div class="k">Ricomincia da zero · 2/3</div><h3>Sicura?</h3><p>Perdi ${fmt(S.total + S.past)} intuizioni, ${Object.keys(S.disc).length} scoperte di questa storia, ${Object.keys(S.seen).length} voci dell'enciclopedia, ${S.nobel} Premi Muubel, l'albero, le tappe della Frontiera e tutte le statistiche. Non si può annullare.</p>`,
       `<div class="k">Ricomincia da zero · 3/3</div><h3>Ultima conferma</h3><p>Scrivi <b>RICOMINCIA</b> per cancellare tutto.</p><input class="sd-in" type="text" autocomplete="off" spellcheck="false" placeholder="RICOMINCIA">`][step];
     const m = modal(`<div class="big">0</div>${txt}<div class="sd-acts">${no}<button class="sd-btn sd-danger" type="button" data-a="go" ${step === 3 ? "disabled" : ""}>${step === 3 ? "Cancella tutto" : "Continua"}</button></div>`);
     const go = m.querySelector('[data-a="go"]'), inp = m.querySelector(".sd-in");
@@ -2234,11 +2372,11 @@ html.mxsid .gamebtn{display:none!important}
 
   // ---------------------------------------------------------------- Eureka: domanda facoltativa sulle scoperte già fatte, ×3 per un minuto
   let euT = 0, euEl = null;
-  const nextEureka = () => { euT = Date.now() + (90 + Math.random() * 150) * 1000; };
+  const nextEureka = () => { euT = Date.now() + (90 + Math.random() * 150) * (tr("m2") ? 500 : 1000); };
   function spawnEureka() {
     const got = DISC.filter(d => S.disc[d.id]); if (!got.length || euEl || box.querySelector(".sd-modal")) return nextEureka();
     const st = $("#sdStage").getBoundingClientRect();
-    euEl = document.createElement("button"); euEl.className = "sd-eureka"; euEl.type = "button"; euEl.textContent = "!"; euEl.title = "Eureka: rispondi e triplica la produzione per un minuto";
+    euEl = document.createElement("button"); euEl.className = "sd-eureka"; euEl.type = "button"; euEl.textContent = "!"; euEl.title = "Eureka: rispondi e moltiplica la produzione";
     // solo nello spazio libero della scena: sotto contatore e pulsanti, sopra (o a sinistra di) il pannello
     const pr = $("#sdPanel").getBoundingClientRect(), cr = box.querySelector(".sd-count").getBoundingClientRect(), hr = $("#sdHelp").getBoundingClientRect();
     const x0 = st.left + 16, x1 = (phone() || box.classList.contains("min") ? st.right : pr.left) - 82;
@@ -2249,8 +2387,8 @@ html.mxsid .gamebtn{display:none!important}
     const gone = setTimeout(() => { euEl && euEl.remove(); euEl = null; nextEureka(); }, 12000);
     euEl.onclick = () => { clearTimeout(gone); euEl.remove(); euEl = null; SFX("clic");
       const d = got[Math.floor(Math.random() * got.length)];
-      const m = modal(`<div class="big">!</div><div class="k">Eureka · facoltativa</div><h3>Un lampo di genio</h3><p>Rispondi giusto e per un minuto la produzione è tripla. La domanda riguarda <b>${d.name}</b>.</p>${fig(d)}`);
-      question(m, d, ok => { m.remove(); if (ok) { S.boost = Date.now() + (kab("bagno") ? 90000 : 60000); muu(10); } save(); tickUi(); nextEureka(); }, QE[d.id] || d.q); };
+      const m = modal(`<div class="big">!</div><div class="k">Eureka · facoltativa</div><h3>Un lampo di genio</h3><p>Rispondi giusto e la produzione va ×${EUX()} per ${EUS()} secondi. La domanda riguarda <b>${d.name}</b>.</p>${fig(d)}`);
+      question(m, d, ok => { m.remove(); if (ok) { S.boost = Date.now() + EUS() * 1000; muu(10); } save(); tickUi(); nextEureka(); }, QE[d.id] || d.q); };
   }
 
   // ---------------------------------------------------------------- ciclo
@@ -2272,8 +2410,8 @@ html.mxsid .gamebtn{display:none!important}
     raf = FRA(frame);
   }
   function offline() {
-    const s = Math.min(OFFLINE_MAX, (Date.now() - (S.last || Date.now())) / 1000), wasBoost = S.boost; S.boost = 0;
-    const gain = rate() * s * (kab("insonne") ? 1.25 : 1); S.boost = wasBoost;
+    const s = Math.min(OFFLINE_MAX(), (Date.now() - (S.last || Date.now())) / 1000), wasBoost = S.boost; S.boost = 0;
+    const gain = rate(1) * s * (kab("insonne") ? 1.25 : 1) * (tr("u2") ? 1.5 : 1) * (pr("muta") ? 1.5 : 1); S.boost = wasBoost;
     if (s > 30 && gain >= 1) { add(gain); const h = Math.floor(s / 3600), mi = Math.floor(s % 3600 / 60);
       const m = modal(`<div class="k">Bentornata</div><h3>Mentre eri via</h3><p>In ${h ? h + " h " : ""}${mi} min i tuoi studiosi hanno avuto <b style="color:var(--acc)">${fmt(gain)}</b> intuizioni.</p><div class="sd-acts"><button class="sd-btn" type="button">Bene</button></div>`);
       m.querySelector(".sd-btn").onclick = () => m.remove(); }
@@ -2286,7 +2424,7 @@ html.mxsid .gamebtn{display:none!important}
       <p>Il gioco va avanti anche quando lo chiudi, fino a 48 ore. Durante la partita il tasto <b>?</b> in alto rivede la guida passo per passo.</p>`;
   function menu() {
     const n = nuova(), via = { n: n ? "Comincia" : "Continua", pri: 1, k: "go", go: gioca }, sc = Object.keys(S.disc).length;
-    M0 = window.MX_LAB.menu(box, { id: "sid", t: "Sidereus Muuuuncius", casse: "sid", esci: close, tasti: [via, { n: "Come si gioca", k: "help", go: () => M0.foglio({ t: "Come si gioca", html: REGOLE, tasti: [via] }) }],
+    M0 = window.MX_LAB.menu(box, { id: "sid", t: "Sidereus Muuncius", casse: "sid", esci: close, tasti: [via, { n: "Come si gioca", k: "help", go: () => M0.foglio({ t: "Come si gioca", html: REGOLE, tasti: [via] }) }],
       record: () => n ? null : { t: "Scoperte", v: `${sc}/${DISC.length}`, s: ERAS[S.era || 0].name } });
   }
   function gioca() {
@@ -2373,10 +2511,16 @@ html.mxsid .gamebtn{display:none!important}
   addEventListener("keydown", e => { if (M0) return; if (!box.hidden && e.key === "Escape" && box.querySelector(".sd-tut")) { box.querySelector(".sd-tut").remove(); return; } if (!box.hidden && e.key === "Escape") { const m = box.querySelector(".sd-modal"); if (m && m.dataset.close !== "0") m.remove(); else if (!m) close(); } });
   addEventListener("visibilitychange", () => { if (viva() && document.visibilityState === "hidden") save(); });
   addEventListener("pagehide", () => { if (viva()) save(); });
+  window.MX_SIDEREUS_BACK = () => {
+    if (box.hidden) return; if (M0) return false; const t = box.querySelector(".sd-tut"), m = [...box.querySelectorAll(".sd-modal")].pop();
+    if (t) t.remove(); else if (m) { if (m.dataset.close !== "0") m.remove(); } else if (!$("#sdFxP").hidden) fxOpen(false);
+    else { save(); FRA.via(raf); if (euEl) { euEl.remove(); euEl = null; } menu(); }
+    return true;
+  };
   window.MX_SIDEREUS_CLOSE = close;
   // progressi arrivati da un altro dispositivo (milk-game.js): si ricaricano a gioco chiuso, all'apertura si ridisegna tutto
   window.MX_SIDEREUS_ISOPEN = viva;
-  window.MX_SID_TEST = { get S() { return S; }, DISC, rifai() { renderLists(); tickUi(); } };
+  window.MX_SID_TEST = { TARA, get S() { return S; }, set S(v) { S = Object.assign(fresh(), v); }, DISC, PRODUCERS, FRONT, ALBERO, AC, STORIE, rate, clickVal, cost, dcost, fcost, chiusa, finite, add, tr, altra, liberi, tappe, nobelGain, unlocked, rebirth, ask, ricerca, albero, rifai() { renderLists(); tickUi(); } };
   window.MX_SIDEREUS_RELOAD = () => { if (viva()) return; S = loadS(); for (const k in S.disc) S.seen[k] = 1; if (M0) { viaMenu(); menu(); } };
   // sincronizzazione a gioco aperto (milk-game.js): prima si salva la partita in memoria,
   // poi si carica quella fusa con l'altro dispositivo, senza chiedere niente
