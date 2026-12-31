@@ -84,7 +84,9 @@
       for (let i = 0, Y = 0; Y < r.h; Y++) for (let X = 0; X < r.w; X++, i++) { if (!s[i]) continue; const n = lerp(hash((X + r.x) * .731 + (Y + r.y) * 57.3), Y / r.h, o.top || 0), e = k * 1.3 - n - (o.sweep ? (1 - X / r.w) * .3 - .15 : 0); if (e <= 0) { d[i] = s[i]; continue; } if (e > .3) continue; const q = e / .3, a = round(X + W * q * (.4 + n) + sin(i) * q * 3), b = round(Y - U * q * (.4 + hash(i))); if (a >= 0 && b >= 0 && a < r.w && b < r.h) d[b * r.w + a] = C && i % 3 ? C : s[i]; }
       s.set(d); x.putImageData(im, 0, 0);
     }
-    const me = (P, o) => ({ ...A, P, tt: T, ...o }), it = (P, o) => ({ ...B, P, tt: T, x: D, flip: 1, ...o }), ob = (fn, p, o) => ({ fn, pv: 0, x: p[0], y: p[1], z: p[2] || 0, ...o });
+    // le espressioni, quando la scena non ne chiede una: chi si presenta mostra il suo carattere e chiude con un sorriso, chi vince la mossa finale urla e poi ride, chi la subisce si spaventa
+    let atto = null; const faccia = (P, io) => P.viso || !atto || P.eye === "calm" ? P : { ...P, viso: P.eye === "x" ? "linguaccia" : P.eye === "shut" ? io ? "chiusi" : "dolore" : !io ? "sorpreso" : atto.fine ? atto.volto[1] : atto.fin ? P.fist || P.armFa > 1.4 ? "urlo" : "furbo" : atto.volto[0] };
+    const me = (P, o) => ({ ...A, P: faccia(P, 1), tt: T, ...o }), it = (P, o) => ({ ...B, P: faccia(P), tt: T, x: D, flip: 1, ...o }), ob = (fn, p, o) => ({ fn, pv: 0, x: p[0], y: p[1], z: p[2] || 0, ...o });
     // chiavi: [istante, valori, quanto dura il passaggio]; pose e telecamere si fondono allo stesso modo
     function kf(t, L, ez = eio) { let i = 0; while (i + 1 < L.length && L[i + 1][0] <= t) i++; const a = L[i][1], b = L[i + 1]; if (!b) return a; const k = ez(seg(t, max(L[i][0], b[0] - (b[2] || 260)), b[0])); if (k <= 0) return a; const o = { ...a }; for (const q in b[1]) o[q] = typeof b[1][q] === "number" ? lerp(a[q] ?? (q === "h" ? 300 : q === "dist" ? 600 : 0), b[1][q], k) : k > .5 ? b[1][q] : a[q]; return o; }
     const move = (k, a, b, ez = eio) => { const o = { ...a }; k = ez(cl(k)); for (const q in b) o[q] = lerp(a[q] ?? (q === "dist" ? 600 : 0), b[q], k); return o; };
@@ -93,10 +95,7 @@
     const walk = (t, vv = 1) => { const q = t / 125 * vv, a = sin(q); return { ...STAND, legF: .05 + a * .5, legB: -.05 - a * .5, kneeF: .15 + max(0, -cos(q)) * .7, kneeB: .15 + max(0, cos(q)) * .7, armFa: .15 - a * .4, armFb: .5, armBa: .15 + a * .4, armBb: .5, lean: .05, sy: 1 + abs(cos(q)) * .015 }; };
     const dizzy = t => { const q = t / 150; return { ...LIMP, lean: .16 + sin(q) * .16, head: .3 + cos(q) * .2, armFa: .1 + sin(q) * .15, armBa: -.05 + sin(q) * .15 }; };
     // dov'è la mano della posa (la stessa cinematica del modello)
-    function hand(who, P, nr) {
-      const m = who.look.g === "m", sw = m ? 27 : 21, l = m ? 38 : 36, Fa = P.armFa, Ba = P.armBa, yaw = cl(.84 + (Fa - .75) * .3 - max(0, Ba - .6) * .95, -.25, 1.15), z = nr ? sw : -sw, a = nr ? Ba : Fa, b = nr ? P.armBb : P.armFb, L = P.lean || 0;
-      const x = -z * sin(yaw) + sin(a) * l + sin(a + b) * l * .95, y = -84 + cos(a) * l + cos(a + b) * l * .95; return [x * cos(L) - y * sin(L), 96 - (P.crouch || 0) * 44 - (x * sin(L) + y * cos(L)), z * cos(yaw) * .72 + (nr ? 1 : -1) * b * 1.5];
-    }
+    const hand = (who, P, nr) => window.MX_MUCCA.mano(who.look, P, nr);
     const behind = (yaw, d, x = 0, z = 0) => [x - sin(yaw) * d, 0, z - cos(yaw) * d];   // un punto dietro il soggetto, visto da quella telecamera
 
     // ------------------------------------------------------------------ oggetti di scena
@@ -294,7 +293,7 @@
       // come al cinema: 24 fotogrammi al secondo, 15 su telefono e risparmio energetico, meno se il dispositivo fatica, così non si scalda
       const step = min(90, max(K.lite ? 50 : 41, cost * 2)); if (seen && seen.key === key && t >= seen.t && (K.lite ? t - seen.t < step - 3 : floor(t / step) === floor(seen.t / step))) return; prev = seen && seen.key === key ? seen.t : cine.br ? t - 1 : -1; seen = { key, t };
       const t1 = performance.now(), f = F[cine.l[cine.i]]; g = ctx; g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false; px = K.PX; w = cv.width; h = cv.height; bar = round(h * .1); dir = f.dir; base = f.x; T = t; live = snd; txts = []; sz = max(1, (h * (K.tall ? .5 : 1)) / 240);
-      const act = q => ({ ch: K.dress(q), look: K.look(q.ch.id) }); A = act(f); B = cine.k === "fin" ? act(F[cine.v]) : null; d.run(t);
+      const act = q => ({ ch: K.dress(q), look: K.look(q.ch.id) }); A = act(f); B = cine.k === "fin" ? act(F[cine.v]) : null; atto = { fin: cine.k === "fin", fine: t > d.dur - (cine.k === "fin" ? 1500 : 900), volto: K.volto(f.ch.id) }; d.run(t);
       if (dir < 0) { if (tmp.width !== w || tmp.height !== h) { tmp.width = w; tmp.height = h; } const x = tmp.getContext("2d"); x.drawImage(cv, 0, 0); g.setTransform(-1, 0, 0, 1, w, 0); g.drawImage(tmp, 0, 0); g.setTransform(1, 0, 0, 1, 0, 0); }
       for (const [s, x, y, k, col, o] of txts) { if (o.a === 0) continue; let q = max(1, round(k * sz)); while (q > 1 && PXL.width(s, q) > w * ((o.x ?? .5) === .5 ? .92 : .42)) q--; const W2 = PXL.width(s, q) / 2; PXL.text(g, s, round(cl(dir < 0 ? w - x : x, W2 + 4, w - W2 - 4)), round(cl(y - q * 4, bar + 4, h - bar - q * 9)), { s: q, a: "c", c: col, c2: o.c2 }); }
       cost = cost * .9 + (performance.now() - t1) * .1;

@@ -940,6 +940,32 @@ function findBar(ph, onQuery, onStep, onClose) {
   return api;
 }
 
+// ---------- ritorno da un'altra app: su iPad la finestra può restare nera, ferma alla fotografia fatta dal sistema.
+// Si fa ricalcolare la misura e ridipingere tutto; se dopo qualche secondo lo schermo non si aggiorna ancora, si riapre l'app
+// (mai mentre si modifica un file: lì potrebbe esserci del testo non salvato)
+if (/iP(ad|hone|od)/.test(navigator.userAgent) || navigator.maxTouchPoints > 1) {
+  let turno = 0;
+  const sveglia = () => {
+    if (document.hidden) { turno++; return; }
+    const io = ++turno, m = document.querySelector('meta[name="viewport"]'), v = m?.content; let vivo = 0;
+    const colpo = () => {
+      if (io !== turno || document.hidden) return;
+      if (m) m.content = v + ", minimum-scale=1";
+      document.body.style.opacity = ".999"; void document.body.offsetWidth;
+      const torna = () => { if (m) m.content = v; document.body.style.opacity = ""; };
+      requestAnimationFrame(() => { vivo = 1; torna(); }); setTimeout(torna, 300);
+    };
+    colpo(); setTimeout(colpo, 700);
+    let volte = 0, q = Date.now(); const guarda = () => {
+      if (io !== turno || document.hidden || vivo) return;
+      const p = Date.now() - q; q = Date.now(); if (p < 2500) volte++;   // un salto nell'orologio vuol dire che l'app era sospesa: si ricomincia a contare
+      if (volte >= 4 && !document.querySelector(".editor,.sheet textarea,.sheet input")) location.reload(); else setTimeout(guarda, 1000);
+    };
+    setTimeout(guarda, 1000);
+  };
+  document.addEventListener("visibilitychange", sveglia); addEventListener("pageshow", e => { if (e.persisted) sveglia(); });
+}
+
 // ---------- visualizzatore PDF
 function viewerScreen(p) {
   const pages = h("div", { class: "pages" }), view = h("div", { class: "viewer" }, pages), num = h("div", { class: "pgnum" });
@@ -1054,7 +1080,7 @@ function viewerScreen(p) {
       sum ? null : h("button", { class: "ico", "aria-label": "Test del χ²", title: "Test del χ²", onclick: () => go(() => quizScreen(p)) }, icon("chi")),
       sum ? null : h("button", { onclick: () => go(() => filesScreen(p)) }, icon("code"), "Modifica"),
       sum ? null : h("button", { class: "main", onclick: () => compile(p, scr) }, icon("recompile"), "Compila")));
-  scr.leaving = () => { hl?.off(); if (posT) salvaPos(); };
+  scr.leaving = () => { hl?.off(); if (posT) salvaPos(); finito = true; ferma(); [...live].forEach(freeCanvas); viaMini(); };
   scr.reload = async (fresh = true) => {
     title.lastChild.textContent = p.info ? "Compilato " + when(p.info.compiledAt) + " · " + (p.info.source === "github" ? "su GitHub" : "dal PC") : "nessun PDF";
     if (!p.info) {
@@ -1085,12 +1111,12 @@ function viewerScreen(p) {
     if (!doc) return;
     baseW = Math.min((view.clientWidth > 60 ? view.clientWidth : innerWidth || 400) - 20, 1000);
     io?.disconnect();
-    [...live].forEach(freeCanvas);
-    io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) draw(e.target); }), { root: view, rootMargin: "600px 0px" });
+    ferma(); [...live].forEach(freeCanvas); viaMini();
+    io = new IntersectionObserver(() => chiedi(), { root: view, rootMargin: "600px 0px" });
     const first = await doc.getPage(1), vp = first.getViewport({ scale: 1 }), ratio = vp.height / vp.width;
     const kids = [];
     for (let i = 1; i <= doc.numPages; i++) {
-      const d = h("div", { class: "pg", style: `width:${baseW * zoom}px;height:${baseW * zoom * ratio}px;animation-delay:${Math.min(i - 1, 4) * 60}ms` });
+      const d = h("div", { class: "pg", style: `width:${baseW * zoom}px;height:${baseW * zoom * ratio}px;animation-delay:${Math.min(i - 1, 4) * 60}ms` }, h("i", { class: "fg" }));
       d.dataset.n = i; kids.push(d); io.observe(d);
     }
     pages.replaceChildren(...kids);
@@ -1101,22 +1127,75 @@ function viewerScreen(p) {
     [...pages.children].forEach(d => { if (!d.dataset.n) return; const r = (parseFloat(d.style.height) / parseFloat(d.style.width)) || 1.414;
       d.style.width = baseW * zoom + "px"; d.style.height = baseW * zoom * r + "px"; d.dataset.w = ""; });
   }
-  const ridisegna = () => [...pages.children].forEach(d => { if (d.dataset.n && near(d)) draw(d); });
-  // Memoria: Safari su iPhone ha un tetto basso per i canvas e chiude la pagina se lo si supera.
-  // Quindi: pagine disegnate una alla volta, al massimo MAXP canvas vivi (si liberano i più lontani),
-  // e ogni canvas ha un numero di pixel limitato.
-  const MAXP = 8, MAXPX = 4.2e6;
-  const live = new Set();
-  let queue = Promise.resolve();
-  const freeCanvas = d => { const c = d.querySelector("canvas"); if (c) { c.width = c.height = 0; c.remove(); } d.replaceChildren(); delete d.dataset.w; live.delete(d); };
-  const near = d => { const r = d.getBoundingClientRect(), v = view.getBoundingClientRect(); return r.bottom > v.top - 900 && r.top < v.bottom + 900; };
+  const ridisegna = () => chiedi();
+  // Memoria: Safari su iPhone e iPad ha un tetto basso per i canvas e chiude la pagina se lo si supera.
+  // Quindi: pagine disegnate una alla volta, pochi canvas vivi (si liberano i più lontani), ognuno con un numero di pixel limitato,
+  // e nessuno mentre si è in un'altra app. Sotto resta una miniatura leggera (JPEG), pronta anche per le pagine vicine:
+  // scorrendo in fretta si vede quella, mai un vuoto. Il foglio bianco (.fg) è un livello a parte, che Safari mostra senza doverlo dipingere.
+  const MAXPX = 4.2e6, MAXP = () => zoom < .9 ? 8 : 5, VICINE = 20;
+  const live = new Set(), mini = new Map();
+  let finito = false, giro = false, compito = null, suo = null, verso = 1, veloce = false, velT = 0, velY = 0, velQ = 0, sospesi = [], quieto = 0, quietoT = 0;
+  const freeCanvas = d => { const c = d.querySelector(":scope>.fo"); if (c) { c.width = c.height = 0; } [...d.children].forEach(x => { if (!x.matches(".fg,.mini")) x.remove(); }); delete d.dataset.w; live.delete(d); };
+  const viaMini = () => { mini.forEach(u => u && URL.revokeObjectURL(u)); mini.clear(); pages.querySelectorAll(".mini").forEach(x => x.remove()); };
+  const near = d => { const t = d.offsetTop - view.scrollTop; return t + d.offsetHeight > -900 && t < view.clientHeight + 900; };
+  const lontana = d => Math.abs(d.offsetTop + d.offsetHeight / 2 - view.scrollTop - view.clientHeight / 2);
+  const ferma = () => { const t = compito; compito = null; t?.cancel(); sospesi = []; };
   function trim() {
-    if (live.size <= MAXP) return;
-    const mid = view.scrollTop + view.clientHeight / 2;
-    [...live].sort((a, b) => Math.abs(b.offsetTop - mid) - Math.abs(a.offsetTop - mid))
-      .slice(0, live.size - MAXP).forEach(freeCanvas);
+    if (live.size > MAXP()) [...live].sort((a, b) => lontana(b) - lontana(a)).slice(0, live.size - MAXP()).forEach(freeCanvas);
   }
-  function draw(d) { queue = queue.then(() => near(d) ? drawNow(d) : null).catch(() => { }); return queue; }
+  // il disegno nitido aspetta mentre si scorre in fretta: in quel momento contano le miniature
+  async function dipingi(d, page, ctx, vp) {
+    const t = compito = page.render({ canvasContext: ctx, viewport: vp }); suo = d;
+    t.onContinue = va => veloce && d ? sospesi.push(va) : va();
+    try { await t.promise; } finally { if (compito === t) compito = null; }
+  }
+  const metti = (n, blob) => {
+    if (!blob || finito) return; const d = pages.children[n - 1]; if (!d || mini.get(n)) return;
+    const u = URL.createObjectURL(blob); mini.set(n, u); d.querySelector(".fg")?.after(h("img", { class: "mini", src: u, alt: "", decoding: "async", draggable: "false" }));
+  };
+  const inJpeg = c => new Promise(ok => c.toBlob(b => { c.width = c.height = 0; ok(b); }, "image/jpeg", .72));
+  async function miniatura(d) {
+    const n = +d.dataset.n, suoDoc = doc; mini.set(n, "");
+    try {
+      const page = await suoDoc.getPage(n), v1 = page.getViewport({ scale: 1 }), vp = page.getViewport({ scale: 560 / v1.width });
+      const c = h("canvas", { width: 560, height: Math.round(vp.height) });
+      await dipingi(null, page, c.getContext("2d", { alpha: false }), vp); const b = await inJpeg(c); page.cleanup();
+      if (doc === suoDoc) metti(n, b);
+    } catch (e) { if (e?.name === "RenderingCancelledException" && doc === suoDoc) mini.delete(n); }
+  }
+  const attiva = () => doc && !finito && scr.isConnected && !document.hidden;
+  function prossima() {
+    const l = [...pages.children].filter(d => d.dataset.n && near(d)).sort((a, b) => lontana(a) - lontana(b)).slice(0, MAXP()), w = baseW * zoom;
+    return l.find(d => +d.dataset.w !== w);
+  }
+  // prossima miniatura: in corsa quelle sullo schermo e davanti, da fermi quelle intorno
+  function manca() {
+    const q = +(pagA(view.scrollTop + view.clientHeight / 2)?.dataset.n || 1), N = doc.numPages, c = [];
+    if (veloce) for (let k = 0; k < 7; k++) c.push(q + k * verso); else for (let k = 0; k <= VICINE; k++) c.push(q + k * verso, q - k * verso);
+    const n = c.find(n => n > 0 && n <= N && !mini.has(n)); return n ? pages.children[n - 1] : null;
+  }
+  function chiedi() {
+    if (compito && suo && (veloce || !near(suo))) ferma();
+    if (giro || !attiva()) return;
+    giro = true;
+    (async () => {
+      while (attiva()) {
+        const d = !veloce && prossima();
+        if (d) { try { await drawNow(d); } catch (e) { if (e?.name === "RenderingCancelledException") delete d.dataset.w; } continue; }
+        // ferme le pagine sullo schermo, si preparano le miniature di quelle vicine
+        const da = quieto + 250 - performance.now(); if (!veloce && da > 0) { clearTimeout(quietoT); quietoT = setTimeout(chiedi, da + 20); break; }
+        const m = manca();
+        if (!m?.dataset.n) break;
+        await miniatura(m);
+      }
+    })().finally(() => { giro = false; if (attiva() && !veloce && prossima()) setTimeout(chiedi, 30); });
+  }
+  const passo = () => {   // a ogni scorrimento: quanto si va in fretta (più di due schermi al secondo circa)
+    const t = performance.now(), v = Math.abs(view.scrollTop - velY) / Math.max(8, t - velQ); if (view.scrollTop !== velY) verso = view.scrollTop > velY ? 1 : -1; velY = view.scrollTop; velQ = quieto = t;
+    if (v > 2.4) veloce = true;
+    if (veloce) chiedi();
+    clearTimeout(velT); velT = setTimeout(() => { veloce = false; const l = sospesi; sospesi = []; if (compito && suo && !near(suo)) ferma(); else l.forEach(va => va()); chiedi(); }, veloce ? 90 : 60);
+  };
   async function drawNow(d) {
     const w = baseW * zoom;
     if (+d.dataset.w === w) return; d.dataset.w = w;
@@ -1131,11 +1210,14 @@ function viewerScreen(p) {
       if (sopra) { view.scrollTop += d.offsetHeight - prima; messo = view.scrollTop; }
     }
     const c = h("canvas", { width: Math.floor(vp.width), height: Math.floor(vp.height) });
-    await page.render({ canvasContext: c.getContext("2d"), viewport: vp }).promise;
+    c.className = "fo";
+    try { await dipingi(d, page, c.getContext("2d"), vp); } catch (e) { c.width = c.height = 0; throw e; }
     if (+d.dataset.w !== w || !d.isConnected) { c.width = c.height = 0; return; }
-    const old = d.querySelector("canvas"); if (old) old.width = old.height = 0;
-    d.replaceChildren(c);
+    const old = d.querySelector(":scope>.fo"); if (old) old.width = old.height = 0;
+    [...d.children].forEach(x => { if (!x.matches(".fg,.mini")) x.remove(); });
+    (d.querySelector(".mini") || d.querySelector(".fg")).after(c);
     live.add(d); trim();
+    { const n = +d.dataset.n; if (!mini.get(n) && c.width) { mini.set(n, ""); const m = h("canvas", { width: 560, height: Math.round(560 * c.height / c.width) }), x = m.getContext("2d", { alpha: false }); x.imageSmoothingQuality = "high"; x.drawImage(c, 0, 0, m.width, m.height); const suoDoc = doc; inJpeg(m).then(b => { if (doc === suoDoc) metti(n, b); }); } }
     page.cleanup();
     paintHits(d);
     hl?.paint(d, +d.dataset.n);
@@ -1253,6 +1335,7 @@ function viewerScreen(p) {
   // numero di pagina mentre si scorre
   view.addEventListener("scroll", () => {
     if (!doc) return;
+    passo();
     if (scr.isConnected && !document.hidden && !pinch && !girato() && Math.abs(view.scrollTop - messo) > 1) {
       messo = -1; pos = leggiPos(); clearTimeout(posT); posT = setTimeout(salvaPos, 400);
     }
@@ -1303,7 +1386,7 @@ function viewerScreen(p) {
     giraT = setTimeout(() => { if (document.hidden || !doc || !scr.isConnected || !girato()) return; lascia(); baseW = Math.min(view.clientWidth - 20, 1000); misura(); vaiPos(pos); ridisegna(); }, 120);
   };
   addEventListener("resize", gira);
-  document.addEventListener("visibilitychange", () => { if (!scr.isConnected) return; if (document.hidden) { lascia(); if (posT) salvaPos(); } else gira(); });
+  document.addEventListener("visibilitychange", () => { if (!scr.isConnected) return; if (document.hidden) { lascia(); if (posT) salvaPos(); ferma(); [...live].forEach(freeCanvas); doc?.cleanup?.().catch?.(() => { }); } else { veloce = false; gira(); chiedi(); } });
   async function download() {
     if (!scr.data) return toast("Nessun PDF da scaricare");
     if (hl && hl.count) return hl.download();   // con le evidenziazioni

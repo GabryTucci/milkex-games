@@ -83,5 +83,5 @@
     if (o.dither) for (let y = 0; y < h; y++) for (let x = (y + (o.dither === 2 ? 1 : 0)) & 1; x < w; x += 2) d[y * w + x] = 0;
     ctx.putImageData(im, 0, 0);
   }
-  window.MX_PX = { mk, text, width, wrap, post, pal, lut, hard, rgb };
+  window.MX_PX = { mk, text, width, wrap, cols, post, pal, lut, hard, rgb };
 })();

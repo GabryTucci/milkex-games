@@ -1375,6 +1375,8 @@ html.mxplaying.mxmini{overflow:auto!important}
     await synced();
     if (!window.MX_PX) await load("milk-pixel.js");
     if (!window.MX_F3D) await load("milk-fight3d.js");
+    if (!window.MX_CORPO) await load("milk-fight-corpo.js");
+    if (!window.MX_MUCCA) await load("milk-fight-mucca.js"); if (!window.MX_KFONT) await load("milk-fight-font.js");
     if (!window.MX_ARENA) await load("milk-fight-arena.js");
     if (!window.MX_CINE) await load("milk-fight-cine.js");
     if (!window.MX_FIGHT_OPEN) await load("milk-fight.js");

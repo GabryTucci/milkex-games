@@ -33,16 +33,17 @@
   // ------------------------------------------------------------------ scritte scolpite
   // t: testo · h: altezza sullo schermo · c, c2: colore in alto e in basso · e: colore dello spessore · w: larghezza massima (va a capo) · a: "l" a sinistra
   // nel carattere Geist la ω minuscola è disegnata come Ω: quelle scritte usano il carattere di sistema
-  const FONT = (h, t) => `800 ${h}px ${/ω/.test(t) ? "" : '"Geist",'}"Segoe UI",system-ui,"Cambria Math",sans-serif`; let ready = false; const fonts = document.fonts && document.fonts.load ? document.fonts.load(FONT(20), "Mimì 0").then(() => { ready = true; }, () => { ready = true; }) : Promise.resolve(ready = true);
+  const FONT = (h, t, f) => f ? `400 ${h}px "${f}","Geist",sans-serif` : `800 ${h}px ${/ω/.test(t) ? "" : '"Geist",'}"Segoe UI",system-ui,"Cambria Math",sans-serif`; let ready = false; const fonts = document.fonts && document.fonts.load ? document.fonts.load(FONT(20), "Mimì 0").then(() => { ready = true; }, () => { ready = true; }) : Promise.resolve(ready = true);
   function text(t, o = {}) {
-    const c = mk(1, 1); t = String(t); c.className = "g3x"; c.setAttribute("role", "img"); c.setAttribute("aria-label", t); draw(c, t, o); if (!ready) fonts.then(() => draw(c, t, o)); return c;
+    const c = mk(1, 1); t = String(t); c.className = "g3x"; c.setAttribute("role", "img"); c.setAttribute("aria-label", t); draw(c, t, o); if (!ready) fonts.then(() => draw(c, t, o)); if (o.f && !document.fonts.check(FONT(20, t, o.f))) document.fonts.load(FONT(20, t, o.f)).then(() => draw(c, t, o)); return c;
   }
   function draw(c, t, o) {
-    const D0 = max(1, window.devicePixelRatio || 1), h0 = o.h || 40, z = o.z || max(1, round(D0 * min(2, h0 / 23)) / D0); let H = max(9, round((o.h || 40) / z)); const x = c.getContext("2d", { willReadFrequently: true }), W0 = (o.w || 9999) / z - 4;
-    const lines = () => { x.font = FONT(H, t); if ("letterSpacing" in x) x.letterSpacing = "1px"; const L = []; let l = ""; for (const w of t.split(" ")) { const n = l ? l + " " + w : w; if (l && x.measureText(n).width > W0) { L.push(l); l = w; } else l = n; } L.push(l); return L; };
-    let L = lines(); while (H > 10 && (max(...L.map(l => x.measureText(l).width)) > W0 || o.one && L.length > 1)) { H--; L = lines(); }
+    const D0 = max(1, window.devicePixelRatio || 1), h0 = o.h || 40, z = o.z || max(1, round(D0 * min(2, h0 / 23)) / D0); let H = max(9, round((o.h || 40) / z)); const G = o.f ? 10 : 1, ls = o.f ? "0px" : "1px"; if (o.f) H = max(10, round(H / 10) * 10);   // il carattere di un gioco è già a pixel: solo corpi multipli di dieci
+    const x = c.getContext("2d", { willReadFrequently: true }), W0 = (o.w || 9999) / z - 4;
+    const lines = () => { x.font = FONT(H, t, o.f); if ("letterSpacing" in x) x.letterSpacing = ls; const L = []; let l = ""; for (const w of t.split(" ")) { const n = l ? l + " " + w : w; if (l && x.measureText(n).width > W0) { L.push(l); l = w; } else l = n; } L.push(l); return L; };
+    let L = lines(); while (H > 10 && (max(...L.map(l => x.measureText(l).width)) > W0 || o.one && L.length > 1)) { H -= G; L = lines(); }
     const D = o.d === undefined ? max(2, round(H * .13)) : o.d, lh = ceil(H * 1.08), W = ceil(max(...L.map(l => x.measureText(l).width))) + 4, h = lh * L.length + D + 3; c.width = W; c.height = h; c.style.width = W * z + "px"; c.style.height = h * z + "px";
-    x.font = FONT(H, t); if ("letterSpacing" in x) x.letterSpacing = "1px"; x.textBaseline = "alphabetic"; x.fillStyle = "#fff"; x.textAlign = o.a === "l" ? "left" : "center"; L.forEach((l, i) => x.fillText(l, o.a === "l" ? 2 : W / 2, i * lh + round(H * .9) + 1));
+    x.font = FONT(H, t, o.f); if ("letterSpacing" in x) x.letterSpacing = ls; x.textBaseline = "alphabetic"; x.fillStyle = "#fff"; x.textAlign = o.a === "l" ? "left" : "center"; L.forEach((l, i) => x.fillText(l, o.a === "l" ? 2 : W / 2, i * lh + round(H * .9) + 1));
     const im = x.getImageData(0, 0, W, h), d = new Uint32Array(im.data.buffer), n = W * h, on = new Uint8Array(n); for (let i = 0; i < n; i++) on[i] = d[i] >>> 24 > 118 ? 1 : 0;
     const A = ramp(o.c || "#ffd76a"), B = ramp(o.c2 || o.c || "#f0742f"), E = ramp(o.e || "#8a3414"), out = new Uint32Array(n), at = (X, y) => X < 0 || y < 0 || X >= W || y >= h ? 0 : on[y * W + X];
     for (let y = 0; y < h; y++) for (let X = 0; X < W; X++) {
@@ -142,7 +143,7 @@
   // quando un titolo compare sullo schermo diventa una scritta scolpita (l'animazione vuota serve solo a saperlo)
   document.addEventListener("animationstart", e => {
     if (e.animationName !== "g3t") return; const h = e.target; if (h.querySelector("canvas,svg,img,.katex,input")) return; const t = (h.innerText || h.textContent).replace(/\s+/g, " ").trim(); if (!t) return; const cs = getComputedStyle(h), red = h.classList.contains("goth"), al = cs.textAlign;
-    const c = text(t, { h: parseFloat(cs.fontSize) * 1.02, w: max(120, h.clientWidth || h.parentElement.clientWidth - 40), a: al === "center" ? "c" : "l", ...(red ? { c: "#ffb09a", c2: "#e0304a", e: "#5c0a18" } : {}) }); if (al !== "center") c.style.margin = "0"; h.replaceChildren(c); h.classList.add("g3h");
+    const c = text(t, { h: parseFloat(cs.fontSize) * 1.02, w: max(120, h.clientWidth || h.parentElement.clientWidth - 40), a: al === "center" ? "c" : "l", f: h.closest(".mxft") && window.MX_KFONT ? "Muurtal" : "", ...(red ? { c: "#ffb09a", c2: "#e0304a", e: "#5c0a18" } : {}) }); if (al !== "center") c.style.margin = "0"; h.replaceChildren(c); h.classList.add("g3h");
   });
   const go = () => { const s = document.createElement("style"); s.id = "mxgui"; s.textContent = build(); document.head.append(s); };
   // titoli dei giochi: i nomi scritti tutti in maiuscolo tornano leggibili; le righe piccole restano testo normale

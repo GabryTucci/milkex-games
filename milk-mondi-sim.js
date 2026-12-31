@@ -10,9 +10,9 @@
   // niente new Function: la pagina non lo permette (CSP)
   const expr = s => { const t = s.replace(/\s/g, ""); let i = 0; const at = () => { const q = t[i++]; if (q === "!") { const f = at(); return c => !f(c); } if (q === "(") { const f = o(); i++; return f; } return c => !!c[q]; }, e = () => { let f = at(); while (t[i] === "&") { i++; const a = f, b = at(); f = c => a(c) && b(c); } return f; }, x = () => { let f = e(); while (t[i] === "^") { i++; const a = f, b = e(); f = c => a(c) !== b(c); } return f; }, o = () => { let f = x(); while (t[i] === "|") { i++; const a = f, b = x(); f = c => a(c) || b(c); } return f; }; return o(); };
   function livello(L) {
-    const H = L.map.length, W = Math.max(...L.map.map(r => r.length)), S = { L, W, H, T: new Uint8Array(W * H), D: new Int8Array(W * H).fill(-1), doors: [], plates: [], crates: [], lifts: [], pist: [], las: [], sens: [], eyes: (L.eyes || []).map(e => ({ ...e, f: e.off ? expr(e.off) : null })), zone: L.zone || [], g: L.g || 1, ph: [], no: [], co: [], re: [], fin: 0, la: {}, nl: 0, nav: L.nav || [], rot: L.rot || [], spa: L.spa || [], per: L.per || [], en: [], sg: [], pq: [], nv: L.nv, ns: 0, cf: L.cf || 0, orb: (L.orb || []).slice(), pl: [], fo: [], at: [], pw: L.pw || "", ex: null, st: [null, null], po: [], r: L.tg || (L.dx ? [0, L.dx] : [0]) }, by = {};
+    const H = L.map.length, W = Math.max(...L.map.map(r => r.length)), S = { L, W, H, T: new Uint8Array(W * H), D: new Int8Array(W * H).fill(-1), doors: [], plates: [], crates: [], lifts: [], pist: [], las: [], sens: [], eyes: (L.eyes || []).map(e => ({ ...e, f: e.off ? expr(e.off) : null })), zone: L.zone || [], g: L.g || 1, ph: [], no: [], co: [], re: [], fin: 0, la: {}, nl: 0, lv: {}, nv8: 0, pt: (L.pt || []).map(([x, y, k]) => ({ x: x + .5, y, k })), nav: L.nav || [], rot: L.rot || [], spa: L.spa || [], per: L.per || [], en: [], sg: [], pq: [], nv: L.nv, ns: 0, cf: L.cf || 0, orb: (L.orb || []).slice(), pl: [], fo: [], at: [], pw: L.pw || "", ex: null, st: [null, null], po: [], r: L.tg || (L.dx ? [0, L.dx] : [0]) }, by = {};
     for (const [x0, x1] of L.sh ? [[L.sh, L.dx], [L.dx, W], [0, L.sh]] : S.r.map((x, i) => [x, i + 1 < S.r.length ? S.r[i + 1] : W])) for (let y = 0; y < H; y++) for (let x = x0; x < x1; x++) { const c = L.map[y][x] || "#", i = y * W + x, p = { x: x + .5, y: y + 1 };
-      if (c === "#") S.T[i] = 1; else if (c === "=") S.T[i] = 2; else if (c === "~") S.T[i] = 3; else if (c === "%") S.T[i] = 6; else if (c === "^") S.T[i] = 7; else if (c === ":") { S.T[i] = 17; S.D[i] = -2; S.la[i] = S.nl++; } else if ("[]{}-".includes(c)) S.T[i] = 12 + "[]{}-".indexOf(c); else if (c === "&") S.pq.push({ ...p, ...(L.pa || [])[S.pq.length] }); else if (c === "<") S.T[i] = 9; else if (c === ">") S.T[i] = 10; else if (c === "(" || c === ")") { S.T[i] = 8; S.po.push(p); } else if (c === "$") S.re.push(p); else if (c === "M") S.st[0] = p; else if (c === "U") S.st[1] = p; else if (c === "X") S.ex = p; else if (c === "o") S.co.push(p); else if (c === "*") S.no.push(p); else if (c === "!") S.ph.push(p); else if (c === "e") S.en.push(p); else if (c === "\u00bf") S.sg.push({ ...p, s: L.av }); else if (c === "\u00a1") S.sg.push({ ...p, s: L.af }); else if (c === "?") S.sg.push({ ...p, s: (L.sg || [])[S.ns++] || "" });
+      if (c === "#") S.T[i] = 1; else if (c === "=") S.T[i] = 2; else if (c === "~") S.T[i] = 3; else if (c === "%") S.T[i] = 6; else if (c === "|") { S.T[i] = 18; S.lv[i] = S.nv8++; } else if (c === "^") S.T[i] = 7; else if (c === ":") { S.T[i] = 17; S.D[i] = -2; S.la[i] = S.nl++; } else if ("[]{}-".includes(c)) S.T[i] = 12 + "[]{}-".indexOf(c); else if (c === "&") S.pq.push({ ...p, ...(L.pa || [])[S.pq.length] }); else if (c === "<") S.T[i] = 9; else if (c === ">") S.T[i] = 10; else if (c === "(" || c === ")") { S.T[i] = 8; S.po.push(p); } else if (c === "$") S.re.push(p); else if (c === "M") S.st[0] = p; else if (c === "U") S.st[1] = p; else if (c === "X") S.ex = p; else if (c === "o") S.co.push(p); else if (c === "*") S.no.push(p); else if (c === "!") S.ph.push(p); else if (c === "e") S.en.push(p); else if (c === "\u00bf") S.sg.push({ ...p, s: L.av }); else if (c === "\u00a1") S.sg.push({ ...p, s: L.af }); else if (c === "?") S.sg.push({ ...p, s: (L.sg || [])[S.ns++] || "" });
       else if (c !== "." && c !== " ") { const k = L.k[c]; if (!k) throw Error(L.n + ": manca " + c);
         if (k.t === "d" || k.t === "b") { let d = by[c]; if (!d) { d = by[c] = { c, la: k.la, w: k.w, on: k.on, pu: k.pu, b: k.t === "b", ex: k.ex || "", f: k.ex ? expr(k.ex) : null, cells: [], x0: x, y0: y, x1: x, y1: y }; S.doors.push(d); d.i = S.doors.length - 1; } d.cells.push([x, y]); d.x0 = min(d.x0, x); d.x1 = max(d.x1, x); d.y1 = max(d.y1, y); S.D[i] = d.i; }
         else if (k.t === "p") { const q = S.plates[S.plates.length - 1]; if (q && q.c === c && q.y === y + 1 && q.x + q.w === x) q.w++; else S.plates.push({ ...k, c, x, w: 1, y: y + 1, lab: k.lab ? k.lab.split("").sort().join("") : "" }); }
@@ -22,18 +22,27 @@
     for (const c of L.cr || []) S.crates.push({ l: "", ...c });
     for (const p of L.mo || []) S.co.push({ x: p[0] + .5, y: p[1] + 1 });   // i muuoni dei percorsi stanno in fondo: quelli di prima tengono il loro numero
     for (const l of L.lifts || []) S.lifts.push({ ...l, f: l.ex ? expr(l.ex) : null });   // { x, w, y: riposo, a: in alto, b: in basso, con: indice della compagna (carrucola) } o { ex, a, b } ascensore
-    for (const e of L.ne || []) S.en.push({ v: 1.4, ...e }); S.en.forEach((e, i) => { e.t = e.t || (L.et || [])[i]; e.t = e.t || "e"; e.v = e.v || 1.4; }); S.nc = (L.ar || []).map(a => a.ch); S.bo = L.bo || null;   // nemici delle arene e i canali dei loro cancelli
+    for (const e of L.ne || []) S.en.push({ v: 1.4, ...e }); S.en.forEach((e, i) => { e.t = e.t || (L.et || [])[i]; e.t = e.t || "e"; e.v = e.v || 1.4; }); S.nc = [...(L.ar || []), ...(L.pd || [])].map(a => a.ch); for (const s of L.sv || []) S.sg.push(s);
+    for (const p of L.pd || []) { const d = { c: p.ch, ex: p.ch, f: expr(p.ch), cells: [], x0: p.x, x1: p.x, y0: p.y0, y1: p.y1, i: S.doors.length }; for (let y = p.y0; y <= p.y1; y++) { d.cells.push([p.x, y]); S.T[y * W + p.x] = 0; S.D[y * W + p.x] = d.i; } S.doors.push(d); }   // i cancelli delle tane: in fondo, così le porte di prima tengono il loro numero
+    S.bo = L.bo || null;   // nemici delle arene e i canali dei loro cancelli
     for (const p of L.pist || []) S.pist.push({ ...p, f: p.off ? expr(p.off) : null });
     return S;
   }
+  const VITA = { b: 3, f: 2 }, LAR = { b: .62 }, ALT = { b: 1.25 };   // colpi che reggono, mezza larghezza e altezza dei mostri grossi
   function inizio(S) {
-    return { t: 0, act: S.L.act || 0, cow: S.st.map((p, k) => ({ x: p.x, y: p.y, vx: 0, vy: 0, f: 1, on: 1, co: 0, jb: 0, sx: p.x, sy: p.y, cut: 0, push: 0 })), cr: S.crates.map(p => ({ x: p.x, y: p.y, vy: 0, on: 1 })), lf: S.lifts.map(l => l.y), sb: new Array(S.nl).fill(0), pi: S.pist.map(p => p.ph || 0), lt: 0, pr: S.plates.map(() => 0), wt: S.plates.map(() => 0), op: S.doors.map(() => 0), se: 0, ph: 0, no: 0, co: 0, re: 0, en: S.en.map(p => ({ x: p.x, y: p.y, d: -1, k: p.pa === undefined ? 0 : -1, q: 0 })), e: 0, pq: S.pq.map(() => 0), pk: [0, 0], leg: [], on: 0, col: "", fq: 0, bh: null, via: [], bo: S.bo ? { i: 0, s: "dorme", t: 0, x: (S.bo.x0 + S.bo.x1) / 2, y: 0, v: 1, a: .8, vy: 0, inv: 0, k: 0, p: [], via: 0 } : null, pu: S.doors.map(d => d.pu ? .5 : 0), mk: null, well: 0, tun: null, win: 0, sw: 0, falls: 0, ray: null, ch: Object.fromEntries([...S.plates, ...S.sens, ...S.pq, ...S.orb].map(p => [p.ch, 0])) };
+    return { t: 0, act: S.L.act || 0, cow: S.st.map((p, k) => ({ x: p.x, y: p.y, vx: 0, vy: 0, f: 1, on: 1, co: 0, jb: 0, sx: p.x, sy: p.y, cut: 0, push: 0 })), cr: S.crates.map(p => ({ x: p.x, y: p.y, vy: 0, on: 1 })), lf: S.lifts.map(l => l.y), sb: new Array(S.nl).fill(0), pi: S.pist.map(p => p.ph || 0), lt: 0, pr: S.plates.map(() => 0), wt: S.plates.map(() => 0), op: S.doors.map(() => 0), se: 0, ph: 0, no: 0, co: 0, re: 0, en: S.en.map(p => ({ x: p.x, y: p.y, d: -1, k: p.pa === undefined ? 0 : -1, q: 0, hp: VITA[p.t] || 1 })), ab: null, pt: S.pt.map(() => 0), fu: [], vt: new Array(S.nv8).fill(0), e: 0, pq: S.pq.map(() => 0), pk: [0, 0], leg: [], on: 0, col: "", fq: 0, bh: null, via: [], bo: S.bo ? { i: 0, s: "dorme", t: 0, x: (S.bo.x0 + S.bo.x1) / 2, y: 0, v: 1, a: .8, vy: 0, inv: 0, k: 0, p: [], via: 0 } : null, pu: S.doors.map(d => d.pu ? .5 : 0), mk: null, well: 0, tun: null, win: 0, sw: 0, falls: 0, ray: null, ch: Object.fromEntries([...S.plates, ...S.sens, ...S.pq, ...S.orb].map(p => [p.ch, 0])) };
   }
-  const copia = G => ({ ...G, cow: G.cow.map(c => ({ ...c })), cr: G.cr.map(c => ({ ...c })), lf: G.lf.slice(), sb: G.sb.slice(), pi: G.pi.slice(), pr: G.pr.slice(), wt: G.wt.slice(), op: G.op.slice(), pq: G.pq.slice(), pk: G.pk.slice(), leg: G.leg.slice(), pu: G.pu.slice(), bh: G.bh && { ...G.bh }, bo: G.bo && { ...G.bo, p: G.bo.p.map(q => ({ ...q })) }, via: G.via.map(v => ({ ...v })), en: G.en.map(c => ({ ...c })), mk: G.mk && { ...G.mk }, tun: G.tun && { ...G.tun }, ch: { ...G.ch } });
+  // le bandierine: inizio e fine di ogni percorso, arene, confine e stanze, mai più vicine di 14 caselle fra loro
+  function tappe(S) {
+    const fine = min(S.ex ? S.ex.x - 6 : S.W, S.bo ? S.bo.x0 + 2 : S.W), P = [...S.r.slice(1), ...(S.cf ? [S.cf] : []), ...S.per.flatMap(p => [p[0], p[1]]), ...(S.L.ar || []).map(a => a.x0)].filter(x => x !== undefined && x > S.st[0].x + 8 && x < fine).sort((a, b) => a - b), V = [];
+    for (const x of P) if (!V.length || x - V[V.length - 1] >= 14) V.push(x);
+    return V.flatMap((x, i) => { const d = (i + 1 < V.length ? V[i + 1] : fine) - x, n = d > 52 ? Math.ceil(d / 45) : 1; return Array.from({ length: n }, (_, j) => x + d * j / n); });   // nei tratti lunghi una in più in mezzo
+  }
+  const copia = G => ({ ...G, cow: G.cow.map(c => ({ ...c })), cr: G.cr.map(c => ({ ...c })), lf: G.lf.slice(), sb: G.sb.slice(), pi: G.pi.slice(), pr: G.pr.slice(), wt: G.wt.slice(), op: G.op.slice(), pq: G.pq.slice(), pk: G.pk.slice(), leg: G.leg.slice(), pu: G.pu.slice(), bh: G.bh && { ...G.bh }, bo: G.bo && { ...G.bo, p: G.bo.p.map(q => ({ ...q })) }, via: G.via.map(v => ({ ...v })), en: G.en.map(c => ({ ...c })), ab: G.ab && { ...G.ab }, pt: G.pt.slice(), fu: G.fu.map(c => ({ ...c })), vt: G.vt.slice(), mk: G.mk && { ...G.mk }, tun: G.tun && { ...G.tun }, ch: { ...G.ch } });
   const gAt = (S, x, y) => { for (const z of S.zone) if (x >= z.x && x < z.x + z.w && y > z.y && y <= z.y + z.h) return z.g; return S.g; };
   // i due mondi: 12 [ nuvola solida solo per Mimì, 13 ] roccia solida solo per Mumù, 14 { e 15 } le passerelle delle due. Una porta con w (0 o 1) esiste solo per quella mucca.
   // k: chi chiede (0 Mimì, 1 Mumù). Senza k (casse, nemici, luce) contano tutti e due i mondi
-  const pieno = (S, G, x, y, k) => { if (x < 0 || y < 0 || x >= S.W || y >= S.H) return true; const i = y * S.W + x, t = S.T[i], d = S.D[i]; return t === 1 || t === 4 || t === 5 || t === 7 || t > 8 && t < 12 || (t === 12 || t === 13) && k !== 13 - t || d >= 0 && !G.op[d] && !(S.doors[d].w !== undefined && k === 1 - S.doors[d].w) && !(S.doors[d].on && k === 0 && G.on); };
+  const pieno = (S, G, x, y, k) => { if (x < 0 || y < 0 || x >= S.W || y >= S.H) return true; const i = y * S.W + x, t = S.T[i], d = S.D[i]; return t === 1 || t === 4 || t === 5 || t === 7 || t > 8 && t < 12 || t === 18 && !G.vt[S.lv[i]] || (t === 12 || t === 13) && k !== 13 - t || d >= 0 && !G.op[d] && !(S.doors[d].w !== undefined && k === 1 - S.doors[d].w) && !(S.doors[d].on && k === 0 && G.on); };
   // che cosa c'è sotto i piedi: 7 molla, 9 e 10 nastro
   const piede = (S, c) => { const X = floor(c.x), Y = floor(c.y + .1); const t = Y >= 0 && Y < S.H && X >= 0 && X < S.W ? S.T[Y * S.W + X] : 0; return t > 11 ? 0 : t; };
   // ponte di Einstein-Rosen: chi entra in una bocca esce dall'altra, con la stessa velocità
@@ -50,7 +59,7 @@
   }
   function muoviX(S, G, k, dx, porta) {
     if (!dx) return; const c = G.cow[k], q = COW[k], hw = q.w / 2, s = sign(dx); let n = c.x + dx; const e = n + s * hw, X = floor(e), y0 = floor(c.y - q.h + .02), y1 = floor(c.y - .02); let bl = 0;
-    for (let y = y0; y <= y1; y++) if (pieno(S, G, X, y, k)) { n = s > 0 ? X - hw - E : X + 1 + hw + E; if ((n - c.x) * s < 0) n = c.x; bl = 1; break; }
+    for (let y = y0; y <= y1; y++) if (pieno(S, G, X, y, k)) { if (!porta && frantuma(S, G, k, X, y, 0)) continue; n = s > 0 ? X - hw - E : X + 1 + hw + E; if ((n - c.x) * s < 0) n = c.x; bl = 1; break; }
     const mu = bl;   // nei livelli nuovi, contro un muro non si spinge più: prima Mumù ci entrava di un soffio e ci si arrampicava
     for (let i = 0; i < G.cr.length; i++) { const o = G.cr[i], w = hw + .48; if (o.y - .98 >= c.y - .02 || o.y <= c.y - q.h + .02) continue; if ((o.x - c.x) * s <= 0 || abs(o.x - c.x) < w - .02 || abs(o.x - n) >= w) continue; bl = 1;
       let mv = 0; if (!porta && !(mu && S.nv) && c.on && !(k === 0 && G.on) && abs(o.y - c.y) < .1 && !G.cr.some(z => z.on === 100 + i) && S.crates[i].m * gAt(S, o.x, o.y) <= q.f + E) { c.push = 6; mv = spinta(S, G, i, dx * .6); } n = mv && !(mu && S.nv) ? c.x + mv : o.x - s * (w + E); if ((n - c.x) * s < 0) n = c.x; }
@@ -64,10 +73,10 @@
   const braccio = (S, G, i) => { const r = S.rot[i], u = ora(S, G.t) / 60 / r.per + (r.ph || 0); return r.sw ? Math.PI / 2 + r.sw * Math.sin(u * PI2) : u * PI2; };
   const colpi = (S, G, i) => { const s = S.spa[i], o = [], T0 = ora(S, G.t) / 60 + (s.ph || 0) * s.per; for (let k = floor(T0 / s.per), z = 0; z < 6; z++, k--) { const x = (T0 - k * s.per) * s.v; if (k >= 0 && x < s.l) o.push(s.x + s.d * x); } return o; };
   function percorsi(S, G, k, ev) {   // chi è guidata si fa male; l'altra, come con i nemici, no
-    const c = G.cow[k], q = COW[k], mx = c.y - q.h / 2, w = q.w / 2 - .08, h = q.h / 2 - .08; if (c.inv || k !== G.act) return; let giu = "";
+    const c = G.cow[k], q = COW[k], mx = c.y - q.h / 2, w = q.w / 2 - .08, h = q.h / 2 - .08; if (c.inv || k !== G.act || nova(G)) return; let giu = "";
     for (let i = 0; i < S.rot.length && !giu; i++) { const r = S.rot[i]; if (abs(c.x - r.x) > r.r + 1.5 || abs(mx - r.y) > r.r + 1.5) continue; const a = braccio(S, G, i); for (let z = r.sw ? r.r : .9; z <= r.r + .01; z += .55) { const X = r.x + Math.cos(a) * z, Y = r.y + Math.sin(a) * z, g = r.sw ? .5 : .24; if (hypot(max(0, abs(X - c.x) - w), max(0, abs(Y - mx) - h)) < g) { giu = r.sw ? "pendolo" : "braccio"; break; } } }
     for (let i = 0; i < S.spa.length && !giu; i++) if (abs(S.spa[i].y - mx) < h + .22) for (const x of colpi(S, G, i)) if (abs(x - c.x) < w + .24) { giu = "colpo"; break; }
-    if (giu) { sicuro(S, G, k, ev); c.inv = 70; if (ev) ev.push(["urto", giu]); }
+    if (giu) { if (ferita(G, k, ev)) return; sicuro(S, G, k, ev); c.inv = 70; if (ev) ev.push(["urto", giu]); }
   }
   // la bolla: in un percorso, se l'altra resta indietro e non trova la strada, vola da chi guida. Fuori dai percorsi non esiste, quindi nessun rompicapo si salta
   const ciSta = (S, G, k, x, y) => { const q = COW[k]; for (let Y = floor(y - q.h + .03); Y <= floor(y - .03); Y++) for (let X = floor(x - q.w / 2 + .02); X <= floor(x + q.w / 2 - .02); X++) if (pieno(S, G, X, Y, k)) return false; return true; };
@@ -102,16 +111,36 @@
   //  n Neutrino: si tocca solo mentre l'occhio lo osserva. g Legame: Mimì ci passa in mezzo con il tunnel. a Antimimì: si annichila con la copia. s Asteroide: il pozzo lo tira e lo spezza. t Tachione: il pozzo lo rallenta. o Ombra: ci vuole la luce, piegata dal pozzo
   const abbatti = (S, G, i, ev) => { G.en[i].k = G.t; if (ev) ev.push(["schiaccia", i]); S.en.forEach((s, j) => { if (s.pa === i && s.pa !== undefined) { const f = G.en[j]; f.k = 0; f.d = j % 2 ? 1 : -1; f.x = max(s.a, min(s.b, G.en[i].x + f.d * .5)); f.y = G.en[i].y; } }); };
   const lento = (G, e) => G.well && hypot(G.cow[1].x - e.x, G.cow[1].y - e.y) < RT;
+  // ------------------------------------------------------------------ i poteri temporanei. Li ha chi guida, passano da una mucca all'altra e si perdono al primo colpo:
+  //  g raggio gamma: spara fotoni (non fermano Quarzo e Neutrino, che la luce la lasciano passare). h campo di Higgs: massa enorme, schiaccia da sopra e frantuma i cristalli. n supernova: dieci secondi in cui niente fa male
+  // e i mostri che li richiedono. b Barione: tre colpi, carica chi vede. f Plasma: vola e spara, scotta da ogni lato. q Quarzo: punge, e la luce lo attraversa
+  const NOVA = 600, TORNA = 300, nova = G => !!G.ab && G.ab.k === "n";
+  function ferita(G, k, ev) { if (!G.ab) return false; if (nova(G)) return true; const c = G.cow[k]; if (ev) ev.push(["perso", G.ab.k]); G.ab = null; c.inv = 80; c.vy = -8; c.on = 0; return true; }
+  let EVE = null; function frantuma(S, G, k, X, y, sotto) {   // un cristallo, e tutti quelli attaccati
+    if (k !== G.act || !G.ab || G.ab.k !== "h" || X < 0 || y < 0 || X >= S.W || y >= S.H || S.T[y * S.W + X] !== 18 || G.vt[S.lv[y * S.W + X]]) return false; const Q = [[X, y]]; let n = 0;
+    while (Q.length) { const [a, b] = Q.pop(), i = b * S.W + a; if (S.T[i] !== 18 || G.vt[S.lv[i]]) continue; G.vt[S.lv[i]] = 1; n++; Q.push([a + 1, b], [a - 1, b], [a, b + 1], [a, b - 1]); } if (EVE) EVE.push(["frantuma", X + .5, y + .5, n]); return true; }
+  function abilita(S, G, I, ev) {
+    const c = G.cow[G.act], q = COW[G.act], A = G.ab; if (A) { if (A.cd) A.cd--; if (A.k === "n" && --A.t <= 0) { G.ab = null; if (ev) ev.push(["finito"]); } }
+    for (let i = 0; i < S.pt.length; i++) { const p = S.pt[i]; if (G.pt[i]) { if (G.pt[i] > 1 || !G.ab || G.ab.k !== p.k) { if (++G.pt[i] > TORNA) { G.pt[i] = 0; if (ev) ev.push(["torna", p.x, p.y]); } } continue; } if (G.tun || G.on && !G.act || abs(p.x - c.x) > .45 + q.w / 2 || c.y < p.y - .9 || c.y - q.h > p.y) continue; if (G.ab && G.ab.k === p.k && p.k !== "n") continue; G.ab = { k: p.k, t: p.k === "n" ? NOVA : 0, cd: 0 }; G.pt[i] = 1; if (ev) ev.push(["abilita", p.k, p.x, p.y]); }
+    if (I.u && G.ab && G.ab.k === "g" && !G.ab.cd && !G.tun && !(G.on && !G.act) && !c.pl && !c.bb && G.fu.filter(f => f.b).length < 3) { G.ab.cd = 15; G.fu.push({ b: 1, x: c.x + c.f * q.w * .4, y: c.y - .45, vx: c.f * 13, vy: 0, t: 0, m: G.act }); if (ev) ev.push(["spara", c.x + c.f * .6, c.y - .45]); }
+    if (!G.fu.length) return;
+    G.fu = G.fu.filter(f => { f.x += f.vx * DT; f.y += f.vy * DT; if (++f.t > (f.b ? 48 : 200)) return false; const X = floor(f.x), Y = floor(f.y); if (pieno(S, G, X, Y, f.b ? f.m : undefined) && !(f.b && S.T[Y * S.W + X] === 18)) { if (ev) ev.push(["spento", f.x, f.y, f.b]); return false; }
+      if (!f.b) { if (abs(f.x - c.x) < q.w / 2 + .12 && f.y > c.y - q.h && f.y < c.y && !c.inv && !(G.on && !G.act) && !G.tun) { if (!ferita(G, G.act, ev)) { sicuro(S, G, G.act, ev); c.inv = 70; if (ev) ev.push(["urto", "plasma"]); } return false; } return true; }
+      for (let i = 0; i < G.en.length; i++) { const e = G.en[i], t = S.en[i].t; if (e.k || t === "q" || t === "n" || abs(e.x - f.x) > (LAR[t] || .42) + .1 || f.y > e.y + .15 || f.y < e.y - (ALT[t] || .95) - .1) continue; if (--e.hp > 0) { e.fl = G.t; if (t === "b" && e.q === 0) e.d = -sign(f.vx); if (ev) ev.push(["ferito", f.x, f.y]); } else abbatti(S, G, i, ev); return false; }
+      return true; });
+  }
   function tocca(S, G, k, ev) {
     if (k === 0 && G.on || k === 1 && G.cow[1].pl) return;
     const c = G.cow[k], q = COW[k];
-    for (let i = 0; i < G.en.length; i++) { const e = G.en[i], t = S.en[i].t; if (e.k || t === "g" || t === "s" && k && G.well || abs(e.x - c.x) > .38 + q.w / 2 || c.y < e.y - .85 || c.y - q.h > e.y || t === "n" && !vista(S, G, e.x, e.y - .5)) continue;
-      const su = c.vy > 1 && c.y < e.y - .2 || c.y < e.y - .5, io = k === G.act;
+    for (let i = 0; i < G.en.length; i++) { const e = G.en[i], t = S.en[i].t; if (e.k || t === "g" || t === "s" && k && G.well || abs(e.x - c.x) > (LAR[t] || .38) + q.w / 2 || c.y < e.y - (ALT[t] || .85) || c.y - q.h > e.y || t === "n" && !vista(S, G, e.x, e.y - .5)) continue;
+      const su = c.vy > 1 && c.y < e.y - (ALT[t] ? .5 : .2) || c.y < e.y - (ALT[t] || 1) * .5 - (ALT[t] ? .2 : 0), io = k === G.act;
+      if (io && nova(G)) { abbatti(S, G, i, ev); continue; }
+      if (su && io && G.ab && G.ab.k === "h" && "epmktrczqb".includes(t)) { abbatti(S, G, i, ev); c.vy = -11; c.on = 0; if (ev) ev.push(["schianto", c.x, c.y]); continue; }
       if (su && ("epnmk".includes(t) || t === "h" && e.q > 1 || t === "c" && k || t === "t" && lento(G, e))) { abbatti(S, G, i, ev); c.vy = -11; c.on = 0; continue; }
-      if (su && (t === "c" || t === "z")) { c.vy = -9; c.on = 0; if (ev) ev.push(["rimbalza", i]); continue; }
+      if (su && (t === "c" || t === "z" || t === "b")) { c.vy = -9; c.on = 0; if (ev) ev.push(["rimbalza", i]); continue; }
       if (t === "z" && io && sign(c.x - e.x) !== e.d) { abbatti(S, G, i, ev); continue; }
-      if (!io) { if (!"szohk".includes(t)) e.d = sign(e.x - c.x) || 1; continue; } if (c.inv) continue;
-      sicuro(S, G, k, ev); c.inv = 70; if (!"szoh".includes(t)) e.d = sign(e.x - c.x) || 1; if (ev) ev.push(["preso", i]); break; }
+      if (!io) { if (!"szohkbf".includes(t)) e.d = sign(e.x - c.x) || 1; continue; } if (c.inv) continue; if (ferita(G, k, ev)) break;
+      sicuro(S, G, k, ev); c.inv = 70; if (!"szohbf".includes(t)) e.d = sign(e.x - c.x) || 1; if (ev) ev.push(["preso", i]); break; }
   }
   function nemici(S, G, ev) {
     const m = G.cow[1], a = G.cow[G.act];
@@ -122,16 +151,20 @@
       else if (t === "o") { if (e.lu) abbatti(S, G, i, ev); continue; }
       else if (t === "z") { const d = sign(a.x - e.x) || e.d; e.q = d === e.d ? 0 : e.q + f; if (e.q > s.v * 60) { e.d = d; e.q = 0; } continue; }
       else if (t === "s") { const w = G.t * .02 * s.v + (s.f || 0), giu = G.well && hypot(m.x - e.x, m.y - .85 - e.y + .5) < RP, X = giu ? m.x : (s.a + s.b) / 2 + Math.cos(w) * (s.b - s.a) / 2, Y = giu ? m.y - .35 : s.y + Math.sin(w * 2) * .5, d = hypot(X - e.x, Y - e.y); if (giu && d < 2) { abbatti(S, G, i, ev); continue; } const u = d ? min(1, (giu ? 5 : 7) * DT / d) : 0; e.d = sign(X - e.x) || 1; e.x += (X - e.x) * u; e.y += (Y - e.y) * u; continue; }
+      else if (t === "b") {   // cammina; se vede chi guida si pianta, poi parte a testa bassa fino al bordo e resta stordito
+        const dx = a.x - e.x; if (e.q < 0) { e.q = min(0, e.q + f); continue; } if (!e.q && abs(dx) < 7.5 && a.y > e.y - 1.4 && a.y - 1 < e.y && a.x > s.a - 1 && a.x < s.b + 1) { e.q = 1; e.d = sign(dx) || 1; if (ev) ev.push(["ringhia", i]); } else if (e.q && e.q < 30) { e.q += f; continue; }
+        if (e.q) { const n = e.x + e.d * s.v * 3.4 * f * DT; if (n < s.a || n > s.b || pieno(S, G, floor(n + e.d * .6), floor(e.y - .5))) { e.q = -55; e.d = -e.d; if (ev) ev.push(["botto", e.x + e.d * -.5, e.y]); } else e.x = n; continue; } }
+      else if (t === "f") { e.y = s.y + Math.sin(G.t * .045 + i) * .8; const d = hypot(a.x - e.x, a.y - .5 - e.y); e.q += f; if (e.q > 135 / s.v && d < 11 && d > 1.5) { e.q = 0; G.fu.push({ b: 0, x: e.x, y: e.y - .4, vx: (a.x - e.x) / d * 5, vy: (a.y - .5 - e.y + .4) / d * 5, t: 0 }); if (ev) ev.push(["sputa", e.x, e.y - .4]); } }
       else if (t === "k") { const T0 = 66; e.q = (e.q + f) % T0; e.y = s.y - 2.3 * 4 * (e.q / T0) * (1 - e.q / T0); }
       else if (t === "h") { const dx = abs(a.x - e.x); if (e.q <= 0) { if (e.q < 0) e.q = min(0, e.q + f); else if (dx < 1.9 && a.y > e.y && a.y < s.g + 1) { e.q = 1; e.v = 0; } } else if (e.q === 1) { e.v = min(20, e.v + 46 * DT * f); e.y += e.v * DT * f; if (e.y >= s.g) { e.y = s.g; e.q = 2; if (ev) ev.push(["botto", e.x, e.y]); } } else if (e.q < 80) e.q += f; else { e.y = max(s.y, e.y - 3 * DT * f); if (e.y <= s.y) e.q = -30; } continue; }
       const n = e.x + e.d * s.v * f * DT; if (t === "p") e.y = s.y + Math.sin(G.t * .05) * .12;
-      if (s.a !== undefined && (n < s.a || n > s.b)) { e.d = n < s.a ? 1 : -1; continue; } if (t === "p" || t === "n" || t === "k") { e.x = n; continue; }
+      if (s.a !== undefined && (n < s.a || n > s.b)) { e.d = n < s.a ? 1 : -1; continue; } if (t === "p" || t === "n" || t === "k" || t === "f") { e.x = n; continue; }
       const X = floor(n + e.d * .4), Y = floor(e.y - .5); if (pieno(S, G, X, Y) || !(pieno(S, G, X, Y + 1) || (S.T[(Y + 1) * S.W + X] === 2 || S.T[(Y + 1) * S.W + X] === 14 || S.T[(Y + 1) * S.W + X] === 15)) || G.cr.some(c => abs(c.x - n) < .88 && abs(c.x - n) < abs(c.x - e.x) && abs(c.y - e.y) < .9)) e.d = -e.d; else e.x = n; }
     if (G.en.length) for (const c of G.cr) c.px = c.x;
   }
   // un passo. I: { l, r, j: salto tenuto, jp: salto appena premuto, p: potere, s: cambia }. ev: elenco dove finiscono gli eventi da far vedere e sentire
   function passo(S, G, I, ev) {
-    if (G.win) { G.win++; return; } G.t++; const A = G.act, a = G.cow[A], dir = (I.r ? 1 : 0) - (I.l ? 1 : 0);
+    EVE = ev; if (G.win) { G.win++; return; } G.t++; const A = G.act, a = G.cow[A], dir = (I.r ? 1 : 0) - (I.l ? 1 : 0);
     if (I.s && !G.tun) { G.act = 1 - A; G.sw = 1; if (ev) ev.push(["cambia"]); I = {}; }
     else if (I.k && S.pp[A].length > 1) { G.pk[A] = (G.pk[A] + 1) % S.pp[A].length; if (ev) ev.push(["scegli"]); } else if (I.p) potere(S, G, A, ev); if (G.bh || G.via.length) orizzonte(S, G, ev);
     for (let i = 0; i < S.doors.length; i++) if (S.doors[i].pu) { const q = S.doors[i]; G.pu[i] = (G.pu[i] + DT / q.pu * (lento(G, { x: q.x0 + .5, y: q.y1 }) ? .16 : S.an === "t" ? .5 : 1)) % 1; }
@@ -159,11 +192,11 @@
       if (k === 0 && G.tun) { const T = G.tun; if (T.p && G.pu[T.p - 1] >= SOT) { c.x = T.x0; G.tun = null; if (ev) ev.push(["respinta"]); continue; } T.t++; c.x = T.x0 + (T.x1 - T.x0) * T.t / T.n; if (T.t >= T.n) { c.x = T.x1; G.tun = null; if (ev) ev.push(["uscita"]); } continue; }
       const orb = k === 1 ? S.pl.length ? pianeta(S, G, c, me, I, dir, ev) : 0 : c.on === 300 && G.cow[1].pl && !J.jp; if (!orb) {
       const d = me ? dir : J ? J.d : 0; if (d) { c.f = d; if (k === 1) G.well = 0; } if (J.jp && k === 1 && G.well) G.well = 0;
-      const ac = (c.on ? 70 : 42) * DT, tv = d * q.v; if (c.bal && c.on) c.bal = 0; if (c.bal) c.vx += d * 9 * DT; else c.vx = abs(tv - c.vx) < ac ? tv : c.vx + sign(tv - c.vx) * ac; if (c.vx) muoviX(S, G, k, c.vx * DT);
+      const ac = (c.on ? 70 : 42) * DT, tv = d * q.v * (me && nova(G) ? 1.3 : 1); if (c.bal && c.on) c.bal = 0; if (c.bal) c.vx += d * 9 * DT; else c.vx = abs(tv - c.vx) < ac ? tv : c.vx + sign(tv - c.vx) * ac; if (c.vx) muoviX(S, G, k, c.vx * DT);
       c.co = c.on ? 6 : max(0, c.co - 1); c.jb = J.jp ? 7 : max(0, c.jb - 1); if (k === 0 && c.on === 300 && !G.cow[1].on) c.co = 0; if (J && c.jb && c.co) { c.vy = -q.j; c.on = 0; c.co = c.jb = 0; c.cut = 1; if (ev) ev.push(["salto", k]); } if (c.cut && c.vy < 0 && !J.j) { c.vy *= .45; c.cut = 0; } if (c.vy >= 0) c.cut = 0;
       c.vy = min(20, c.vy + GR * gAt(S, c.x, c.y) * DT * (S.an === "g" && me && I.j && c.vy >= 0 ? 1 / 6 : 1)); const dy = c.vy * DT, prima = c.y;
       if (dy < 0) { const Y = floor(c.y + dy - q.h), xa = floor(c.x - q.w / 2 + .02), xb = floor(c.x + q.w / 2 - .02); let t = 0; for (let X = xa; X <= xb; X++) if (pieno(S, G, X, Y, k)) t = 1; if (t) { c.y = max(c.y + dy, Y + 1 + q.h + E); c.vy = 0; } else c.y += dy; c.on = 0; }
-      else { const b = sotto(S, G, c.x, q.w / 2, c.y, dy, k, -1); if (b) { if (!c.on && c.vy > 6 && ev) ev.push(["atterra", k]); c.y = b[0]; c.vy = 0; c.on = b[1]; if (b[1] === 4) for (let X = floor(c.x - q.w / 2 + .01); X <= floor(c.x + q.w / 2 - .01); X++) { const j = S.la[floor(c.y + .1) * S.W + X]; if (j !== undefined && !G.sb[j]) { G.sb[j] = 1; if (ev) ev.push(["scricchiola", X, floor(c.y + .1)]); } } } else { c.y += dy; c.on = 0; } }
+      else { const b = sotto(S, G, c.x, q.w / 2, c.y, dy, k, -1); if (b) { if (!c.on && c.vy > 6 && ev) ev.push(["atterra", k]); if (c.vy > 6) for (let X = floor(c.x - q.w / 2 + .01); X <= floor(c.x + q.w / 2 - .01); X++) frantuma(S, G, k, X, floor(b[0] + .1), 1); c.y = b[0]; c.vy = 0; c.on = b[1]; if (b[1] === 4) for (let X = floor(c.x - q.w / 2 + .01); X <= floor(c.x + q.w / 2 - .01); X++) { const j = S.la[floor(c.y + .1) * S.W + X]; if (j !== undefined && !G.sb[j]) { G.sb[j] = 1; if (ev) ev.push(["scricchiola", X, floor(c.y + .1)]); } } } else { c.y += dy; c.on = 0; } }
       if (k === 1 && G.cow[0].on === 300 && c.y !== prima && !G.tun) { const m = G.cow[0], n = c.y - q.h, X0 = floor(m.x - .38), X1 = floor(m.x + .38), Y = floor(n - .9); if (pieno(S, G, X0, Y, 0) || pieno(S, G, X1, Y, 0)) m.on = 0; else { m.y = n; m.vy = 0; } }
       // molla: l'energia è sempre quella, m·g·h: chi pesa un terzo sale il triplo. Nastro: trascina chi ci sta sopra
       if (c.on === 1) { const p = piede(S, c); if (p === 7) { c.vy = -Math.sqrt(2 * GR * 6.6 / (q.m + (k && G.cow[0].on === 300 ? 1 : 0))); c.on = c.co = c.cut = 0; if (ev) ev.push(["molla", k]); } else if (p > 8) muoviX(S, G, k, (p === 9 ? -4.5 : 4.5) * DT, 1); } if (S.po.length) ponte(S, G, c, .95, ev); }
@@ -176,7 +209,7 @@
       if (k === 0) { for (let i = 0; i < S.ph.length; i++) if (!(G.ph >> i & 1) && abs(S.ph[i].x - c.x) < .9 && c.y > S.ph[i].y - 1 && c.y - q.h < S.ph[i].y) { G.ph |= 1 << i; G.e++; if (ev) ev.push(["fotone", i]); } if (G.on && vista(S, G, c.x, c.y)) { G.on = 0; if (ev) ev.push(["collasso", 1]); if (!fuori(S, G, c)) sicuro(S, G, 0, ev); } for (let i = 0; i < S.fo.length; i++) { const p = S.fo[i]; if (G.fq !== i + 1 && G.col !== p.c && abs(p.x - c.x) < .8 && abs(p.y - .5 - c.y + .45) < .9) { G.col = p.c; G.fq = i + 1; if (ev) ev.push(["colore", i]); } } if (G.mk && vista(S, G, c.x, c.y)) { G.mk = null; if (ev) ev.push(["collasso"]); } }
       tocca(S, G, k, ev); if (S.rot.length || S.spa.length) percorsi(S, G, k, ev);
     }
-    nemici(S, G, ev); if (G.bo) capo(S, G, ev);
+    abilita(S, G, I, ev); nemici(S, G, ev); if (G.bo) capo(S, G, ev);
     if (G.mk) for (let i = 1; i < S.r.length; i++) if (G.mk.x < S.r[i] && G.cow[0].x > S.r[i] + 1) { G.mk = null; break; }   // la copia non segue nella stanza dopo
     if (S.ex && G.cow.every((c, k) => c.on && abs(c.x - S.ex.x) < 1.6 && abs(c.y - S.ex.y) < (k ? .3 : 2.2)) && !G.tun) { G.win = 1; if (ev) ev.push(["vinto"]); }
   }
@@ -216,7 +249,7 @@
   function capo(S, G, ev) {
     const b = G.bo, B = S.bo, [a, u] = G.cow; if (b.via) return; const q = B.fasi[b.i], liv = min(b.i, 3), cx = (B.x0 + B.x1) / 2, dice = (...m) => { if (ev) ev.push(m); };
     if (b.s === "dorme") { if (max(a.x, u.x) < B.x0 + 1.5) return; b.s = "su"; b.t = 40; b.x = q === "d" ? B.x1 - 4 : cx; b.y = q === "m" ? 3.6 : q === "n" ? 7 : q === "d" ? 5.5 : PAV; b.vy = 0; dice("capo", b.i); return; }
-    b.k++; if (b.inv) b.inv--; if (b.t > 0) b.t--; const giu = k => { if (G.cow[k].inv) return; sicuro(S, G, k, ev); G.cow[k].inv = 70; dice("colto", q); };
+    b.k++; if (b.inv) b.inv--; if (b.t > 0) b.t--; const giu = k => { if (G.cow[k].inv || k === G.act && ferita(G, k, ev)) return; sicuro(S, G, k, ev); G.cow[k].inv = 70; dice("colto", q); };
     const colpo = () => { b.i++; b.inv = 60; b.p = []; dice("colpo", b.x, b.y - 1, b.i); if (b.i === B.fasi.length) { b.via = 1; dice("capovinto", b.x, b.y); return; } b.s = B.fasi[b.i] === q ? "su" : "dorme"; b.t = 50; };
     const salta = (c, k, y, w) => c.vy > 1 && abs(c.x - b.x) < w + COW[k].w / 2 && c.y > y - .15 && c.y < y + .75, addosso = (c, k, w, h) => abs(c.x - b.x) < w + COW[k].w / 2 - .1 && c.y > b.y - h + .1 && c.y - COW[k].h < b.y - .05, onda = k => k === 0 && G.on;
     if (q === "m") {
@@ -298,5 +331,5 @@
     return null;
   }
   segui.n = 0;
-  R.MX_MONDI_SIM = { nave, braccio, colpi, CRO, RIF, segui, livello, inizio, copia, passo, gAt, vista, est, COW, DT, RP, RT, lento, solido: pieno, poteri, scelto, SOT, BH, EN };
+  R.MX_MONDI_SIM = { NOVA, nova, VITA, tappe, nave, braccio, colpi, CRO, RIF, segui, livello, inizio, copia, passo, gAt, vista, est, COW, DT, RP, RT, lento, solido: pieno, poteri, scelto, SOT, BH, EN };
 })();
