@@ -131,5 +131,16 @@
     x.putImageData(im, 0, 0); if (!live) SH.img.set(key, c); return c;
   }
   function shield(c, x, y, r, t, o) { const [g, z] = S4(c), R = round(r / z), ph = floor(t / 105) % SH.n, k = o.a < 260 ? .86 + .14 * (o.a / 260) + sin(o.a / 260 * PI) * .06 : 1, im = shImg(R, ph, o.back ? 1 : 0, o); blit(c, { c: im, ax: im.width / 2, ay: im.height / 2 }, x, y, z * k, g); }
-  window.MX_NIGHT3 = { alien, ship, shield, clear: () => { SH.map.clear(); SH.img.clear(); C.clear(); LAST.clear(); } };
+  // ---------- gli aiuti dell'esame: gli oggetti di prima, ma solidi. Dodici fotogrammi a testa, calcolati una volta sola
+  const AIU = {
+    form(A, M) { const c = A.mat("#bcd4ff", "#4a62b4"), p = A.mat("#fff8ea", "#c9b7a4"), o = A.mat("#ff9a4c", "#a8481a"), d = A.mat("#5a72c0", "#33458c"); A.box(M, -11, -14, -4.5, 22, 28, 2, { a: c }); A.box(M, -9, -12.5, -2.5, 19, 25, 5, { a: p }); A.box(M, -11, -14, 2.5, 22, 28, 2, { a: c }); A.box(M, -12.5, -14, -4.5, 3, 28, 9, { a: d }); A.box(M, -6, -9, 4.5, 13, 7, 1, { a: p }); glyph(A, M, "Σ", .5, 6, 3, 15, d, d); A.box(M, 4, 12, -1, 3, 6, 1.4, { a: o }); },
+    calc(A, M) { const c = A.mat("#f2914f", "#8c3416"), s = A.mat("#bff0c8", "#5c9c74"), b = A.mat("#fff2e2", "#c9a590"), v = A.mat("#8d63e8", "#4a2f9a"); A.box(M, -10.5, -15, -3.5, 21, 30, 7, { a: c }); A.box(M, -8, -12.5, 3.5, 16, 7, 1, { a: s }); for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) A.box(M, -8 + i * 5.8, -2.5 + j * 5.4, 3.5, 4.4, 4, 1.8, { a: i === 2 && j === 2 ? v : b }); },
+    rule(A, M) { const Q = A.RZ(M, -.72), c = A.mat("#c4a8ff", "#5a3aa8"), n = A.mat("#33205e", "#1c0f26"), l = A.mat("#e8dcff", "#9a80d8"); A.box(Q, -19, -5, -2, 38, 10, 4, { a: c, u: l }); for (let i = 0; i < 9; i++) A.box(Q, -17 + i * 4.1, -5, 2, 1.3, i % 2 ? 3 : 5, .7, { a: n }); },
+    gomma(A, M) { const Q = A.RZ(M, -.5), r = A.mat("#ff9fb0", "#b8486a"), w = A.mat("#fbf7ef", "#c9b7cf"), b = A.mat("#6f86e0", "#3a4a9c"); A.box(Q, -15, -7, -5, 11, 14, 10, { a: r }); A.box(Q, -4, -7.8, -5.8, 18, 15.6, 11.6, { a: w }); A.box(Q, 1, -8.1, -6.1, 6, 16.2, 12.2, { a: b }); },
+    caffe(A, M, k) { const w = A.mat("#fbf3e4", "#c0a48c"), c = A.mat("#6b3a24", "#3a1c14"), o = A.mat("#e9a45c", "#a8561c"), v = A.mat("#ffffff", "#d8cdea", 0, .6); A.ell(M, 0, 12.5, 0, 15, 1.8, 12, o); A.loft(M, [[-6, 0, 10.5, 9.5], [2, 0, 10, 9], [8, 0, 7.6, 7], [11.5, 0, 5, 4.6]], 22, w); A.ell(M, 0, -5.4, 0, 9.4, 1.2, 8.4, c); A.limb(M, line(9, u => [10 + 6 * sin(u * PI), -3 + u * 9, 0]), line(9, () => 1.7), w); for (const s of [-1, 1]) A.limb(M, line(6, u => [s * 3.4 + 1.6 * sin(u * 5 + k), -9 - u * 8, 0]), line(6, u => 1.5 - u * .9), v); }
+  };
+  const aiutoF = (id, p, R) => F3.prop(46 * R, 46 * R, 23 * R, 24 * R, R, (M, A) => { const a = p / 12 * TAU; AIU[id](A, A.RY(A.RX(M, -.32), .55 * sin(a) + (id === "caffe" ? .2 : id === "form" || id === "gomma" ? .1 : .4)), a); }, { th: 3 });
+  function aiuto(c, x, y, id, t, sc = 1.25) { const [g, z] = S4(c), R = round(sc / z * 20) / 20, p = floor(t / 110) % 12; blit(c, get("h" + id + R + "," + p, "h" + id + R, () => aiutoF(id, p, R), 1), x, y, z, g); }
+  const ICA = {}, aiutoImg = id => ICA[id] || (ICA[id] = aiutoF(id, 1, 1.4).c.toDataURL());
+  window.MX_NIGHT3 = { alien, ship, shield, aiuto, aiutoImg, clear: () => { SH.map.clear(); SH.img.clear(); C.clear(); LAST.clear(); } };
 })();

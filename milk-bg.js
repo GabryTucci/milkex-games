@@ -119,7 +119,7 @@
   // ---------- fondo: trasparente, con la carta a rombi (chiaro) che si dirada verso il titolo
   function ground() {
     BG.fill(0); STARS = [];
-    cie = root.classList.contains("mxcielo"); if (cie && ST && dark()) return;   // con uno sfondo delle casse il cielo è il suo: qui resta solo il buco nero
+    cie = root.classList.contains("mxcielo"); if (cie && ST && dark()) return;   // con uno sfondo delle casse il cielo è il suo: niente stelle e niente buco nero, resta solo la costellazione
     if (ST && dark()) latte();
     if (dark()) { seed = 11; STARS = Array.from({ length: round(w * h / (HOME ? 260 : 620)) }, () => ({ x: rnd(), y: rnd(), c: u32(["#ffffff", "#ffd9b8", "#d9ccff", "#c4a8ff", "#8f7ad0", "#5d4c8f", "#5d4c8f"][floor(rnd() * 7)]), b: rnd() < .05, tw: rnd() * TAU })); return; }
     if (HOME) return;   // niente carta a rombi dietro la figura: nella home la griglia è quella dell'asse
@@ -138,7 +138,7 @@
     theme = root.dataset.theme || "light"; dark() ? hr || geodesics() : ORB.length || orbitals(); ground();
     // la mucca (milk-cow.js): astronauta, sente questa massa; sulla carta, ci può salire
     const r = cv.getBoundingClientRect(), X = r.left + cx * P, Y = r.top + cy * P, Z = ST ? ST.d / 270 : 1;
-    window.MILK_MASSES = dark() && !HOME ? [{ x: X, y: Y, r: 48 * Z, m: 60000 * Z * Z }] : []; window.MILK_SPOTS = dark() || HOME ? [] : [{ x: X, y: Y, r: ST ? ST.d * .335 : 90, off: false, orb: true }];
+    window.MILK_MASSES = dark() && !HOME && !(cie && ST) ? [{ x: X, y: Y, r: 48 * Z, m: 60000 * Z * Z }] : []; window.MILK_SPOTS = dark() || HOME ? [] : [{ x: X, y: Y, r: ST ? ST.d * .335 : 90, off: false, orb: true }];
     if (HOME) scale();
     draw(performance.now(), true);
   }
@@ -150,12 +150,12 @@
     bar.lastChild.innerHTML = "<i>r</i> = " + (dark() ? "2,6 <i>r</i><sub>s</sub>" : (n > 1 ? n * n + " " : "") + "<i>a</i><sub>0</sub>");
   }
   function draw(t, all) {
-    if (hidden) return; if (still()) { t = 9000; tj = flare = -1e9; prev = state; } C.set(BG); dark() ? hole3d(t) : atom(t);
+    if (hidden) return; if (still()) { t = 9000; tj = flare = -1e9; prev = state; } C.set(BG); if (dark() && cie && ST) { ctx.clearRect(0, 0, w, h); return; } dark() ? hole3d(t) : atom(t);
     if (all || HOME) return ctx.putImageData(img, 0, 0); const X = Math.ceil(66 * GO / 19), Y = Math.ceil((ST ? 60 : 44) * GO / 19), x = max(0, cx - X), y = max(0, cy - Y); ctx.putImageData(img, 0, 0, x, y, min(w - x, 2 * X), min(h - y, 2 * Y));
   }
   let last = 0;
   const dormi = ms => setTimeout(() => requestAnimationFrame(loop), ms);   // tra un disegno e l'altro non si sveglia a ogni immagine dello schermo
-  function loop(t) { if (root.classList.contains("mxplaying") && !root.classList.contains("mxmini")) return void dormi(300); t - tj > 600 ? dormi(15) : requestAnimationFrame(loop); if (!HOME && !dark() && window.MX_GRADONI && palco()) return; if (!HOME && String(!!palco()) !== stk) size(); if (hidden || document.hidden || still() || HOME && !big && host.scrollTop > HPX || t - last < (root.classList.contains("bglite") || root.classList.contains("mxeco") ? 160 : 82) && t - tj > 600) return; last = t; draw(t); }
+  function loop(t) { if (root.classList.contains("mxplaying") && !root.classList.contains("mxmini")) return void dormi(300); t - tj > 600 ? dormi(15) : requestAnimationFrame(loop); if (!HOME && !dark() && window.MX_GRADONI && palco()) return; if (!HOME && String(!!palco()) !== stk) size(); if (hidden || document.hidden || still() || cie && ST && dark() || HOME && !big && host.scrollTop > HPX || t - last < (root.classList.contains("bglite") || root.classList.contains("mxeco") ? 160 : 82) && t - tj > 600) return; last = t; draw(t); }
   let ro = null;
   window.MX_SCENE = () => {
     const q = window.MX_STATE; if (!q) return; const s = q.n - 1, move = q.plate !== plate, t = performance.now();

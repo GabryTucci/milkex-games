@@ -510,7 +510,7 @@
       };
       move(e);
       const up = ev => {
-        removeEventListener("pointermove", move); removeEventListener("pointerup", up);
+        removeEventListener("pointermove", move); removeEventListener("pointerup", up); removeEventListener("pointercancel", via);
         f.remove(); tool.style.opacity = ""; boxEl.classList.remove("scan");
         if (kind !== "box") return;
         const c = window.MILK_COW;
@@ -520,7 +520,8 @@
           boxEl.innerHTML = boxSvg(true) + XR; paintTools();
         } else tip(ev.clientX, ev.clientY - 40, "Avvicina la scatola alla mucca");
       };
-      addEventListener("pointermove", move); addEventListener("pointerup", up);
+      const via = () => { removeEventListener("pointermove", move); removeEventListener("pointerup", up); removeEventListener("pointercancel", via); f.remove(); tool.style.opacity = ""; boxEl.classList.remove("scan"); };   // il sistema ha interrotto il gesto: l'attrezzo torna al suo posto
+      addEventListener("pointermove", move); addEventListener("pointerup", up); addEventListener("pointercancel", via);
     });
   }
   drag(tBox, "box"); drag(tScan, "scan");
@@ -645,8 +646,8 @@ html.ucanon,html.ucanon body{cursor:crosshair}
   let lastShot = 0, hold = null, sparo = 0;
   // tieni premuto e trascina per orientare la canna (con la linea di mira), lascia per sparare; col mouse basta un clic
   // con il cannone in mano si può mirare ovunque: i clic sulla pagina (nomi dei progetti, pulsanti, link…) non aprono
-  // niente. Restano attivi solo gli attrezzi della mucca (per posare il cannone); anche Esc lo posa.
-  const tools = t => t && t.closest && t.closest(".cowdock,.cowhelp,.cowtool");
+  // niente. Restano attivi gli attrezzi della mucca (per posare il cannone) e i tasti in alto, come indietro e tema; anche Esc lo posa.
+  const tools = t => t && t.closest && t.closest(".cowdock,.cowhelp,.cowtool,.bar button,.bar a,.mtop button,.mtop a,#themeBtn");
   let eat = 0;   // fino a quando ignorare i clic generati dal tiro
   const block = e => { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); };
   addEventListener("pointerdown", e => {
@@ -752,7 +753,8 @@ html.ucanon,html.ucanon body{cursor:crosshair}
      lasciando fuori riquadro e tasti; il buco nero va nel punto più libero, grande quanto ci sta. Restituisce stelle, buco (x, y, d) e il punto da cui parte Mumù */
   let PN = null;
   function piano(W, H) {
-    const key = [W, H, CO.nome, CO.n].join(); if (PN && PN.key === key) return PN;
+    const solo = document.documentElement.classList.contains("mxcielo"), key = [W, H, CO.nome, CO.n, solo].join();   // solo: con uno sfondo delle casse il buco nero non c'è
+     if (PN && PN.key === key) return PN;
     const tel = W < 700, bas = H < 500, M = tel ? 32 : 54, x0 = M, y0 = 64 + (bas ? 30 : tel ? 56 : 48), w = W - M * 2, h = H - y0 - (bas ? 26 : 46), dT = Math.min(W * (tel ? .88 : .5), (H - 64) * (bas ? .84 : tel ? .62 : .74)) * .66;
     const O = bas ? [[0, 60, 176, 186], [W - 84, H - 160, W, H]] : tel ? [[0, H - 122, 176, H], [W - 84, H - 178, W, H]] : [[0, H - 134, 250, H], [W - 150, H - 160, W, H]], fuori = (x, y, [a, b, c, d]) => Math.hypot(Math.max(a - x, 0, x - c), Math.max(b - y, 0, y - d)), seg = (x, y, p, q) => { const a = q.x - p.x, b = q.y - p.y, u = Math.max(0, Math.min(1, ((x - p.x) * a + (y - p.y) * b) / (a * a + b * b || 1))); return Math.hypot(x - p.x - a * u, y - p.y - b * u); };
     // il disco del buco nero è largo e basso: per questo le distanze di lato contano meno
@@ -762,15 +764,15 @@ html.ucanon,html.ucanon body{cursor:crosshair}
       const a = g / 24 * Math.PI * 2, c = Math.cos(a), z = Math.sin(a), P = CO.s.map(s => [s.u * c - s.v * z, s.u * z + s.v * c]), xs = P.map(p => p[0]), ys = P.map(p => p[1]), mx = Math.min(...xs), my = Math.min(...ys), dw = Math.max(...xs) - mx || 1, dh = Math.max(...ys) - my || 1, q = Math.min(w / dw, h / dh), qx = Math.min(w / dw, q * 1.25), qy = Math.min(h / dh, q * 1.25);
       for (const f of [1, .9, .8, .7]) { let ok = false; for (const [i, j] of [[.5, .5], [.5, 0], [0, 0], [1, 0], [0, .5], [1, .5], [.5, 1]]) {
         const ex = dw * qx * f, ey = dh * qy * f, s = P.map((p, n) => ({ n: CO.s[n].n, x: x0 + (w - ex) * i + (p[0] - mx) * qx * f, y: y0 + (h - ey) * j + (p[1] - my) * qy * f })); if (s.some(p => O.some(r => fuori(p.x, p.y, r) < 22))) continue; ok = true;
-        const v0 = Math.sqrt(ex * ey / w / h); if (best && v0 <= best.v) continue; const b = dove(s, Math.max(26, Math.min(W, H) / 16)), v = v0 * (.35 + .65 * Math.min(1, b.d / dT)); if (!best || v > best.v) best = { v, s, b }; } if (ok) break; }
+        const v0 = Math.sqrt(ex * ey / w / h); if (best && v0 <= best.v) continue; const b = solo ? { d: dT } : dove(s, Math.max(26, Math.min(W, H) / 16)), v = v0 * (.35 + .65 * Math.min(1, b.d / dT)); if (!best || v > best.v) best = { v, s, b }; } if (ok) break; }
     }
-    const s = best.s, b = dove(s, 12); b.d = Math.max(90, b.d); let pa = { v: -1e9 }; for (let y = 110; y < H - 60; y += 18) for (let x = 60; x < W - 50; x += 18) { let v = Math.min((Math.hypot(x - b.x, y - b.y) - b.d * .4) * .8, x, W - x, y - 50, H - y); for (const p of s) v = Math.min(v, Math.hypot(x - p.x, y - p.y) * 1.2); for (const r of O) v = Math.min(v, fuori(x, y, r) * 1.5); v = Math.min(v, 120, (seg(b.x, b.y, { x, y }, s[0]) - b.d * .3) * 1.4) - Math.hypot(x - s[0].x, y - s[0].y) * .16; if (v > pa.v) pa = { x, y, v }; }
-    return PN = { key, s, x: b.x, y: b.y, d: b.d, pa };
+    const s = best.s, b = solo ? { x: -1e4, y: -1e4, d: 0 } : dove(s, 12); if (!solo) b.d = Math.max(90, b.d); let pa = { v: -1e9 }; for (let y = 110; y < H - 60; y += 18) for (let x = 60; x < W - 50; x += 18) { let v = Math.min((Math.hypot(x - b.x, y - b.y) - b.d * .4) * .8, x, W - x, y - 50, H - y); for (const p of s) v = Math.min(v, Math.hypot(x - p.x, y - p.y) * 1.2); for (const r of O) v = Math.min(v, fuori(x, y, r) * 1.5); v = Math.min(v, 120, (seg(b.x, b.y, { x, y }, s[0]) - b.d * .3) * 1.4) - Math.hypot(x - s[0].x, y - s[0].y) * .16; if (v > pa.v) pa = { x, y, v }; }
+    return PN = { key, s, solo, x: b.x, y: b.y, d: b.d, pa };
   }
-  if (!HOMEA) window.MX_BUCO = (W, H) => light() ? null : piano(W, H);
+  if (!HOMEA) window.MX_BUCO = (W, H) => { const p = light() ? null : piano(W, H); return p && !p.solo ? p : null; };
   // dove stanno le stelle
   function disponi() {
-    if (!HOMEA && ST) { const p = piano(W, H); if (CI.k === p.key && CI.s === p.s) return; CI.k = p.key; CI.s = p.s; const m = (window.MILK_MASSES || [])[0]; if (!m || Math.hypot(m.x - p.x, m.y - p.y) > 8 || Math.abs(m.r - p.d * 48 / 270) > 2) dispatchEvent(new Event("resize")); return; }
+    if (!HOMEA && ST) { const p = piano(W, H); if (CI.k === p.key && CI.s === p.s) return; CI.k = p.key; CI.s = p.s; const m = (window.MILK_MASSES || [])[0]; if (p.solo) { if (m) dispatchEvent(new Event("resize")); return; } if (!m || Math.hypot(m.x - p.x, m.y - p.y) > 8 || Math.abs(m.r - p.d * 48 / 270) > 2) dispatchEvent(new Event("resize")); return; }
     const B = buchi(), m = B[0], tel = W < 700, k = [W, H, CO.n, HOMEA ? 1 : m && [m.x, m.y, m.r].map(Math.round)].join(); if (k === CI.k && CI.s.length) return; CI.k = k; let R;
     if (HOMEA) { const e = document.querySelector("main"), L = e ? e.getBoundingClientRect().left : 0, a = tel ? 24 : 60, y0 = tel ? 190 : 250; R = [[L + a, y0, W - L - a * 2, H - y0 - (tel ? 270 : 250)]]; }
     else if (tel && H > 499) R = [[34, 112, W - 68, (m ? m.y - m.r * 1.7 : H * .5) - 112]];
