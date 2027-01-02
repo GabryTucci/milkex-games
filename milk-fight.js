@@ -369,7 +369,7 @@ html.mxfight .gamebtn{display:none!important}
     return true;
   }
   const spd = f => (f.slowUntil > now() ? .5 : 1) * f.ch.spd;
-  function dashStep(f, d) { if (busy(f) || !onGround(f)) return; f.vx = d * f.dir * (d > 0 ? 980 : 820); f.dashT = now(); f.dashD = d; dust(f.x, 4, -d * f.dir); }
+  function dashStep(f, d) { if (busy(f) || !onGround(f)) return; f.vx = d * f.dir * (d > 0 ? 980 : 820); f.dashT = now(); f.dashD = d; dust(f.x, 2, -d * f.dir); }
   function dodge(f) {
     const t = now();
     if (f.st === "ko" || f.st === "down" || f.st === "hit") return false;
@@ -579,11 +579,11 @@ html.mxfight .gamebtn{display:none!important}
     if (o.up || o.kd || !onGround(d)) { d.vy = Math.max(d.vy, o.up || (o.kd ? 420 : 300)); d.air = true; }
     if (o.kd) d.kdNext = true;
     const hy = o.h === "low" ? 40 : o.h === "high" ? 175 : 125;
-    sparks(d.x - away * 30, hy, o.proj ? a.ch.aura : "#ffd36b", 14);
+    sparks(d.x - away * 30, hy, o.proj ? a.ch.aura : "#ffd36b", dmg > 60 ? 6 : 3);
     G.fx.push({ k: "spark", x: d.x - away * 30, y: hy + d.y, t, col: o.proj ? a.ch.aura : "#ffd36b", dur: dmg > 80 ? 260 : 180, big: dmg > 60 });
     if (onGround(a) && !o.proj) a.vx = -a.dir * 110;   // chi colpisce rimbalza un po' indietro
-    G.hitstop = rt() + (dmg > 80 ? 150 : dmg > 50 ? 100 : 75); G.shake = Math.max(G.shake, Math.min(16, dmg / 7));
-    if (dmg > 60 || (a.combo || 0) >= 3) { G.zk = Math.max(G.zk || 0, dmg > 80 ? .09 : .05); dust(d.x, 4, -a.dir); }   // colpo forte o fine combo: la telecamera dà uno strattone
+    G.hitstop = rt() + (dmg > 80 ? 150 : dmg > 50 ? 100 : 75); G.shake = Math.max(G.shake, dmg > 50 ? Math.min(9, dmg / 12) : 0);
+    if (dmg > 60 || (a.combo || 0) >= 3) { G.zk = Math.max(G.zk || 0, dmg > 80 ? .05 : .025); if (dmg > 80) dust(d.x, 3, -a.dir); }   // colpo forte o fine combo: la telecamera dà uno strattone
     SFX(dmg > 80 ? "nightmare-danno" : "nightmare-colpito", .9);
     if (d.hp <= 0) ko(d, a);
   }
@@ -703,7 +703,7 @@ html.mxfight .gamebtn{display:none!important}
     if (!onGround(f) || f.vy > 0) {
       f.vy -= 2700 * dts / 1000; f.y += f.vy * dts / 1000;
       if (f.y <= 0) { if (f.vy < -500 && (f.st === "hit" || f.st === "ko")) { f.vy = -f.vy * .35; f.y = .6; G.shake = Math.max(G.shake, 6); sparks(f.x, 5, "#d8c8b0", 8); dust(f.x, 7); f.x += f.vx * dts / 1000; return; }   // rimbalzo a terra
-        f.y = 0; f.vy = 0; if (f.st === "jump") { f.st = "idle"; f.land = t; dust(f.x, 4); } if (f.st === "attack" && f.mv && f.mv.air) { f.st = "idle"; f.mv = null; } f.vx *= .4; }
+        f.y = 0; f.vy = 0; if (f.st === "jump") { f.st = "idle"; f.land = t; dust(f.x, 2); } if (f.st === "attack" && f.mv && f.mv.air) { f.st = "idle"; f.mv = null; } f.vx *= .4; }
     } else if (f.st !== "walk" && !(f.dashT && t - f.dashT < 170)) f.vx *= Math.pow(.0009, dt / 1000 * (f.st === "dodge" || f.st === "hit" ? .7 : 1.4));
     f.x += f.vx * dts / 1000;
     f.x = (f.x % WORLD + WORLD) % WORLD;
@@ -726,7 +726,7 @@ html.mxfight .gamebtn{display:none!important}
     }
     // proiettili
     for (const p of G.proj) {
-      if (Math.random() < .7) G.parts.push({ x: p.x - Math.sign(p.vx || 1) * 14, y: p.y + (Math.random() - .5) * 16, vx: -p.vx * .1, vy: 60, t, col: p.col, life: 260 });
+      if (Math.random() < .2) G.parts.push({ x: p.x - Math.sign(p.vx || 1) * 14, y: p.y + (Math.random() - .5) * 16, vx: -p.vx * .1, vy: 60, t, col: p.col, life: 260 });
       p.vy -= p.g * dt / 1000; p.x += p.vx * dt / 1000; p.y += p.vy * dt / 1000;
       if (p.y < 18 && p.g) { p.dead = true; G.fx.push({ k: "boom", x: p.x, y: 20, t, col: p.col, dur: 300, r: 34 });
         if (p.rain) for (const o of foes(p.o)) if (Math.abs(wr(o.x - p.x)) < 60 && o.y < 60) hit(p.o, o, p.dmg, { h: "air", kb: 100, stun: 300, proj: true }); }
@@ -754,8 +754,8 @@ html.mxfight .gamebtn{display:none!important}
     for (const p of G.parts) { p.vy -= 1300 * dt / 1000; p.x += p.vx * dt / 1000; p.y += p.vy * dt / 1000; }
     G.parts = G.parts.filter(p => t - p.t < p.life); if (G.parts.length > 220) G.parts.splice(0, G.parts.length - 220);
     // immagini residue (scia) per scatti, rotolate, montanti e Super
-    for (const f of G.F) { const tr = f.st === "dodge" || f.st === "cast" && f.mv && f.mv.sup || f.st === "attack" && /dash|UP|P3|PPK|FK/.test(f.mv.id) || Math.abs(f.vx) > 700;
-      if (tr && t - (f.trT || 0) > 34) { f.trT = t; if (f._S) (f.trail = f.trail || []).push({ x: f.x, y: f.y, P: f._P, S: f._S, dir: f.dir, t }); }
+    for (const f of G.F) { const tr = f.st === "attack" && f.mv.id === "dash";
+      if (tr && t - (f.trT || 0) > 70) { f.trT = t; if (f._S) (f.trail = f.trail || []).push({ x: f.x, y: f.y, P: f._P, S: f._S, dir: f.dir, t }); }
       if (f.trail) f.trail = f.trail.filter(s => t - s.t < 170); }
     G.txt = G.txt.filter(x => t - x.t < 900);
     G.fx = G.fx.filter(e => t - e.t < e.dur);
@@ -771,15 +771,18 @@ html.mxfight .gamebtn{display:none!important}
   const lerpP = (a, b, k) => { const o = { ...a }; for (const key in b) if (typeof b[key] === "number") o[key] = (a[key] ?? STANCE[key] ?? 0) + (b[key] - (a[key] ?? STANCE[key] ?? 0)) * k; return o; };
   const easeOut = x => 1 - (1 - x) * (1 - x), easeIO = x => x < .5 ? 2 * x * x : 1 - 2 * (1 - x) * (1 - x);
   // ogni personaggio ha la sua guardia e il suo carattere: volto = [in guardia, quando vince, quando l'avversario è a terra]
+  // GB(davanti, dietro, anche): le gambe si danno come fa chi disegna, cioè dove stanno i piedi e quanto sono alte le anche (87: gambe dritte)
+  const passoG = (x, h, cr = .12) => window.MX_PASSO(x, h, 45 - cr * 5.6);
+  const GB = (f, b, h, cr) => { const F = passoG(f, h, cr), B = passoG(b, h, cr); return { legF: F[0], kneeF: F[1], legB: B[0], kneeB: B[1], piF: f, piB: b, an: h }; };
   const GUARDIA = {
-    einstein: { armFa: 1.05, armFb: 1.75, armBa: .5, armBb: 1.75, legF: .62, kneeF: .85, legB: -.55, kneeB: .4, lean: .16, tw: .1 },
-    curie: { armFa: .95, armFb: 2.05, armBa: .5, armBb: 2.15, legF: .5, kneeF: .75, legB: -.62, kneeB: .4, lean: .22, tw: -.12 },
-    newton: { armFa: 1.4, armFb: .7, armBa: -.75, armBb: 2.2, legF: .78, kneeF: 1.0, legB: -.6, kneeB: .12, lean: -.04, tw: .4 },
-    oppenheimer: { armFa: .5, armFb: 1.5, armBa: .15, armBb: 1.75, legF: .48, kneeF: .6, legB: -.42, kneeB: .3, lean: .04, tw: .15, head: .06 },
-    tesla: { armFa: 1.45, armFb: .95, armBa: .85, armBb: 1.75, legF: .7, kneeF: .85, legB: -.6, kneeB: .2, lean: .08, tw: .2 },
-    noether: { armFa: 1.2, armFb: 1.15, armBa: .4, armBb: 1.6, legF: .8, kneeF: 1.2, legB: -.7, kneeB: .3, lean: .08, tw: .1 },
-    schrodinger: { armFa: 1.15, armFb: 1.9, armBa: .85, armBb: 1.95, legF: .75, kneeF: 1.35, legB: -.45, kneeB: .95, lean: .34, head: -.14, tw: -.05 },
-    meitner: { armFa: 1.55, armFb: .85, armBa: .35, armBb: 2.3, legF: .6, kneeF: .75, legB: -.62, kneeB: .2, lean: -.02, tw: .3 } };
+    einstein: { armFa: .85, armFb: 1.75, armBa: .3, armBb: 2.15, ...GB(22, -26, 80), lean: .08, tw: .05 },
+    curie: { armFa: .8, armFb: 2.0, armBa: .35, armBb: 2.25, ...GB(18, -26, 81), lean: .1, tw: -.05 },
+    newton: { armFa: 1.2, armFb: .85, armBa: -.45, armBb: 1.9, ...GB(26, -22, 82), lean: .02, tw: .25 },
+    oppenheimer: { armFa: .5, armFb: 1.6, armBa: .1, armBb: 1.8, ...GB(15, -17, 84), lean: .03, tw: .1 },
+    tesla: { armFa: 1.15, armFb: 1.2, armBa: .5, armBb: 1.9, ...GB(24, -24, 81), lean: .05, tw: .12 },
+    noether: { armFa: 1.05, armFb: 1.35, armBa: .3, armBb: 1.85, ...GB(30, -30, 73), lean: .06, tw: .08 },
+    schrodinger: { armFa: .85, armFb: 1.95, armBa: .45, armBb: 2.1, ...GB(20, -24, 78), lean: .16, tw: 0 },
+    meitner: { armFa: 1.2, armFb: 1.15, armBa: .25, armBb: 2.2, ...GB(20, -24, 82), lean: .02, tw: .18 } };
   const VOLTO = { einstein: ["furbo", "linguaccia", "linguaccia"], curie: ["arrabbiato", "felice", "furbo"], newton: ["arrabbiato", "sorrisone", "risata"], oppenheimer: ["pensieroso", "furbo", "fischio"], tesla: ["furbo", "entusiasta", "sorrisone"], noether: ["arrabbiato", "entusiasta", "occhiolino"], schrodinger: ["perplesso", "risata", "occhiolino"], meitner: ["furbo", "felice", "fischio"] };
   const guardia = ch => ({ ...STANCE, ...GUARDIA[ch.id] });
   // la vittoria: [posa bassa, posa alta], ci si dondola in mezzo
@@ -792,63 +795,82 @@ html.mxfight .gamebtn{display:none!important}
     noether: [{ armFa: 1.3, armFb: 2.3, armBa: 1.1, armBb: 2.2, lean: .1, legF: .5, kneeF: .9, legB: -.4, kneeB: .6 }, { armFa: 2.7, armFb: .25, armBa: -2.4, armBb: -.3, tw: .3, lean: -.14, head: -.2, legF: .2, kneeF: .05, legB: -.2, kneeB: .05 }],
     schrodinger: [{ armFa: 1.2, armFb: 2.2, armBa: -.7, armBb: 2.4, lean: .14, legF: .4, kneeF: .5, legB: -.3, kneeB: .3 }, { armFa: 2.7, armFb: .5, armBa: -.7, armBb: 2.4, lean: -.16, head: -.15, legF: .3, kneeF: .05, legB: -.3, kneeB: .05 }],
     meitner: [{ armFa: .9, armFb: 1.9, armBa: .7, armBb: 2, lean: .04, legF: .25, kneeF: .1, legB: -.2, kneeB: .05, apri: 1 }, { armFa: 2.3, armFb: .6, armBa: -.6, armBb: 2.3, lean: -.14, head: -.1, legF: .25, kneeF: .05, legB: -.25, kneeB: .05, apri: 1 }] };
-  const CR = { crouch: 1, legF: 1.05, legB: -.2, kneeF: 2.1, kneeB: 1.75, lean: .34, armFa: .95, armFb: 2.0, armBa: .7, armBb: 2.2 };
-  // [caricamento, colpo] per ogni animazione: si carica dalla parte opposta e il busto (tw) si svita dietro al colpo
+  const PB = (b, h) => { const q = passoG(b, h); return { legB: q[0], kneeB: q[1] }; };   // solo la gamba d'appoggio, per i calci
+  const CR = { crouch: 1, ...GB(24, -18, 47, 1), lean: .24, armFa: .8, armFb: 2.05, armBa: .45, armBb: 2.25 };
+  // [caricamento, colpo] per ogni animazione: il peso va sulla gamba dietro e poi passa su quella davanti, il busto (tw) si svita e il braccio arriva per ultimo
   const ANIM = {
-    jab: [{ armFa: .2, armFb: 2.55, armBa: .75, armBb: 2.25, lean: -.08, tw: -.45, legF: .3, kneeF: .75, legB: -.55, kneeB: .7 }, { armFa: 1.6, armFb: 0, armBa: .4, armBb: 2.5, lean: .32, tw: .5, legF: .85, kneeF: .85, legB: -.8, kneeB: .1, head: -.12 }],
-    cross: [{ armBa: -.45, armBb: 2.5, armFa: 1.1, armFb: 1.7, lean: -.14, tw: .5, legF: .35, kneeF: .7, legB: -.5, kneeB: .95 }, { armBa: 1.6, armBb: 0, armFa: .1, armFb: 2.65, lean: .44, tw: -.35, legF: .9, kneeF: 1.05, legB: -.95, kneeB: .05, head: -.18 }],
-    upper: [{ armFa: -.3, armFb: 1.5, armBa: .7, armBb: 2.2, lean: .5, tw: -.5, legF: .95, kneeF: 1.8, legB: -.35, kneeB: 1.5, head: -.25 }, { armFa: 2.95, armFb: .1, armBa: -.55, armBb: 1.3, lean: -.3, tw: .5, legF: .2, kneeF: .05, legB: -.35, kneeB: .05, head: -.35 }],
-    kick: [{ legF: 1.2, kneeF: 2.4, legB: -.1, kneeB: .5, lean: -.08, tw: -.35, armFa: 1.1, armFb: 1.9, armBa: .3, armBb: 2.1 }, { legF: 1.75, kneeF: -.05, legB: -.12, kneeB: .15, lean: -.62, tw: .45, armFa: .35, armFb: .9, armBa: -.95, armBb: .5, head: .3 }],
-    front: [{ legF: 1.45, kneeF: 2.5, legB: -.05, kneeB: .6, lean: .06, armFa: 1, armFb: 2.1, armBa: .5, armBb: 2.2 }, { legF: 1.6, kneeF: 0, legB: -.32, kneeB: .1, lean: -.46, tw: .25, armFa: .3, armFb: 1.5, armBa: -.7, armBb: 1.1, head: .22 }],
-    high: [{ legF: 1.4, kneeF: 2.45, legB: 0, kneeB: .6, lean: -.1, tw: -.4, armFa: 1.2, armFb: 1.8, armBa: .2, armBb: 1.9 }, { legF: 2.5, kneeF: -.05, legB: -.1, kneeB: .1, lean: -.88, tw: .5, armFa: .3, armFb: .7, armBa: -1.05, armBb: .4, head: .45 }],
-    spin: [{ spin: Math.PI, legF: 1.0, kneeF: 2.1, lean: .1, kneeB: .8, armFa: 1.2, armFb: 2, armBa: .9, armBb: 2 }, { spin: Math.PI * 2, legF: 1.85, kneeF: 0, legB: -.15, kneeB: .1, lean: -.66, tw: .4, armBa: -1, armBb: .5, armFa: .8, armFb: 1.2, head: .3 }],
-    low: [{ ...CR, armFa: .3, armFb: 2.5, tw: -.4, lean: .2 }, { ...CR, armFa: 1.7, armFb: 0, lean: .5, tw: .45, legF: 1.2, kneeF: 1.9, legB: -.6, kneeB: 1.2, head: -.2 }],
-    sweep: [{ ...CR, legF: .35, kneeF: 1.8, lean: .5, rot: .05, tw: -.4, armFa: .4, armFb: 1.2 }, { ...CR, legF: 1.52, kneeF: -.05, lean: .1, legB: -.2, kneeB: 2.2, rot: .1, tw: .4, armFa: .9, armFb: 1.3, armBa: -.9, armBb: .4 }],
-    airp: [{ legF: 1.2, kneeF: 2.2, legB: -.2, kneeB: 1.6, armFa: -.2, armFb: 2.4, lean: -.2, tw: -.4 }, { legF: .7, kneeF: 1.9, legB: -.5, kneeB: 1.3, armFa: 1.2, armFb: 0, armBa: -.6, armBb: 1.2, lean: .42, tw: .5 }],
-    airk: [{ legF: 1.3, kneeF: 2.4, legB: .3, kneeB: 2.1, lean: .1 }, { legF: 1.25, kneeF: -.05, legB: .1, kneeB: 2.2, lean: -.4, armFa: .9, armFb: 1.6, armBa: -.8, armBb: .8, tw: .35 }],
-    cast: [{ armFa: -.35, armFb: 1.5, armBa: -.5, armBb: 1.6, lean: -.3, tw: .45, legF: .4, kneeF: 1, legB: -.6, kneeB: 1.1, head: .15 }, { armFa: 1.6, armFb: 0, armBa: 1.5, armBb: .05, lean: .42, tw: .3, legF: 1.0, kneeF: 1.05, legB: -.95, kneeB: .05, head: -.2 }],
-    grab: [{ armFa: 1.0, armFb: 1.0, armBa: .9, armBb: 1.1, lean: -.1, legF: .4, kneeF: .9, legB: -.5, kneeB: .8, apri: 1 }, { armFa: 1.5, armFb: .3, armBa: 1.4, armBb: .35, lean: .46, tw: .35, legF: .95, kneeF: 1.05, legB: -.85, kneeB: .1, apri: 1, head: -.18 }],
-    toss: [{ armFa: 1.3, armFb: .8, armBa: 1.2, armBb: .85, lean: .1, legF: .8, kneeF: 1.5, legB: -.4, kneeB: 1.2, tw: .3, apri: 1 }, { armFa: 2.7, armFb: .1, armBa: 2.5, armBb: .15, lean: -.4, legF: .6, kneeF: .3, legB: -.6, kneeB: .05, tw: .3, apri: 1, head: -.25 }],
-    super: [{ armFa: 2.9, armFb: .5, armBa: -2.4, armBb: -.5, lean: -.34, legF: .6, kneeF: 1.1, legB: -.55, kneeB: 1, tw: .4, head: -.3 }, { armFa: 1.6, armFb: 0, armBa: 1.5, armBb: .05, lean: .46, tw: .3, legF: 1.05, kneeF: 1.1, legB: -1, kneeB: .05, head: -.22 }],
+    jab: [{ armFa: .5, armFb: 2.3, armBa: .45, armBb: 2.25, lean: .02, tw: -.2, ...GB(26, -20, 79) }, { armFa: 1.5, armFb: .08, armBa: .3, armBb: 2.35, lean: .2, tw: .36, ...GB(26, -36, 77) }],
+    cross: [{ armBa: -.15, armBb: 2.35, armFa: .9, armFb: 1.8, lean: 0, tw: .3, ...GB(28, -18, 78) }, { armBa: 1.5, armBb: .08, armFa: .35, armFb: 2.35, lean: .28, tw: -.3, ...GB(22, -42, 75) }],
+    upper: [{ armFa: -.1, armFb: 1.5, armBa: .45, armBb: 2.2, lean: .32, tw: -.35, ...GB(24, -24, 64) }, { armFa: 2.6, armFb: .5, armBa: -.15, armBb: 1.7, lean: -.12, tw: .4, ...GB(14, -20, 86) }],
+    kick: [{ legF: 1.15, kneeF: 1.9, ...PB(-4, 82), lean: -.04, tw: -.2, armFa: .85, armFb: 1.9, armBa: .3, armBb: 2.1 }, { legF: 1.62, kneeF: .08, ...PB(3, 84), lean: -.34, tw: .3, armFa: .45, armFb: 1.5, armBa: -.4, armBb: 1.2 }],
+    front: [{ legF: 1.4, kneeF: 2.1, ...PB(-6, 82), lean: .04, armFa: .85, armFb: 2.0, armBa: .4, armBb: 2.15 }, { legF: 1.52, kneeF: .06, ...PB(-8, 83), lean: -.26, tw: .18, armFa: .5, armFb: 1.8, armBa: -.2, armBb: 1.7 }],
+    high: [{ legF: 1.35, kneeF: 2.1, ...PB(-2, 82), lean: -.08, tw: -.25, armFa: .95, armFb: 1.8, armBa: .25, armBb: 1.95 }, { legF: 2.25, kneeF: .08, ...PB(6, 85), lean: -.56, tw: .36, armFa: .5, armFb: 1.2, armBa: -.5, armBb: 1 }],
+    spin: [{ spin: Math.PI, legF: .95, kneeF: 1.9, lean: .06, ...PB(-2, 80), armFa: .95, armFb: 2, armBa: .6, armBb: 2 }, { spin: Math.PI * 2, legF: 1.75, kneeF: .08, ...PB(4, 84), lean: -.4, tw: .3, armBa: -.5, armBb: 1, armFa: .7, armFb: 1.5 }],
+    low: [{ ...CR, armFa: .45, armFb: 2.35, tw: -.2, lean: .18 }, { ...CR, ...GB(28, -30, 48, 1), armFa: 1.5, armFb: .08, lean: .34, tw: .34 }],
+    sweep: [{ ...CR, legF: 1, kneeF: 2.0, lean: .3, tw: -.25, armFa: .6, armFb: 1.6 }, { ...CR, legF: 1.42, kneeF: .06, lean: .04, tw: .3, armFa: .8, armFb: 1.5, armBa: -.5, armBb: .9 }],
+    airp: [{ legF: 1.1, kneeF: 1.9, legB: .1, kneeB: 1.5, armFa: .2, armFb: 2.3, lean: -.06, tw: -.25 }, { legF: .7, kneeF: 1.6, legB: -.2, kneeB: 1.2, armFa: 1.2, armFb: .08, armBa: -.2, armBb: 1.6, lean: .28, tw: .36 }],
+    airk: [{ legF: 1.2, kneeF: 2.0, legB: .35, kneeB: 1.8, lean: .06 }, { legF: 1.2, kneeF: .06, legB: .35, kneeB: 1.9, lean: -.22, armFa: .8, armFb: 1.7, armBa: -.4, armBb: 1.2, tw: .25 }],
+    cast: [{ armFa: .1, armFb: 1.7, armBa: -.2, armBb: 1.9, lean: -.08, tw: .3, ...GB(28, -18, 76) }, { armFa: 1.45, armFb: .15, armBa: 1.35, armBb: .25, lean: .24, tw: .2, ...GB(24, -40, 75) }],
+    grab: [{ armFa: .8, armFb: 1.2, armBa: .65, armBb: 1.35, lean: 0, ...GB(24, -22, 79), apri: 1 }, { armFa: 1.4, armFb: .35, armBa: 1.25, armBb: .45, lean: .28, tw: .22, ...GB(26, -36, 75), apri: 1 }],
+    toss: [{ armFa: 1.2, armFb: .85, armBa: 1.05, armBb: .95, lean: .12, ...GB(24, -24, 68), tw: .2, apri: 1 }, { armFa: 2.5, armFb: .3, armBa: 2.3, armBb: .35, lean: -.22, ...GB(20, -26, 83), tw: .2, apri: 1 }],
+    super: [{ armFa: 2.5, armFb: .6, armBa: -1.6, armBb: -.3, lean: -.16, ...GB(24, -24, 76), tw: .3 }, { armFa: 1.45, armFb: .12, armBa: 1.35, armBb: .2, lean: .28, tw: .2, ...GB(26, -42, 73) }],
   };
+  // da una posa all'altra non si muove tutto insieme: partono anche e busto, poi le spalle, gli avambracci arrivano per ultimi
+  const RIT = { armFa: .12, armBa: .12, armFb: .26, armBb: .26, head: .2 };
+  const catena = (a, b, k, f = easeIO) => { const o = { ...a }; for (const n in b) if (typeof b[n] === "number") { const r = RIT[n] || 0, u = f(Math.max(0, Math.min(1, (k - r) / (1 - .26)))), p = a[n] ?? STANCE[n] ?? 0; o[n] = p + (b[n] - p) * u; } return o; };
+  // quanto è avanti il colpo, da -1 (caricato) a 1 (arrivato), poi torna a 0: il braccio è disteso proprio quando il colpo comincia a valere
+  const CARICA = .58;
   function attackPose(f, t, an, st, ac, rc) {
-    const e = t - f.mvT, [w, s] = ANIM[an] || ANIM.jab;
-    const G0 = guardia(f.ch), base = an === "airp" || an === "airk" ? lerpP(G0, { legF: 1, kneeF: 2, legB: .4, kneeB: 1.8 }, 1) : an === "low" || an === "sweep" ? lerpP(G0, CR, 1) : G0;
-    if (e < st) return lerpP(base, w, easeOut(e / Math.max(1, st)));
-    if (e < st + ac) { const k = (e - st) / Math.max(1, ac); return lerpP(w, s, Math.min(1, k * 3.5)); }   // il colpo scatta subito
-    const k = Math.min(1, (e - st - ac) / Math.max(1, rc)); return lerpP(s, base, easeIO(k) + Math.sin(k * Math.PI) * .12 * k);   // torna in guardia passandola appena
+    const e = t - f.mvT, [w, s] = ANIM[an] || ANIM.jab, G0 = guardia(f.ch), aria = an === "airp" || an === "airk", giu = an === "low" || an === "sweep";
+    const base = aria ? lerpP(G0, { legF: 1, kneeF: 1.8, legB: .4, kneeB: 1.6 }, 1) : giu ? lerpP(G0, CR, 1) : G0, c = st * CARICA, fine = st + ac * .25;
+    if (e < c) { const k = e / Math.max(1, c), q = catena(base, w, k, easeOut); return q; }
+    if (e < fine) return catena(w, s, (e - c) / Math.max(1, fine - c), easeOut);
+    if (e < st + ac) return lerpP(s, { lean: s.lean + .03, tw: (s.tw || 0) * 1.08 }, (e - fine) / Math.max(1, st + ac - fine));   // il corpo finisce il gesto
+    const S1 = s.spin ? { ...s, spin: 0 } : s; return catena(S1, base, Math.min(1, (e - st - ac) / Math.max(1, rc)));
   }
-  const CYC = 2 * Math.PI * 170, cyc = t => Math.floor((t % CYC) / CYC * 13) * CYC / 13;   // da ferme e in cammino i fotogrammi si ripetono: si calcolano una volta sola
+  // da ferme e in cammino i fotogrammi si ripetono: si calcolano una volta sola. Sui dispositivi lenti sono la metà
+  const CYC = 2 * Math.PI * 170, NF = () => F3.lento() ? 14 : 26, cyc = t => { const n = NF(); return Math.floor((t % CYC) / CYC * n) * CYC / n; };
+  // il passo segue la strada fatta, così i piedi non scivolano: PASSO è quanto si avanza in un ciclo di due passi
+  const PASSO = 118, NP = () => F3.lento() ? 10 : 18, fase = f => { const n = NP(), k = ((f.ph || 0) / PASSO % 1 + 1) % 1; return Math.floor(k * n) / n; };
+  const piede = k => k < .5 ? [1 - k * 4, 0] : [-1 + 2 * easeIO((k - .5) * 2), Math.sin((k - .5) * 2 * Math.PI)];
+  // le capriole: il corpo si raccoglie (ginocchia al petto, schiena curva, mento giù), gira attorno al proprio centro e si riapre prima di poggiare i piedi
+  const tappe = (k, L) => { let i = 0; while (i < L.length - 2 && k > L[i + 1][0]) i++; const [a, A] = L[i], [b, B] = L[i + 1]; return lerpP(A, B, easeIO(Math.max(0, Math.min(1, (k - a) / (b - a))))); };
+  const giro = (k, a, b) => { const u = Math.max(0, Math.min(1, (k - a) / (b - a))), r = (u * .45 + u * u * (3 - 2 * u) * .55) * Math.PI * 2; return r > Math.PI * 2 - .7 ? r - Math.PI * 2 : r; };
+  const PALLA = { crouch: 1, legF: 2.1, kneeF: 2.35, legB: 1.95, kneeB: 2.3, lean: .75, arco: 1.25, head: .6, armFa: 1, armFb: .9, armBa: .8, armBb: 1, tw: -.45 };
+  const ROTOLO = { tuffo: { crouch: 1, legF: 1.1, kneeF: 1.5, legB: -.35, kneeB: .5, lean: .9, arco: .6, head: .45, armFa: 1.75, armFb: .35, armBa: 1.55, armBb: .4, tw: -.3, apri: 1 },
+    esce: { crouch: .9, legF: 1.5, kneeF: 1.75, legB: .5, kneeB: 2, lean: .42, arco: .45, head: -.2, armFa: 1.3, armFb: .7, armBa: 1, armBb: .9, tw: -.2 } };
+  const SALTO = { stacca: { legF: .9, kneeF: 1.3, legB: -.4, kneeB: .25, armFa: 2.5, armFb: .4, armBa: 2.1, armBb: .5, lean: .12, arco: 0, tw: 0 },
+    apre: { legF: .75, kneeF: .75, legB: .1, kneeB: .7, armFa: 1.5, armFb: .7, armBa: -.5, armBb: .8, lean: .12, arco: .1, tw: .1 } };
+  const SU = { pv: 98, px: 4, dy: 0 };
   function pose(f, t) {
     let P; const STANCE = guardia(f.ch), tc = cyc(t), breathe = Math.sin(tc / 170), onda = Math.cos(tc / 170);
     switch (f.st) {
       case "idle":
         if (G && (G.phase === "koing" || G.phase === "over") && f.hp > 0) { const T = TRIONFO[f.ch.id] || TRIONFO.einstein; P = lerpP(lerpP(STANCE, T[0], 1), T[1], .5 + breathe * .5); P.dy = -Math.max(0, breathe) * 7; break; }
-        // saltella sulle punte: il peso passa da una gamba all'altra, il busto e le mani seguono in ritardo
-        P = lerpP(STANCE, { kneeF: STANCE.kneeF + .1 + breathe * .2, kneeB: STANCE.kneeB + .1 + breathe * .2, legF: STANCE.legF + onda * .05, legB: STANCE.legB + onda * .05, armFa: STANCE.armFa + onda * .12, armFb: STANCE.armFb - breathe * .1, armBa: STANCE.armBa - onda * .1, armBb: STANCE.armBb + breathe * .08, lean: STANCE.lean + breathe * .045, tw: STANCE.tw + onda * .14, head: STANCE.head - breathe * .04, dy: 0 }, 1);
-        if (f.hp < 250) P = lerpP(P, { lean: STANCE.lean + .16 + breathe * .05, head: .12, armFa: .55, armBa: .2 }, .55);   // sfinita: si piega e abbassa le mani
-        if (f.land && t - f.land < 110) P = lerpP(P, CR, .6 * (1 - (t - f.land) / 110)); break;   // atterraggio: piega le ginocchia
-      case "walk": { const w = Math.sin(tc / 85) * (f.vx * f.dir >= 0 ? 1 : -1), b = Math.abs(Math.cos(tc / 85));
-        const av = f.vx * f.dir >= 0;   // avanti ci si butta, indietro ci si copre
-        P = lerpP(STANCE, { legF: .3 + w * .68, legB: -.24 - w * .68, kneeF: .45 + Math.max(0, -w) * 1.15, kneeB: .35 + Math.max(0, w) * 1.15, dy: -b * 4, armFa: STANCE.armFa + w * .22, armBa: STANCE.armBa - w * .22, lean: av ? .3 : -.12, tw: STANCE.tw - w * .26, head: av ? -.1 : .06 }, 1); break; }
+        // i piedi restano piantati: il peso ondeggia da una gamba all'altra, le anche salgono e scendono, busto e mani seguono in ritardo
+        P = { ...STANCE, ...GB(STANCE.piF - onda * 2.6, STANCE.piB - onda * 2.6, STANCE.an - 1.6 + breathe * 1.6), armFa: STANCE.armFa + Math.sin(tc / 170 - .9) * .06, armFb: STANCE.armFb + Math.sin(tc / 170 - 1.5) * .07, armBa: STANCE.armBa + Math.sin(tc / 170 - 1.2) * .05, armBb: STANCE.armBb + Math.sin(tc / 170 - 1.8) * .06, lean: STANCE.lean + Math.cos(tc / 170 - .4) * .022, tw: STANCE.tw + Math.cos(tc / 170 - .3) * .06, head: STANCE.head - Math.cos(tc / 170 - .8) * .02, dy: 0 };
+        if (f.hp < 250) P = lerpP(P, { lean: STANCE.lean + .16 + breathe * .04, head: .1, armFa: .5, armBa: .15 }, .6);   // sfinita: si piega e abbassa le mani
+        if (f.land && t - f.land < 200) P = lerpP(P, CR, .5 * (1 - easeIO((t - f.land) / 200))); break;   // atterraggio: piega le ginocchia
+      case "walk": { const av = f.vx * f.dir >= 0, k = fase(f), A = piede(k), B = piede((k + .5) % 1), s = Math.sin(k * 2 * Math.PI), c = Math.cos(k * 2 * Math.PI), h = Math.min(82, STANCE.an + 2) - 1.5 - Math.cos(k * 4 * Math.PI) * 1.8, F = passoG(9 + A[0] * 28, h - A[1] * 15), D = passoG(-9 + B[0] * 28, h - B[1] * 15);
+        P = { ...STANCE, legF: F[0], kneeF: F[1], legB: D[0], kneeB: D[1], armFa: STANCE.armFa - c * .1, armFb: STANCE.armFb - s * .06, armBa: STANCE.armBa + c * .1, armBb: STANCE.armBb + s * .06, lean: STANCE.lean + (av ? .07 : -.08), tw: STANCE.tw - c * .12, libero: 1 }; break; }
       case "crouch": P = lerpP(STANCE, CR, 1); break;
       case "jump": { const k = Math.min(1, (t - (f.jt || t)) / 720);
-        const su = { legF: 1.35, kneeF: 2.2, legB: -.45, kneeB: .35, armFa: 2.5, armFb: .5, armBa: -.6, armBb: 1.1, lean: .12, tw: .3, head: -.15 }, alto = { legF: 1.35, kneeF: 2.4, legB: .7, kneeB: 2.2, armFa: 1.5, armFb: 1.6, armBa: -.3, armBb: 1.6, lean: .2, tw: .1 }, giu = { legF: .55, kneeF: .5, legB: -.2, kneeB: .7, armFa: 2.1, armFb: .7, armBa: -1.3, armBb: -.3, lean: .02, tw: .2 };
-        P = k < .35 ? lerpP(lerpP(STANCE, su, Math.min(1, k * 9)), alto, easeIO(Math.max(0, k - .15) / .2)) : lerpP(alto, giu, easeIO(Math.min(1, (k - .35) / .45))); if (f.flip) P = lerpP(alto, {}, 1);
-        if (f.flip) P.rot = easeIO(Math.min(1, k * 1.25)) * Math.PI * 2; break; }   // salto in avanti con capriola
+        const su = { legF: .75, kneeF: 1.1, legB: -.3, kneeB: .3, armFa: 1.7, armFb: 1.1, armBa: -.1, armBb: 1.6, lean: .1, tw: .15 }, alto = { legF: 1.2, kneeF: 1.9, legB: .55, kneeB: 1.7, armFa: 1.2, armFb: 1.6, armBa: .1, armBb: 1.8, lean: .16, tw: .1 }, giu = { legF: .5, kneeF: .6, legB: -.15, kneeB: .5, armFa: 1.5, armFb: 1.1, armBa: -.4, armBb: 1.1, lean: .04, tw: .12 };
+        P = k < .4 ? lerpP(lerpP(STANCE, su, easeOut(Math.min(1, k * 6))), alto, easeIO(Math.min(1, Math.max(0, k - .1) / .3))) : lerpP(alto, giu, easeIO(Math.min(1, (k - .4) / .5))); 
+        if (f.flip) { P = tappe(k, [[0, { ...STANCE, ...SU }], [.14, { ...SALTO.stacca, ...SU }], [.28, { ...PALLA, pv: 70, px: 20, dy: -28 }], [.58, { ...PALLA, pv: 70, px: 20, dy: -28 }], [.8, { ...SALTO.apre, ...SU }], [1, { ...giu, ...SU }]]); P.rot = giro(k, .12, .8); } break; }   // salto in avanti con capriola
       case "dizzy": P = CINE.dizzy(t); break;
-      case "block": P = lerpP(STANCE, { armFa: 1.3, armFb: 1.95, armBa: 1.05, armBb: 2.05, lean: -.2, head: .3, tw: -.25, legF: .7, kneeF: .75, legB: -.75, kneeB: .5, ...(f.held.D ? { ...CR, head: .2 } : {}) }, 1); P.eye = "shut"; break;
+      case "block": P = lerpP(STANCE, { armFa: 1.05, armFb: 2.0, armBa: .8, armBb: 2.1, lean: -.08, head: .16, tw: -.12, ...GB(24, -30, 76), ...(f.held.D ? { ...CR, head: .14 } : {}) }, 1); P.eye = "shut"; break;
       case "hit": { const k = Math.min(1, (t - f.t0) / 90), rec = Math.max(0, Math.min(1, (t - f.t0 - 120) / Math.max(1, f.stunUntil - f.t0 - 120)));
-        const hurtP = f.hitH === "low" ? { lean: .68, head: .35, armFa: .7, armFb: .8, armBa: -.5, armBb: .6, legF: .9, kneeF: 1.5, legB: -.3, kneeB: 1.1, tw: .3, apri: 1 } : f.hitH === "high" ? { lean: -.62, head: -.7, armFa: 1.5, armFb: .5, armBa: -.9, armBb: .3, legF: .85, kneeF: .35, legB: -.35, kneeB: .6, tw: .55, apri: 1 } : { lean: .72, head: .4, armFa: 1.2, armFb: .7, armBa: .9, armBb: .8, legF: .9, kneeF: .9, legB: -.1, kneeB: .5, tw: .1, apri: 1 };
-        P = lerpP(lerpP(STANCE, hurtP, easeOut(k)), STANCE, onGround(f) ? rec * rec : 0);
-        if (!onGround(f)) { const z = Math.sin(t / 60) * .25; P = lerpP(STANCE, { lean: -.55, head: -.55, legF: 1.2 + z, kneeF: .7, legB: .3 - z, kneeB: .9, armFa: 2.4 - z, armFb: .5, armBa: -1.9 + z, armBb: -.5, tw: .3, apri: 1 }, 1); P.rot = -Math.min(1.6, (t - f.t0) / 300) * (f.kdNext ? 1 : .35); }
+        const hurtP = f.hitH === "low" ? { lean: .42, head: .2, armFa: .7, armFb: 1.2, armBa: -.1, armBb: 1.2, ...GB(24, -20, 66), tw: .2, apri: 1 } : f.hitH === "high" ? { lean: -.34, head: -.42, armFa: 1.15, armFb: 1, armBa: -.4, armBb: .9, ...GB(28, -20, 79), tw: .34, apri: 1 } : { lean: .46, head: .24, armFa: 1, armFb: 1.1, armBa: .7, armBb: 1.2, ...GB(28, -14, 74), tw: .08, apri: 1 };
+        P = lerpP(lerpP(STANCE, hurtP, easeOut(k)), STANCE, onGround(f) ? easeIO(rec) : 0);
+        if (!onGround(f)) { const z = Math.sin(t / 110) * .14; P = lerpP(STANCE, { lean: -.3, head: -.3, legF: 1 + z, kneeF: .8, legB: .35 - z, kneeB: .8, armFa: 1.9 - z, armFb: .7, armBa: -.9 + z, armBb: .4, tw: .25, apri: 1 }, easeOut(Math.min(1, (t - f.t0) / 120))); P.rot = -Math.min(1.6, (t - f.t0) / 300) * (f.kdNext ? 1 : .35); }
         P.eye = "shut"; break; }
       case "down": { const e = t - f.t0, up = Math.max(0, (e - (f.kdUntil - f.t0) + 260) / 260);   // a terra, poi si rialza
         P = lerpP(STANCE, { rot: -1.5, dy: -42, legF: .6, kneeF: .5, armFa: 2.8, armFb: .3, armBa: 2.2, armBb: .4, lean: -.2 }, 1 - easeIO(Math.min(1, up))); P.eye = up > 0 ? "shut" : "x"; break; }
       case "ko": { const k = Math.min(1, (t - f.t0) / 420); P = lerpP(STANCE, { rot: -1.5, dy: -36, legF: .7, kneeF: .4, armFa: 2.9, armFb: .3, armBa: 2.5, armBb: .4, lean: -.3, head: -.3 }, easeOut(k)); P.eye = "x"; break; }
       case "dodge": { const k = Math.min(1, (t - f.t0) / 340);
-        P = f.rollF ? lerpP(STANCE, { ...CR, rot: k * Math.PI * 2, armFa: 1.3, armFb: 2.2, armBa: 1.1, armBb: 2.3, dy: -10 }, 1) : lerpP(STANCE, { lean: -.5, crouch: .45, legF: .9, kneeF: 1.6, kneeB: 1.2, legB: -.5, head: -.2, dy: -Math.sin(k * Math.PI) * 26 }, Math.sin(k * Math.PI) * .9 + .1);
-        P.alpha = .7; break; }
+        if (f.rollF) { P = tappe(k, [[0, STANCE], [.2, ROTOLO.tuffo], [.38, PALLA], [.6, PALLA], [.78, ROTOLO.esce], [1, { ...CR, arco: 0 }]]); P.rot = giro(k, .06, .84); P.pv = 68; P.px = 16; P.suolo = 1; } else P = lerpP(STANCE, { lean: -.5, crouch: .45, legF: .9, kneeF: 1.6, kneeB: 1.2, legB: -.5, head: -.2, dy: -Math.sin(k * Math.PI) * 26 }, Math.sin(k * Math.PI) * .9 + .1);
+        break; }
       case "cast": P = attackPose(f, t, f.mv && f.mv.sup ? "super" : "cast", f.mv ? f.mv.st : 160, 60, f.mv ? f.mv.rc : 200);
         if (f.mv && t - f.mvT < f.mv.st + 80) P.orb = { col: f.mv.col || f.ch.aura, r: 6 + Math.min(1, (t - f.mvT) / Math.max(1, f.mv.st)) * (f.mv.sup ? 26 : 14) };
         break;
@@ -862,14 +884,13 @@ html.mxfight .gamebtn{display:none!important}
     P.dx = 0; P.sx = 1; P.sy = 1;
     if (f.st === "attack" || f.st === "cast") {
       const m = f.mv, st = m ? m.st || 160 : 160, ac = m ? m.ac || 80 : 80, e = t - f.mvT, big = f.st === "cast" || (m && (m.kd || m.up));
-      if (e < st) { const k = easeOut(e / Math.max(1, st)); P.dx = -7 * k; P.sx = 1 - .06 * k; P.sy = 1 + .05 * k; }
-      else { const k = Math.max(0, 1 - (e - st) / (ac + 140)); P.dx = (big ? 20 : 13) * k; P.sx = 1 + (big ? .1 : .07) * k; P.sy = 1 - .06 * k; }
-    } else if (f.st === "idle" && f.land && t - f.land < 140) { const k = 1 - (t - f.land) / 140; P.sx = 1 + .12 * k; P.sy = 1 - .14 * k; }
-    else if (f.st === "jump" && t - (f.jt || 0) < 130) { const k = 1 - (t - f.jt) / 130; P.sx = 1 - .1 * k; P.sy = 1 + .14 * k; }
-    else if (f.st === "hit") { const k = Math.max(0, 1 - (t - f.t0) / 160); P.sx = 1 - .08 * k; P.sy = 1 + .04 * k; P.dx = -10 * k;
-      if (rt() < (G.hitstop || 0)) P.dx += (Math.random() - .5) * 9; }   // trema durante il fermo immagine del colpo
-    else if (f.st === "idle") P.dy = (P.dy || 0) - Math.abs(Math.sin(tc / 170)) * 3;   // molleggia sul posto
-    P.eye = P.eye || "fierce";
+      const c = st * CARICA, a = ac * .25, k = e < c ? -easeOut(e / Math.max(1, c)) : e < st + a ? -1 + 2 * easeIO((e - c) / Math.max(1, st + a - c)) : 1 - easeIO(Math.min(1, (e - st - a) / Math.max(120, ac + (m && m.rc || 160) * .8)));
+      P.dx = k < 0 ? 6 * k : (big ? 18 : 12) * k; P.sx = 1 + .025 * k; P.sy = 1 - .02 * k;
+    } else if (f.st === "idle" && f.land && t - f.land < 140) { const k = 1 - (t - f.land) / 140; P.sx = 1 + .05 * k; P.sy = 1 - .06 * k; }
+    else if (f.st === "jump" && t - (f.jt || 0) < 130) { const k = 1 - (t - f.jt) / 130; P.sx = 1 - .04 * k; P.sy = 1 + .06 * k; }
+    else if (f.st === "hit") { const k = Math.max(0, 1 - (t - f.t0) / 160); P.dx = -8 * k;
+      if (rt() < (G.hitstop || 0)) P.dx += (Math.random() - .5) * 5; }   // trema durante il fermo immagine del colpo
+    P.eye = P.eye || "fierce"; if (!P.spin && !P.pv && Math.abs(P.rot || 0) < .2 && f.st !== "hit") P.head = (P.head || 0) - (P.lean || 0) * .5;   // lo sguardo resta sull'avversario anche quando il busto si piega
     return P;
   }
   // l'espressione del momento, con i volti del modello: rabbia e urlo nei colpi, dolore, spavento, scherno, fatica, noia, gioia
@@ -883,7 +904,7 @@ html.mxfight .gamebtn{display:none!important}
       case "down": return P.eye === "x" ? "linguaccia" : "imbarazzato";
       case "ko": return "linguaccia";
       case "dizzy": return Math.floor(t / 900) % 2 ? "assonnato" : "perplesso";
-      case "dodge": return "fischio";
+      case "dodge": return f.rollF ? "arrabbiato" : "fischio";
       case "jump": return f.flip ? "entusiasta" : "felice";
     }
     if (!G || !G.F || f.hp == null) return V[0];
@@ -893,6 +914,12 @@ html.mxfight .gamebtn{display:none!important}
     if (f.st === "idle" && G.phase === "fight" && t - Math.max(f.mvT || 0, f.t0 || 0, f.land || 0, f.jt || 0, G.t0 + 1500) > 7000) return "assonnato";   // nessuno attacca: si annoia
     return V[0];
   }
+  // da uno stato all'altro non si salta: per un decimo di secondo la posa nuova nasce da quella che si vedeva
+  const liscia = (f, t, P) => {
+    const k = f.st + (f.mv && (f.st === "attack" || f.st === "cast") ? f.mvT : "") + (f.st === "walk" ? f.vx * f.dir >= 0 : ""), gira = p => p.spin || Math.abs(p.rot || 0) > .2;
+    if (f._k !== k) { f._da = f._k && f._P && !gira(f._P) && !gira(P) ? f._P : null; f._k = k; f._kT = t; f._kD = f.st === "attack" || f.st === "cast" ? Math.min(90, (f.mv && f.mv.st || 120) * CARICA) : f.st === "hit" ? 50 : f.st === "walk" || f.st === "idle" ? 150 : 100; }
+    const u = f._da ? (t - f._kT) / f._kD : 1; if (!(u >= 0 && u < 1)) { f._da = null; return P; }
+    const v = easeIO(F3.lento() ? Math.ceil(u * 3) / 3 : Math.round(u * 6) / 6), o = { ...P }; for (const n in P) if (typeof P[n] === "number" && n !== "terra" && n !== "suolo" && n !== "pv" && n !== "px" && n !== "alpha" && n !== "piF" && n !== "piB" && n !== "an") o[n] = (f._da[n] ?? P[n]) + (P[n] - (f._da[n] ?? P[n])) * v; return o; };
   const toX = x => wr(x - CAMX) * S + W / 2, toY = y => GY - y * S;
   // ------------------------------------------------------------------ sprite
   // Ogni posa è un modello 3D trasformato in pixel (MX_F3D.cow) e tenuto da parte: la stessa posa non si ricalcola. I fotogrammi vanno a
@@ -903,46 +930,45 @@ html.mxfight .gamebtn{display:none!important}
   const blit = (c, p, x, y, dir) => { if (dir > 0) { c.drawImage(p.c, x - p.ax, y - p.ay); return; } c.setTransform(-1, 0, 0, 1, x, 0); c.drawImage(p.c, -p.ax, y - p.ay); c.setTransform(1, 0, 0, 1, 0, 0); };
   // tempo a scatti: la posa cambia a fotogrammi, contati dall'inizio della mossa così tornano uguali ogni volta
   const from = (a, t, q) => a + Math.floor((t - a) / q) * q;
-  const tick = (f, t) => f.st === "attack" || f.st === "cast" ? from(f.mvT, t, 34) : f.st === "jump" ? from(f.jt || 0, t, 42) : f.st === "idle" || f.st === "walk" || f.st === "crouch" || f.t0 == null ? t : from(f.t0, t, 42);
-  const sway = (f, tt) => f.st === "attack" || f.st === "cast" ? tt - f.mvT : f.st === "idle" || f.st === "walk" ? cyc(tt) : f.st === "crouch" || f.st === "block" || f.st === "dizzy" ? 0 : f.st === "jump" ? tt - (f.jt || 0) : f.st === "ko" || f.st === "down" ? 0 : f.t0 != null ? tt - f.t0 : 0;
+  const tick = (f, t) => f.st === "attack" || f.st === "cast" ? from(f.mvT, t, F3.lento() ? 34 : 20) : f.st === "jump" ? from(f.jt || 0, t, F3.lento() ? 42 : 26) : f.st === "idle" || f.st === "walk" || f.st === "crouch" || f.t0 == null ? t : from(f.t0, t, F3.lento() ? 42 : 26);
+  const sway = (f, tt) => f.st === "attack" || f.st === "cast" ? tt - f.mvT : f.st === "walk" ? fase(f) * CYC : f.st === "idle" ? cyc(tt) : f.st === "crouch" || f.st === "block" || f.st === "dizzy" ? 0 : f.st === "jump" ? tt - (f.jt || 0) : f.st === "ko" || f.st === "down" ? 0 : f.t0 != null ? tt - f.t0 : 0;
   const look = f => G.net && f === mine() ? dress(f.ch) : f.ch;   // online il mantello lo vedi tu, l'altra persona vede la mucca originale
   const atX = (f, P) => Math.round((toX(f.x) + (P.dx || 0) * f.dir * S) * PX), atY = (y, P) => Math.round((toY(y) + (P.dy || 0) * S) * PX);
   // mentre appare "Round 1" si preparano, poche alla volta, le pose che servono sempre (attesa, passo, colpi base): così il combattimento non ha scatti
   function warm() {
     if (!G.warm) { G.warm = []; const add = (st, id, n, q) => { for (let i = 0; i < n; i++) for (const f of G.F) G.warm.push([f, st, id, i * q + (MV[id] ? 0 : 1)]); };
-      add("idle", "", 13, CYC / 13); add("walk", "", 13, CYC / 13); add("walk", "-", 13, CYC / 13); for (const id of ["P1", "K1", "P2", "P3", "KK"]) { const m = MV[id]; add("attack", id, Math.ceil((m.st + m.ac + m.rc) / 34), 34); } }
+      add("idle", "", NF(), CYC / NF()); add("walk", "", NP(), PASSO / NP()); add("walk", "-", NP(), PASSO / NP()); for (const id of ["P1", "K1", "P2", "P3", "KK"]) { const m = MV[id]; const q = F3.lento() ? 34 : 20; add("attack", id, Math.ceil((m.st + m.ac + m.rc) / q), q); } }
     const end = performance.now() + 4;
-    while (G.warm.length && performance.now() < end) { const [f, st, id, e] = G.warm.shift(), k = { ch: f.ch, st, mv: MV[id] ? { ...MV[id], id } : null, mvT: 0, dir: 1, vx: id === "-" ? -1 : 1, y: 0, held: {} }; F3.shade(cow(look(f), pose(k, e), Math.round(sway(k, e)), zs())); }
+    while (G.warm.length && performance.now() < end) { const [f, st, id, e] = G.warm.shift(), k = { ch: f.ch, st, mv: MV[id] ? { ...MV[id], id } : null, mvT: 0, dir: 1, vx: id === "-" ? -1 : 1, ph: e, y: 0, held: {} }; F3.shade(cow(look(f), pose(k, e), Math.round(sway(k, e)), zs())); }
   }
-  // prima di tutto l'ombra della posa e, sui pavimenti lucidi, il riflesso; poi le immagini residue. Direttamente sulla tela del mondo, a pixel interi
+  // prima di tutto l'ombra della posa; poi le immagini residue. Direttamente sulla tela del mondo, a pixel interi
   let giroD = 0;   // a chi tocca calcolare la posa nuova, quando il dispositivo è lento
-  function drawShade(f, t, sx, sy, gloss) {
-    const tt = tick(f, t), P = f._P = pose(f, tt), ch = look(f), s = zs(), p = f._S = cow(ch, P, f._tt = Math.round(sway(f, tt)), s, f._sS === s && (f.slot + giroD) & 1 ? f._S : null), x = atX(f, P) + sx, y0 = Math.round(toY(0) * PX) + sy; f._sS = s;
-    if (!ECO && gloss) { const m = F3.mirror(p), y = y0 + Math.round((f.y - (P.dy || 0)) * S * PX); wg.setTransform(f.dir, 0, 0, 1, x, 0); wg.drawImage(m.c, -p.ax, y); }
+  function drawShade(f, t, sx, sy) {
+    if (f.st === "walk") { const d = f._x == null ? 0 : wr(f.x - f._x) * f.dir, m = Math.min(40, Math.max(0, t - (f._xt || t))) * .1; f.ph = (f.ph || 0) + (Math.abs(d) > m && Math.abs(d) < 60 ? d : m * (f.vx * f.dir >= 0 ? 1 : -1)); } f._x = f.x; f._xt = t;
+    const tt = tick(f, t), P = f._P = liscia(f, t, pose(f, tt)), ch = look(f), s = zs(), p = f._S = cow(ch, P, f._tt = Math.round(sway(f, tt)), s, f._sS === s && (f.slot + giroD) & 1 ? f._S : null), x = atX(f, P) + sx, y0 = Math.round(toY(0) * PX) + sy; f._sS = s;
     const h = F3.shade(p); wg.setTransform(f.dir, 0, 0, 1, x, 0); wg.drawImage(h.c, -h.ax - Math.round(f.y * S * PX * .3), y0 - h.h + 2); wg.setTransform(1, 0, 0, 1, 0, 0);
-    if (f.trail) f.trail.forEach((q, i) => { const k = 1 - (t - q.t) / 170; if (k <= 0 || ECO && i & 1) return; blit(wg, F3.tint(q.S, i % 2 ? ch.aura : "#5a6bff", 1), Math.round(toX(q.x) * PX) + sx, atY(q.y, q.P) + sy, q.dir); });
-    if (f.st === "cast" && f.mv && t - f.mvT >= (f.mv.st || 160) && f.ringAt !== f.mvT) { f.ringAt = f.mvT; G.fx.push({ k: "ring", x: f.x, t, dur: f.mv.sup ? 700 : 420, col: f.mv.col || f.ch.aura, big: !!f.mv.sup }); dust(f.x, 6); if (f.mv.sup) G.zk = .12; }
+    if (f.trail) f.trail.forEach((q, i) => { const k = 1 - (t - q.t) / 170; if (k <= 0 || ECO && i & 1) return; blit(wg, F3.tint(q.S, ch.aura, 1), Math.round(toX(q.x) * PX) + sx, atY(q.y, q.P) + sy, q.dir); });
+    if (f.st === "cast" && f.mv && t - f.mvT >= (f.mv.st || 160) && f.ringAt !== f.mvT) { f.ringAt = f.mvT; G.fx.push({ k: "ring", x: f.x, t, dur: f.mv.sup ? 700 : 420, col: f.mv.col || f.ch.aura, big: !!f.mv.sup }); if (f.mv.sup) G.zk = .07; }
   }
   // sotto la mucca, sulla tela degli effetti: aure e l'arco bianco del colpo; rende true se ha disegnato qualcosa
-  const glows = (f, t) => f.auraUntil > t || f.mirrorUntil > t || f.counterUntil > t || f.shieldUntil > t || f.cpu === false && f.meter >= 100 || f.slowUntil > t || f._P.active;
+  const calcio = P => /high|spin|sweep|upper|airk/.test(P.an);   // la scia del colpo solo per i colpi larghi
+  const glows = (f, t) => f.auraUntil > t || f.mirrorUntil > t || f.counterUntil > t || f.shieldUntil > t || f.slowUntil > t || f._P.active && calcio(f._P);
   function drawUnder(f, t) {
     const P = f._P;
     g.save(); g.translate(toX(f.x) + (P.dx || 0) * f.dir * S, toY(f.y) + (P.dy || 0) * S); g.scale(S * f.dir, S);
     const halo = (col, a, rx, ry) => { g.globalAlpha = a; g.fillStyle = col; g.beginPath(); g.ellipse(0, -115, rx, ry, 0, 0, 6.283); g.fill(); g.globalAlpha = a * .8; g.beginPath(); g.ellipse(0, -115, rx * .78, ry * .84, 0, 0, 6.283); g.fill(); g.globalAlpha = 1; };
-    if (f.auraUntil > t || f.mirrorUntil > t || f.counterUntil > t || f.shieldUntil > t) halo(f.ch.aura, .26 + Math.sin(t / 70) * .08, 84 + Math.sin(t / 50) * 4, 136);
-    if (f.cpu === false && f.meter >= 100) halo("#ffd36b", .2 + Math.sin(t / 90) * .08, 72, 126);
+    if (f.auraUntil > t || f.mirrorUntil > t || f.counterUntil > t || f.shieldUntil > t) halo(f.ch.aura, .2, 80, 132);
     if (f.slowUntil > t) { g.strokeStyle = "#b18cff"; g.lineWidth = 5; g.setLineDash([8, 10]); for (const y of [-40, -120, -200]) { g.beginPath(); g.ellipse(0, y, 74, 18, 0, t / 400 + y, t / 400 + y + 5); g.stroke(); } g.setLineDash([]); }
-    if (P.active) {   // mezzaluna del colpo, larga in mezzo e a punta alle estremità
+    if (P.active && calcio(P)) {   // mezzaluna del colpo, larga in mezzo e a punta alle estremità
       const hipY = -96 + (P.crouch || 0) * 44, moon = (x, y, r, a0, a1, w, col) => { g.fillStyle = col; g.beginPath(); g.arc(x, y, r, a0, a1, a1 < a0); const n = 10; for (let i = n; i >= 0; i--) { const k = i / n, a = a0 + (a1 - a0) * k, q = r - w * Math.sin(k * Math.PI) - 1; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.closePath(); g.fill(); }, col = f.mv && f.mv.kd || f.mv && f.mv.up ? "#ffd36b" : look(f).aura;
-      if (/kick|front|high|spin|sweep|airk/.test(P.an)) { const a1 = Math.PI / 2 - (P.legF || 0) - .1, a0 = a1 + (P.an === "front" ? .6 : 1.3); moon(10, hipY, 124, a0, a1, 26, col); moon(10, hipY, 120, a0 - .15, a1, 13, "#fff"); }
-      else if (P.an === "upper") { moon(4, -140, 100, .7, -1.3, 26, col); moon(4, -140, 95, .5, -1.25, 13, "#fff"); }
-      else { const y = -172 + (P.crouch || 0) * 44; g.fillStyle = col; for (const [q, h, w] of [[0, 9, 86], [-17, 4, 58], [17, 4, 58]]) { g.beginPath(); g.moveTo(104 - w, y + q); g.lineTo(104, y + q - h); g.lineTo(104, y + q + h); g.fill(); } g.fillStyle = "#fff"; g.beginPath(); g.moveTo(36, y); g.lineTo(104, y - 4); g.lineTo(104, y + 4); g.fill(); }
+      if (/kick|front|high|spin|sweep|airk/.test(P.an)) { const a1 = Math.PI / 2 - (P.legF || 0) - .1, a0 = a1 + (P.an === "front" ? .6 : 1.3); moon(10, hipY, 122, a0 - .3, a1, 11, col); }
+      else if (P.an === "upper") { moon(4, -140, 100, .4, -1.2, 11, col); }
     }
     g.restore();
   }
-  // la mucca, sulla tela del mondo a pixel interi; quando prende un colpo lampeggia
+  // la mucca, sulla tela del mondo a pixel interi; chi prende un colpo si legge dalla posa, dal volto e dalla scintilla
   function drawFighter(f, t, sx, sy) {
-    const P = f._P, fl = t - f.flash < 110 && !(Math.floor((t - f.flash) / 38) % 2), p = fl ? F3.tint(f._S, "#fff6e0") : P.alpha < 1 ? F3.tint(f._S, "", 1) : f._S;
+    const P = f._P, p = P.alpha < 1 ? F3.tint(f._S, "", 1) : f._S;
     blit(wg, p, atX(f, P) + sx, atY(f.y, P) + sy, f.dir);
     if (f.st === "dizzy") for (let i = 0; i < 5; i++) { const a = t / 240 + i * 1.2566, n = Math.sin(a) > 0 ? 3 : 2; wg.fillStyle = i % 2 ? "#ffe14a" : "#ffffff"; wg.fillRect(Math.round((toX(f.x) + (Math.cos(a) * 44 + f.dir * 22) * S) * PX), Math.round((toY(f.y + 236) - Math.sin(a) * 11 * S) * PX), n, n); }
   }
@@ -1044,7 +1070,7 @@ html.mxfight .gamebtn{display:none!important}
         g.beginPath(); g.ellipse(x, y, r, r * .2, 0, 0, 6.283); g.stroke();
         g.globalAlpha = (1 - k) * .5; g.lineWidth = 2; g.beginPath(); g.ellipse(x, y, r * .7, r * .14, 0, 0, 6.283); g.stroke();
       } else if (e.k === "spark") {   // scintilla a stella all'impatto, come nelle sale giochi
-        const x = toX(e.x), y = toY(e.y), r = (e.big ? 46 : 32) * S * (.5 + easeOut(Math.min(1, k * 1.6)));
+        const x = toX(e.x), y = toY(e.y), r = (e.big ? 38 : 24) * S * (.5 + easeOut(Math.min(1, k * 1.6)));
         g.globalAlpha = 1 - k * k; g.translate(x, y); g.rotate(e.t % 7);
         for (const [rr, col] of [[r, e.col], [r * .55, "#fff"]]) { g.fillStyle = col; g.beginPath();
           for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8, d = i % 2 ? rr * .32 : rr * (i % 4 ? .75 : 1); g.lineTo(Math.cos(a) * d, Math.sin(a) * d); } g.fill(); }
@@ -1218,8 +1244,8 @@ html.mxfight .gamebtn{display:none!important}
       bgAt = { x: CAMX, s: S, t, g: G.ladder[G.stage] };
     }
     g = wg; g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(bc, shx, shy);
-    F3.rim(kv("arena") ? "" : AR.rim(stageId())); const gloss = !kv("arena") && AR.gloss(stageId());
-    giroD++; for (const f of G.F) drawShade(f, T, shx, shy, gloss);
+    F3.rim(kv("arena") ? "" : AR.rim(stageId()));
+    giroD++; for (const f of G.F) drawShade(f, T, shx, shy);
     // aure, polvere ed esplosioni sulla loro tela: la trasparenza diventa retinatura. Se non ce ne sono si salta tutto il passaggio
     const lit = G.F.filter(f => glows(f, T)); if (lit.length || G.fx.length || G.clouds.length || G.nuke) {
       g = eg; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, ec.width, ec.height); g.setTransform(PX, 0, 0, PX, 0, 0);

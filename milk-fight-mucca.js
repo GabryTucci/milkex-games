@@ -11,6 +11,8 @@
   // parti: 0 testa davanti, 1 nuca, 2 labbra, 3 collo, 4 busto, 5 braccio, 6 mano, 7 gamba, 8 scarpa; +20 per i triangoli a cavallo della schiena
   const dist = (p, [a, b]) => { const d = b.map((v, i) => v - a[i]), t = d.reduce((s, v, i) => s + v * (p[i] - a[i]), 0) / d.reduce((s, v) => s + v * v, 0); return t; };
   const lungo = (p, l, a, b) => { const t = dist(p, J[b[l]]); return t > 0 ? 1 + t : cl(dist(p, J[a[l]]), 0, 1); };
+  // ginocchia e gomiti non sono cerniere: attorno all'articolazione la maglia segue sei tratti di una curva morbida. Gli ossi aggiunti vanno da 20 in su, cinque per arto
+  const NC = 6, CUR = [.52, .52, .5, .5], ARTI = [[CS[0], GA[0]], [CS[1], GA[1]], [BR[0], AV[0]], [BR[1], AV[1]]];
   const maglia = (k, rigida) => {
     const q = D[k], n = q.n, P = Float32Array.from(i16(q.P), v => v / 100), N = Float32Array.from(bytes(q.N), v => (v - 128) / 127), T = i16(q.T), M = bytes(q.M), O = q.O && bytes(q.O), Wt = q.W && Float32Array.from(bytes(q.W), v => v / 255), UV = new Float32Array(n * 2), Z = new Uint8Array(n), Q = new Float32Array(n), F = [];
     for (let i = 0; i < n && !rigida; i++) { const p = [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]], w = new Float32Array(20); for (let j = 0; j < 3; j++) w[O[i * 3 + j]] += Wt[i * 3 + j];
@@ -21,14 +23,20 @@
       else if (arm > .5) { Z[i] = 5; UV[i * 2] = lungo(p, l, BR, AV); UV[i * 2 + 1] = abs(p[2]); }
       else if (leg > .5 && k !== "felpa") { Z[i] = w[PI_[l]] > .5 ? 8 : 7; UV[i * 2] = lungo(p, l, CS, GA); }
       else { Z[i] = 4; UV[i * 2] = atan2(p[2], p[0]); UV[i * 2 + 1] = (p[1] - HY) * KY; } }
+    for (let i = 0; i < n && !rigida; i++) { const p = [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]], w = new Map(), l = p[2] > 0 ? 0 : 1; for (let j = 0; j < 3; j++) { const o = O[i * 3 + j], v = Wt[i * 3 + j]; if (v) w.set(o, (w.get(o) || 0) + v); }
+      for (const e of [l, l + 2]) { const [a, b] = ARTI[e], s = (w.get(a) || 0) + (w.get(b) || 0); if (s < .01) continue; w.delete(a); w.delete(b); const r = CUR[e], u = cl((lungo(p, l, e < 2 ? CS : BR, e < 2 ? GA : AV) - 1 + r) / (2 * r) * NC, 0, NC), j = min(NC - 1, floor(u)), osso = q => q === 0 ? a : q === NC ? b : 20 + e * (NC - 1) + q - 1; if (u - j < 1) w.set(osso(j), s * (1 - u + j)); if (u > j) w.set(osso(j + 1), s * (u - j)); }
+      const L = [...w].sort((x, y) => y[1] - x[1]).slice(0, 3), t = L.reduce((s, x) => s + x[1], 0) || 1; for (let j = 0; j < 3; j++) { O[i * 3 + j] = L[j] ? L[j][0] : 0; Wt[i * 3 + j] = L[j] ? L[j][1] / t : 0; } }
     // la parte di un triangolo è quella della maggioranza dei vertici; dove cambia, le coordinate si ricalcolano per quella parte
     for (let i = 0; i < T.length; i += 3) { const v = [T[i], T[i + 1], T[i + 2]], m = D.mat[k][M[i / 3]] || "", z = v.map(a => Z[a]); let g = z[0] === z[1] || z[0] === z[2] ? z[0] : z[1]; if (/Zoccoli/.test(m)) g = 8; else if (/Mani/.test(m) && g !== 5) g = 6; else if (k === "felpa" && z.includes(5)) g = 5; else if (/Bocca/.test(m)) g = 2; else if (/Gola/.test(m)) g = 9;
-      const uv = v.map(a => { const p = [P[a * 3], P[a * 3 + 1], P[a * 3 + 2]], l = p[2] > 0 ? 0 : 1; return Z[a] === g || g > 5 && g !== 7 ? [UV[a * 2], UV[a * 2 + 1]] : g === 5 ? [lungo(p, l, BR, AV), abs(p[2])] : g === 4 ? [atan2(p[2], p[0]), (p[1] - HY) * KY] : g < 3 ? [atan2(p[2], p[0] - 4), p[1]] : g === 7 ? [lungo(p, l, CS, GA), 0] : [0, p[1]]; });
+      const uv = v.map(a => { const p = [P[a * 3], P[a * 3 + 1], P[a * 3 + 2]], l = p[2] > 0 ? 0 : 1; return Z[a] === g || g > 5 && g !== 7 ? [UV[a * 2], UV[a * 2 + 1]] : g === 5 ? [Z[a] === 4 ? min(.3, lungo(p, l, BR, AV)) : lungo(p, l, BR, AV), abs(p[2])] : g === 4 ? [atan2(p[2], p[0]), (p[1] - HY) * KY] : g < 3 ? [atan2(p[2], p[0] - 4), p[1]] : g === 7 ? [lungo(p, l, CS, GA), 0] : [0, p[1]]; });
       if ((g === 4 || g < 2) && max(...uv.map(a => a[0])) - min(...uv.map(a => a[0])) > PI) g += 20;
       F.push({ v, g, m: M[i / 3], uv, b: [max(...uv.map(a => a[0])), min(...uv.map(a => a[0])), min(...uv.map(a => a[1]))], l: P[v[0] * 3 + 2] > 0 ? 0 : 1 }); }
+    // quello che i vestiti coprono sempre non si calcola
+    if (k === "corpo") { const V = F.filter(f => f.g !== 7 && f.g !== 27 && !((f.g === 4 || f.g === 24) && f.b[2] > -78)); F.length = 0; F.push(...V); }
+    const U = Uint16Array.from(new Set(F.flatMap(f => f.v))), K = O && Uint8Array.from({ length: n }, (_, i) => Wt[i * 3 + 2] ? 3 : Wt[i * 3 + 1] ? 2 : 1);
     let s = 0; for (const f of F) { const [a, b, c] = f.v.map(k => P.subarray(k * 3, k * 3 + 3)); s += ((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) * N[f.v[0] * 3 + 2] > 0 ? 1 : -1; }
     if (rigida) for (const f of F) f.g = f.m;
-    return { n, P, N, O, Q, sg: s > 0 ? 1 : -1, W: Wt, F, P2: q.P2 && Float32Array.from(i16(q.P2), v => v / 100), N2: q.N2 && Float32Array.from(bytes(q.N2), v => (v - 128) / 127), X: Array.from({ length: n }, () => new Float32Array(8)) }; };
+    return { n, P, N, O, Q, U, K, sg: s > 0 ? 1 : -1, W: Wt, F, P2: q.P2 && Float32Array.from(i16(q.P2), v => v / 100), N2: q.N2 && Float32Array.from(bytes(q.N2), v => (v - 128) / 127), X: Array.from({ length: n }, () => new Float32Array(8)) }; };
   const CORPO = maglia("corpo"), FELPA = maglia("felpa"), JEANS = maglia("jeans"), CORNA = maglia("corna", 1), ORECCHIE = maglia("orecchie", 1), BOCCA = maglia("bocca", 1);
   // ------------------------------------------------------------------ espressioni: le stesse del modello di Blender (viso_rig.py). La bocca sono gli spostamenti dei vertici; il resto sono canali:
   // pal/giu = quanto si chiudono le palpebre (negativo: spalancate), fel = occhi ad arco che ridono, inc = palpebra inclinata (+ triste, − arrabbiata), int/est/arc/dri = sopracciglia, ore = orecchie in gradi, vx/vy = sguardo, pup = pupille. Il finale R o L vale per un lato solo
@@ -53,14 +61,20 @@
   const mix = (A, B, k) => A.map((v, i) => v + (B[i] - v) * k);
   // osso con la testa in h (a riposo, lungo d0, il davanti f0) portato in p, lungo d con il davanti f; ky: quanto si allunga, kr: quanto si ingrossa
   const osso = (mul, M, h, d0, f0, p, d, f, ky, kr) => { const n0 = cro(d0, f0), n = cro(d, f), L = []; for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) L.push(ky * d[r] * d0[c] + kr * (f[r] * f0[c] + n[r] * n0[c])); const t = [0, 1, 2].map(r => p[r] - L[r * 3] * h[0] - L[r * 3 + 1] * h[1] - L[r * 3 + 2] * h[2]); return mul(M, [L[0], L[1], L[2], t[0], L[3], L[4], L[5], t[1], L[6], L[7], L[8], t[2]]); };
+  // i tratti di curva fra l'osso di sopra (da p a k) e quello di sotto (da k a f): una parabola che parte e arriva lungo le ossa, spinta un po' in fuori perché l'articolazione non si assottigli
+  const curva = (mul, M, B, e, p, k, f, f1, f2, ky, kr) => { const [a, b] = ARTI[e], r = CUR[e], A = mix(k, p, r), C = mix(k, f, r), m = mix(A, C, .5), K = k.map((v, i) => v + (v - m[i]) * .3), [da] = RIP[a], [db] = RIP[b];
+    for (let j = 1; j < NC; j++) { const u = j / NC, t = 1 - r + 2 * r * u, P = A.map((v, i) => (1 - u) * (1 - u) * v + 2 * u * (1 - u) * K[i] + u * u * C[i]), d = nrm(A.map((v, i) => (1 - u) * (K[i] - v) + u * (C[i] - K[i]))), h = t < 1 ? mix(J[a][0], J[a][1], t) : mix(J[b][0], J[b][1], t - 1), d0 = nrm(mix(da, db, u));
+      B[20 + e * (NC - 1) + j - 1] = osso(mul, M, h, d0, orto([1, 0, 0], d0), P, d, orto(mix(f1, f2, u), d), ky, kr); } };
   const lung = b => hypot(...sub(J[b][1], J[b][0])), RIP = {}; for (const b of [...BR, ...AV, ...CS, ...GA]) { const d = nrm(sub(J[b][1], J[b][0])); RIP[b] = [d, orto([1, 0, 0], d)]; }
   // pelle: ogni vertice segue fino a tre ossa. mano: 0 pugno, 1 aperta. gonfia: quanto la maglia si allarga lungo la normale; forma: ritocco della figura (y del busto → larghezza)
   function veste(m, B, aperta, forma, mv, d) {
     // l'espressione: si spostano solo i vertici della faccia
     if (d) { const P = m.P0 ||= m.P, Q = m.PV ||= new Float32Array(P.length); Q.set(aperta && m.P2 || P); for (let k = 0; k < mv.i.length; k++) { const a = mv.i[k] * 3; Q[a] += d[k * 3] / 10; Q[a + 1] += d[k * 3 + 1] / 10; Q[a + 2] += d[k * 3 + 2] / 10; } }
-    const { n, O, W, X } = m, P = d ? m.PV : aperta && m.P2 || m.P, N = aperta && m.N2 || m.N;
-    for (let i = 0; i < n; i++) { let x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2]; const a = N[i * 3], b = N[i * 3 + 1], c = N[i * 3 + 2], o = X[i]; if (forma) { const k = forma(y), q = m.Q[i]; x *= 1 + (k[0] - 1) * q; z *= 1 + (k[1] - 1) * q; }
-      let X0 = 0, Y0 = 0, Z0 = 0, A = 0, E = 0, C = 0; for (let j = 0; j < 3; j++) { const w = O ? W[i * 3 + j] : j ? 0 : 1; if (!w) continue; const M = O ? B[O[i * 3 + j]] : B.length === 2 ? B[z > 0 ? 0 : 1] : B; X0 += w * (M[0] * x + M[1] * y + M[2] * z + M[3]); Y0 += w * (M[4] * x + M[5] * y + M[6] * z + M[7]); Z0 += w * (M[8] * x + M[9] * y + M[10] * z + M[11]); A += w * (M[0] * a + M[1] * b + M[2] * c); E += w * (M[4] * a + M[5] * b + M[6] * c); C += w * (M[8] * a + M[9] * b + M[10] * c); }
+    const { O, W, X, U, K } = m, BF = new Float64Array(B.length * 12); if (O) for (let i = 0; i < B.length; i++) if (B[i]) BF.set(B[i], i * 12);
+    const P = d ? m.PV : aperta && m.P2 || m.P, N = aperta && m.N2 || m.N;
+    for (let u = 0; u < U.length; u++) { const i = U[u]; let x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2]; const a = N[i * 3], b = N[i * 3 + 1], c = N[i * 3 + 2], o = X[i]; if (forma) { const k = forma(y), q = m.Q[i]; x *= 1 + (k[0] - 1) * q; z *= 1 + (k[1] - 1) * q; }
+      let X0 = 0, Y0 = 0, Z0 = 0, A = 0, E = 0, C = 0; if (O) for (let j = 0, k = K[i]; j < k; j++) { const w = W[i * 3 + j], q = O[i * 3 + j] * 12, m0 = BF[q] * w, m1 = BF[q + 1] * w, m2 = BF[q + 2] * w, m4 = BF[q + 4] * w, m5 = BF[q + 5] * w, m6 = BF[q + 6] * w, m8 = BF[q + 8] * w, m9 = BF[q + 9] * w, m10 = BF[q + 10] * w; X0 += m0 * x + m1 * y + m2 * z + BF[q + 3] * w; Y0 += m4 * x + m5 * y + m6 * z + BF[q + 7] * w; Z0 += m8 * x + m9 * y + m10 * z + BF[q + 11] * w; A += m0 * a + m1 * b + m2 * c; E += m4 * a + m5 * b + m6 * c; C += m8 * a + m9 * b + m10 * c; }
+      else for (let j = 0; j < 1; j++) { const w = 1; const M = O ? B[O[i * 3 + j]] : B.length === 2 ? B[z > 0 ? 0 : 1] : B; X0 += w * (M[0] * x + M[1] * y + M[2] * z + M[3]); Y0 += w * (M[4] * x + M[5] * y + M[6] * z + M[7]); Z0 += w * (M[8] * x + M[9] * y + M[10] * z + M[11]); A += w * (M[0] * a + M[1] * b + M[2] * c); E += w * (M[4] * a + M[5] * b + M[6] * c); C += w * (M[8] * a + M[9] * b + M[10] * c); }
       o[0] = X0; o[1] = Y0; o[2] = Z0; const l = 1 / (Math.sqrt(A * A + E * E + C * C) || 1); o[3] = A * l; o[4] = E * l; o[5] = C * l; }
   }
   // disegna i triangoli; vesti[parte] = [materiale, pittura, si salta se la coordinata k, meno di, si salta se la coordinata k, più di]; f.b = [u massima, u minima, v minima]
@@ -70,31 +84,38 @@
   const FUR = ["#fbf7ef", "#cfc2d6"], SHIRT = ["#f4f0e7", "#cdc4b8"], HOOF = ["#5c4c70", "#33293f"], TZ = J[TE][0];
   // altezza delle anche: con P.terra i piedi restano piantati, è il bacino che scende quando le gambe si aprono o si piegano
   const anche = (P, len, cr) => { if (!P.terra) return -90 + cr * 41; const g = (a, b) => cos(a) * len * 1.02 + cos(a - b) * len * .94; return -cl(max(g(P.legB ?? -.34, P.kneeB ?? .45), g(P.legF ?? .4, P.kneeF ?? .55)) + 11.4, 34, 100); };
+  // angoli di coscia e ginocchio perché il piede arrivi in (x, h) sotto l'anca
+  const passo = (x, h, len) => { const l1 = len * 1.02, l2 = len * .94, d = cl(hypot(x, h), abs(l1 - l2) + 6, l1 + l2 - .4), a = atan2(x, h) + Math.acos(cl((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1)); return [a, PI - Math.acos(cl((l1 * l1 + l2 * l2 - d * d) / (2 * l1 * l2), -1, 1))]; };
+  window.MX_PASSO = passo;
   window.MX_MUCCA = function (R, ch, L, P, tt, A) {
     const { mat, ell, limb, loft, T, RX, RY, RZ, SC, at, mul } = A, donna = L.g === "f", fur = ch.fur || FUR, F = mat(fur[0], fur[1]), S0 = mat(ch.spots[0]), S1 = mat(ch.spots[1]), hoof = mat(HOOF[0], HOOF[1], 1), m2 = c => c ? mat(c[0], c[1]) : F;
     const wrap = mat(ch.aura), top = m2(L.top), topD = mat(L.top[1]), slc = m2(L.slc), th = m2(L.thigh), sh = m2(L.shin), gold = mat("#e8b84e", "#96631c", 1), ink = mat("#241c30", "#17111f"), pinkD = mat("#a8576e"), pink = mat("#f7b6c4", "#c9788f");
     const cr = P.crouch || 0, lean = P.lean || 0, len = 45 - cr * 5.6, hipY = anche(P, len, cr), sw = sin(tt / 170), Fa = P.armFa ?? .75, Ba = P.armBa ?? .45;
     const yaw = cl(.84 + (Fa - .75) * .3 - max(0, Ba - .6) * .95 + (P.tw || 0), -.6, 1.6), rs = (v, x, z) => [x * cos(v) - z * sin(v), x * sin(v) + z * cos(v)];
-    const HP = T(R, 0, hipY, 0), PV = RY(RZ(HP, lean * .5), yaw * .8), TS = RZ(HP, lean), TB = RY(TS, yaw), B = [], ky = 1.1, kb = donna ? .9 : 1.04, kz = donna ? .86 : 1.06;
+    // un piede quasi a terra ci appoggia davvero: niente gambe sospese fra una posa e l'altra
+    const GB = [[P.legB ?? -.34, P.kneeB ?? .45], [P.legF ?? .4, P.kneeF ?? .55]]; if (P.terra) for (const g of GB) { const y = cos(g[0]) * len * 1.02 + cos(g[0] - g[1]) * len * .94, x = sin(g[0]) * len * 1.02 + sin(g[0] - g[1]) * len * .94, su = -hipY - 11.4 - y; if (su > .3 && su < 30) { const q = passo(x, y + su - (su < 6 ? 0 : (su - 6) * 1.25), len); g[0] = q[0]; g[1] = q[1]; } }
+    const HP = T(R, 0, hipY, 0), PV = RY(RZ(HP, lean * .5), yaw * .8), ar = (P.arco || 0) / 3, SCH = [0, -26, -52], piega = (M, n) => { for (let i = 0; i < n; i++) M = T(RZ(T(M, 0, SCH[i], 0), ar), 0, -SCH[i], 0); return M; }, TS = piega(RZ(HP, lean), 3), TB = RY(TS, yaw), B = [], ky = 1.1, kb = donna ? .9 : 1.04, kz = donna ? .86 : 1.06;
     B[BA] = T(PV, 0, -HY, 0); B[TO] = T(SC(TB, 1, ky, 1), 0, -HY, 0); B[C1] = mix(B[BA], B[TO], .35); B[C2] = mix(B[BA], B[TO], .7);
+    // schiena raccolta (capriole): la colonna si curva un tratto alla volta, non si piega solo alle anche
+    if (ar) { B[C1] = T(SC(RY(piega(RZ(HP, lean * .7), 1), yaw * .87), 1, 1 + (ky - 1) * .35, 1), 0, -HY, 0); B[C2] = T(SC(RY(piega(RZ(HP, lean * .9), 2), yaw * .94), 1, 1 + (ky - 1) * .7, 1), 0, -HY, 0); }
     // gambe
-    for (const l of [0, 1]) { const near = l === 0, o = near ? 1 : -1, a = near ? P.legB ?? -.34 : P.legF ?? .4, bend = near ? P.kneeB ?? .45 : P.kneeF ?? .55, h = J[CS[l]][0], [hx, hz] = rs(yaw * .8, h[0], h[2] * (donna ? .92 : 1)), s = a - bend, l1 = len * 1.02, l2 = len * .94;
+    for (const l of [0, 1]) { const near = l === 0, o = near ? 1 : -1, a = GB[l][0], bend = GB[l][1], h = J[CS[l]][0], [hx, hz] = rs(yaw * .8, h[0], h[2] * (donna ? .92 : 1)), s = a - bend, l1 = len * 1.02, l2 = len * .94;
       const p = [hx, 0, hz], k = [hx + sin(a) * l1, cos(a) * l1, hz + o * 4], f = [k[0] + sin(s) * l2, k[1] + cos(s) * l2, hz + o * 6], d1 = nrm(sub(k, p)), d2 = nrm(sub(f, k)), g = o * .22, f1 = orto([cos(a), -sin(a), g], d1), f2 = orto([cos(s), -sin(s), g], d2);
-      B[CS[l]] = osso(mul, HP, h, ...RIP[CS[l]], p, d1, f1, l1 / lung(CS[l]), kb); B[GA[l]] = osso(mul, HP, J[GA[l]][0], ...RIP[GA[l]], k, d2, f2, l2 / lung(GA[l]), kb);
+      B[CS[l]] = osso(mul, HP, h, ...RIP[CS[l]], p, d1, f1, l1 / lung(CS[l]), kb); B[GA[l]] = osso(mul, HP, J[GA[l]][0], ...RIP[GA[l]], k, d2, f2, l2 / lung(GA[l]), kb); curva(mul, HP, B, l, p, k, f, f1, f2, (l1 + l2) / (lung(CS[l]) + lung(GA[l])), kb);
       // il piede appoggia piatto quando è vicino a terra, segue la gamba nei calci
       const giu = cl((-hipY - f[1] - 8) / 26, 0, 1), an = J[PI_[l]][0]; B[PI_[l]] = T(SC(RY(RZ(T(HP, ...f), -s * (.25 + .75 * giu)), near ? .5 : .16), 1.06), -an[0], -an[1], -an[2]); }
     // braccia
     const mani = [];
     for (const l of [0, 1]) { const near = l === 0, o = near ? 1 : -1, a = near ? Ba : Fa, bend = near ? P.armBb ?? 2 : P.armFb ?? 2.15, h = J[BR[l]][0], y0 = (h[1] - HY) * ky, [sx, sz] = rs(yaw, h[0], h[2] * kz), l1 = donna ? 34 : 36, l2 = donna ? 31 : 33;
-      const su = cl(a - .9, 0, 1) * 9, p = [sx, y0 - su, sz], e = [sx + sin(a) * l1, y0 - su + cos(a) * l1, sz + o * (5 + bend * 2.4) + (near ? P.gomito || 0 : P.gomitoF || 0)], q = a + bend, w = [e[0] + sin(q) * l2, e[1] + cos(q) * l2, sz * .74 + o * bend * 1.5 + (near ? P.mano || 0 : P.manoF || 0)], d1 = nrm(sub(e, p)), d2 = nrm(sub(w, e)), f1 = orto([cos(a), -sin(a), 0], d1), f2 = orto([cos(q), -sin(q), 0], d2);
-      B[SP[l]] = T(B[TO], 0, -su * .7, 0); B[BR[l]] = osso(mul, TS, h, ...RIP[BR[l]], p, d1, f1, l1 / lung(BR[l]), kb); B[AV[l]] = osso(mul, TS, J[AV[l]][0], ...RIP[AV[l]], e, d2, f2, l2 / lung(AV[l]), kb); B[MA[l]] = osso(mul, TS, J[MA[l]][0], ...RIP[AV[l]], w, d2, f2, 1.05, 1.05); mani[l] = [w[0] + d2[0] * 11, w[1] + d2[1] * 11, w[2] + d2[2] * 11]; }
+      const su = cl(a - .9, 0, 1) * 9, p = [sx, y0 - su, sz], e = [sx + sin(a) * l1, y0 - su + cos(a) * l1, sz + o * (5 + bend * 2.4) + (near ? 5 + cl(bend, 0, 2) * 3 + (P.gomito || 0) : (P.gomitoF || 0) - cl(.6 - yaw, 0, 1) * 14)], q = a + bend, w = [e[0] + sin(q) * l2, e[1] + cos(q) * l2, sz * .74 + o * bend * 1.5 + (near ? 8 + cl(bend, 0, 2) * 6 + (P.mano || 0) : (P.manoF || 0) - cl(.6 - yaw, 0, 1) * 16)], d1 = nrm(sub(e, p)), d2 = nrm(sub(w, e)), f1 = orto([cos(a), -sin(a), 0], d1), f2 = orto([cos(q), -sin(q), 0], d2);
+      B[SP[l]] = T(B[TO], 0, -su * .7, 0); B[BR[l]] = osso(mul, TS, h, ...RIP[BR[l]], p, d1, f1, l1 / lung(BR[l]), kb); B[AV[l]] = osso(mul, TS, J[AV[l]][0], ...RIP[AV[l]], e, d2, f2, l2 / lung(AV[l]), kb); curva(mul, TS, B, l + 2, p, e, w, f1, f2, (l1 + l2) / (lung(BR[l]) + lung(AV[l])), kb); B[MA[l]] = osso(mul, TS, J[MA[l]][0], ...RIP[AV[l]], w, d2, f2, 1.05, 1.05); mani[l] = [w[0] + d2[0] * 11, w[1] + d2[1] * 11, w[2] + d2[2] * 11]; }
     // testa
     const nk = J[TE][0], [nx, nz] = rs(yaw, nk[0], 0), ny = (nk[1] - HY) * ky + 9, HM = RY(RZ(T(TS, nx, ny, nz), P.head || 0), .62 + cl((yaw - .84) * .22, -.25, .2)), hs = donna ? 1.08 : 1.1; B[TE] = T(SC(HM, hs), -nk[0], -nk[1], -nk[2]); B[CO] = mix(B[TO], B[TE], .4);
     // figura: vita stretta e fianchi per le donne
     const forma = donna ? (y => { const u = (y - HY) * KY; return u > 6 || u < -96 ? [1, 1] : [1 - .1 * Math.exp(-(((u + 34) / 20) ** 2)), kz - .04 - .13 * Math.exp(-(((u + 34) / 19) ** 2)) + .12 * Math.exp(-(((u - 2) / 14) ** 2))]; }) : null;
     const aperta = !!P.orb || !!P.apri, nomeV = P.viso && VISO[P.viso] ? P.viso : OCCHI[P.eye] || "calmo", E = VISO[nomeV], dv = MOVE.corpo.d[nomeV], gola = mat("#571836", "#3a0f28");
     // ------------------------------------------------------------------ colori
-    const sl = L.sl, taglio = sl === 1 ? .86 : sl === 2 ? .98 : 1.84, W3 = donna ? 21 : 26, inn = L.inner ? m2(L.inner) : F, btn = L.buttons ? gold : 0, acc = ch.acc, cuff = L.cuff ? mat(L.cuff) : topD, cravatta = mat("#3f5fb0", "#253c7a");
+    const sl = L.sl, taglio = sl === 1 ? .66 : sl === 2 ? .74 : 1.84, W3 = donna ? 21 : 26, inn = L.inner ? m2(L.inner) : F, btn = L.buttons ? gold : 0, acc = ch.acc, cuff = L.cuff ? mat(L.cuff) : topD, cravatta = mat("#3f5fb0", "#253c7a");
     const cloth = (a, y) => { const c = cos(a), q = sin(a) * W3; if (y < (c < 0 ? -90 : -98)) return -1;
       if (L.belt && y > -6 && y < 3) return c > 0 && abs(q) < 5 ? gold : mat(L.belt); if (L.sash && y > -20 && y < -8) return mat(L.sash); if (L.knit && y > -7) return sin(a * 22) > .2 ? topD : 0;
       if (c > 0) { const v = (-40 - y) * .3;
@@ -102,7 +123,7 @@
         else if (L.open === "coat") { const w = 5 + max(0, -40 - y) * .12; if (abs(q) < w) return inn; if (abs(q) < w + (y < -45 ? 5 : 2.4)) return L.trim ? gold : topD; if (btn && abs(q - w - 7) < 2.2 && (((y + 200) % 19) < 4.6)) return btn; }
         else if (L.open === "vest") { if (abs(q) < v + 2) return inn; if (abs(q) < 1) return topD; if (btn && abs(q - 3) < 2.1 && y > -40 && ((y + 200) % 13) < 4) return btn; } }
       return 0; };
-    const giro = L.open === "vest" ? 20.5 : 14, dietro = (a, y) => y < -90 ? -1 : cloth(PI, y), manica = (t, z) => z < giro ? top : t > taglio ? -1 : t > taglio - .12 ? cuff : 0, pelle = t => t < taglio - .14 ? -1 : t > .5 && t < .95 ? S1 : t > 1.3 && t < 1.62 ? S0 : 0;
+    const giro = L.open === "vest" ? 20.5 : 14, dietro = (a, y) => y < -90 ? -1 : cloth(PI, y), manica = (t, z) => z < giro ? top : t > taglio ? -1 : t > taglio - .12 ? cuff : 0, pelle = t => t < taglio - .14 ? -1 : 0;
     const spalle = (a, y) => y > -78 ? -1 : 0, vita = (a, y) => y < -8 ? -1 : 0, gamba = t => t > (acc === "newton" ? .96 : 9) ? sh : 0, viso = (a, y) => y > -190.5 + a * a * 15 && abs(a) < .92 ? pink : ((a - .62) / .5) ** 2 + ((y + 204) / 17) ** 2 < 1 ? S0 : 0, _ = 0;
     veste(CORPO, B, aperta, null, MOVE.corpo, dv); stendi(A, CORPO, { 0: [F, viso], 1: [F], 20: [F], 21: [F], 2: [pinkD], 9: [gola], 3: [L.collar ? mat(L.collar) : F], 4: [top, spalle, , , 2, -78], 24: [top, spalle, , , 2, -78], 5: [F, pelle, 0, taglio - .14], 6: [F], 8: [hoof] });
     veste(FELPA, B, 0, forma); stendi(A, FELPA, { 5: [slc, manica, , , 1, taglio], 24: [top, dietro], 4: [top, cloth] });
@@ -113,7 +134,8 @@
     // fascia del colore dell'aura ai polsi, come nelle palestre di pugilato
     for (const l of [0, 1]) { const j = J[MA[l]][0], d = RIP[AV[l]][0]; limb(B[AV[l]], [[j[0] - d[0] * 5, j[1] - d[1] * 5, j[2] - d[2] * 5], [j[0] + d[0] * 1, j[1] + d[1] * 1, j[2] + d[2] * 1]], [8.1, 7.8], wrap); }
     // coda
-    { const sx = -34 + sw * 7 - lean * 16; limb(HP, [[-13, -10, -2], [-26, -4, 0], [sx - 2, 12, 2], [sx - 4 + sw * 3, 26, 3]], [3.6, 3.2, 2.8, 2.6], F); limb(HP, [[sx - 4 + sw * 3, 25, 3], [sx - 5 + sw * 4, 33, 3], [sx - 5 + sw * 5, 43, 3]], [3.4, 5.6, 1], S0); }
+    if ((P.arco || 0) > .7) { const c = [[-12, -8, 0], [-19, -2, 4], [-18, 8, 9], [-9, 14, 13]]; limb(HP, c, [3.6, 3.2, 2.8, 2.6], F); limb(HP, [c[3], [-2, 15, 15], [6, 14, 16]], [3.4, 5.6, 1], S0); }   // nelle capriole la coda sta raccolta sotto le gambe
+    else { const sx = -34 + sw * 7 - lean * 16; limb(HP, [[-13, -10, -2], [-26, -4, 0], [sx - 2, 12, 2], [sx - 4 + sw * 3, 26, 3]], [3.6, 3.2, 2.8, 2.6], F); limb(HP, [[sx - 4 + sw * 3, 25, 3], [sx - 5 + sw * 4, 33, 3], [sx - 5 + sw * 5, 43, 3]], [3.4, 5.6, 1], S0); }
     window.MX_MUCCA.testa(T(B[TE], 8, -197, 0), ch, P, tt, L, A, { E, F, S0, ink, pink, pinkD, fur });
     window.MX_MUCCA.abito && window.MX_MUCCA.abito(B, TB, PV, HP, ch, L, P, tt, A, { mani, TS, sw, cr, lean, F, m2, gold });
   };

@@ -85,8 +85,8 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;-webki
 
 /* visualizzatore PDF */
 .pages{padding:1rem 0 calc(var(--bot) + 6rem);display:flex;flex-direction:column;align-items:center;gap:.8rem;transform-origin:0 0;min-width:100%;width:max-content}
-.pg{background:#fff;box-shadow:0 6px 22px rgba(0,0,0,.4);border-radius:3px;position:relative;animation:pgIn .4s ease both;margin:0 .6rem}
-.pg canvas{display:block;width:100%;height:100%;border-radius:3px}.pg>.fg{position:absolute;inset:0;background:#fff;will-change:transform;pointer-events:none}.pg>.mini{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;-webkit-user-select:none;user-select:none}.pg>.fo{position:relative}
+.pg{background:#fff;box-shadow:0 6px 22px rgba(0,0,0,.4);border-radius:3px;position:relative;animation:pgIn .4s ease backwards;margin:0 .6rem}
+.pg canvas{display:block;width:100%;height:100%;border-radius:3px}.pg>.fg{position:absolute;inset:0;background:#fff;pointer-events:none}.pg.qui>.fg{will-change:transform}.pg>.mini{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;-webkit-user-select:none;user-select:none}.pg>.fo{position:relative}
 @keyframes pgIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 
 /* barra azioni in basso (stile isola) */
@@ -635,8 +635,8 @@ html.mob[data-theme="light"]{--danger-text:#b5302a;--btn-h:#a24414;--desk:#e7dfd
 
 /* ---------- PDF: il foglio bianco è la cosa più chiara della schermata */
 .mob .viewer{flex:1;position:relative;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;background:var(--desk)}
-.mob[data-theme] :where(#app,.sheet) .pg{border-radius:2px;box-shadow:0 12px 32px rgba(0,0,0,.5)!important}.mob[data-theme] :where(#app,.sheet) .pg canvas{border-radius:2px}
-.mob[data-theme="light"] :where(#app,.sheet) .pg{box-shadow:0 1px 2px rgba(29,23,38,.14),0 10px 28px -8px rgba(29,23,38,.28)!important}
+.mob[data-theme] :where(#app,.sheet) .pg{border-radius:2px;box-shadow:0 1px 3px rgba(0,0,0,.5)!important}.mob[data-theme] :where(#app,.sheet) .pg canvas{border-radius:2px}
+.mob[data-theme="light"] :where(#app,.sheet) .pg{box-shadow:0 1px 2px rgba(29,23,38,.14),0 2px 6px rgba(29,23,38,.12)!important}
 .mob :where(#app,.sheet) .pg.hit{animation:none;outline:3px solid transparent;animation:mobHit 1s ease}
 @keyframes mobHit{0%,40%{outline-color:var(--purple)}}
 .mob .lnk:active{background:rgba(122,79,208,.2)}

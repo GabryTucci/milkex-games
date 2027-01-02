@@ -19,6 +19,43 @@ if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = LETTORE;   // MILK
 let motore = null;
 const lettore = () => motore = motore || fetch(LETTORE).then(async r => { if (!r.ok) throw 0; pdfjsLib.GlobalWorkerOptions.workerSrc = URL.createObjectURL(new Blob([await r.arrayBuffer()], { type: "text/javascript" })); }).catch(() => { motore = null; });
 
+// Il pittore: le pagine del PDF si disegnano in un worker, così chi scorre non aspetta mai un disegno.
+// Dentro c'è lo stesso pdf.js, con le lettere tracciate come forme (nel worker i font del documento non servono).
+// Dove non si può (Safari vecchi) o se non parte, si disegna nella pagina come prima.
+const PITTORE = `const nuovo=(w,h)=>{const canvas=new OffscreenCanvas(Math.max(1,w),Math.max(1,h));return{canvas,context:canvas.getContext("2d")}};
+const tele={create:nuovo,reset(c,w,h){c.canvas.width=Math.max(1,w);c.canvas.height=Math.max(1,h)},destroy(c){c.canvas.width=c.canvas.height=0;c.canvas=c.context=null}};
+const filtri={addFilter:()=>"none",addHCMFilter:()=>"none",addHighlightHCMFilter:()=>"none",destroy(){}};
+let doc=null,ora=null,via=new Set();const ch=new MessageChannel();let poi=null;ch.port1.onmessage=()=>{const f=poi;poi=null;f&&f()};
+let coda=Promise.resolve();onmessage=e=>{const m=e.data;if(m.t==="via"){via.add(m.id);if(ora&&ora.id===m.id)ora.r.cancel()}else if(m.t==="apri"||m.n)coda=coda.then(()=>lavora(m))};
+const lavora=async m=>{
+if(m.t==="apri"){try{doc=await pdfjsLib.getDocument({data:m.data,disableFontFace:true,isEvalSupported:false,canvasFactory:tele,filterFactory:filtri}).promise;postMessage({t:"pronto"})}catch(x){postMessage({t:"rotto",e:String(x)})}return}
+let c=null;try{const p=await doc.getPage(m.n),v=p.getViewport({scale:1}),vp=p.getViewport({scale:m.w/v.width});if(via.has(m.id))throw 0;
+c=new OffscreenCanvas(Math.floor(vp.width+.01),Math.floor(vp.height+.01));const r=p.render({canvasContext:c.getContext("2d",{alpha:false}),viewport:vp});ora={id:m.id,r};r.onContinue=f=>{poi=f;ch.port2.postMessage(0)};
+await r.promise;p.cleanup();let b=null;
+if(m.mini){let k=c;if(c.width>600){k=new OffscreenCanvas(560,Math.round(560*c.height/c.width));const x=k.getContext("2d",{alpha:false});x.imageSmoothingQuality="high";x.drawImage(c,0,0,k.width,k.height)}b=await k.convertToBlob({type:"image/jpeg",quality:.72})}
+const bmp=m.solo?null:c.transferToImageBitmap();postMessage({id:m.id,b,bmp},bmp?[bmp]:[])}
+catch(x){postMessage({id:m.id,no:via.has(m.id)?"via":String(x)})}finally{ora=null;via.delete(m.id);if(c)c.width=c.height=0}};`;
+let pittoreUrl = null, pittoreNo = !(window.Worker && window.OffscreenCanvas && window.ImageBitmapRenderingContext && OffscreenCanvas.prototype.convertToBlob);
+async function pittore(dati) {
+  if (pittoreNo || dati.byteLength > 4e7) return null;   // i PDF enormi resterebbero in memoria due volte
+  try {
+    pittoreUrl = pittoreUrl || (async () => URL.createObjectURL(new Blob([...(await Promise.all(["pdf.min.js", "pdf.worker.min.js"].map(async f => { const r = await fetch(ROOT + "vendor/pdfjs/" + f); if (!r.ok) throw 0; return r.text(); }))).flatMap(t => [t, "\n;"]), PITTORE], { type: "text/javascript" })))();
+    const w = new Worker(await pittoreUrl), att = new Map(); let id = 0;
+    const chiudi = () => { w.terminate(); att.forEach(a => a.ko(Object.assign(new Error("chiuso"), { name: "RenderingCancelledException" }))); att.clear(); };
+    await new Promise((ok, ko) => {
+      const t = setTimeout(() => ko(new Error("tempo")), 15000);
+      w.onerror = ko;
+      w.onmessage = ({ data: m }) => {
+        if (m.t) { clearTimeout(t); return m.t === "pronto" ? ok() : ko(new Error(m.e)); }
+        const a = att.get(m.id); att.delete(m.id); if (!a) return m.bmp?.close();
+        m.no ? a.ko(m.no === "via" ? Object.assign(new Error("annullato"), { name: "RenderingCancelledException" }) : new Error(m.no)) : a.ok(m);
+      };
+      const d = new Uint8Array(dati.slice(0)); w.postMessage({ t: "apri", data: d }, [d.buffer]);
+    }).catch(e => { chiudi(); throw e; });
+    return { chiudi, fai: o => { const n = ++id; return { promise: new Promise((ok, ko) => { att.set(n, { ok, ko }); w.postMessage({ ...o, id: n }); }), cancel: () => w.postMessage({ t: "via", id: n }) }; } };
+  } catch { pittoreNo = true; pittoreUrl = null; return null; }
+}
+
 // ---------------------------------------------------------------- piccoli aiuti
 const $ = (s, r = document) => r.querySelector(s);
 function h(tag, attrs = {}, ...kids) {
@@ -944,9 +981,18 @@ function findBar(ph, onQuery, onStep, onClose) {
 // Si fa ricalcolare la misura e ridipingere tutto; se dopo qualche secondo lo schermo non si aggiorna ancora, si riapre l'app
 // (mai mentre si modifica un file: lì potrebbe esserci del testo non salvato)
 if (/iP(ad|hone|od)/.test(navigator.userAgent) || navigator.maxTouchPoints > 1) {
-  let turno = 0;
+  let turno = 0, dal = 0, battito = Date.now();
+  // toglie e rimette tutta la pagina in un istante: Safari butta i livelli grafici persi e li ricrea da capo (gli scorrimenti si rimettono a posto)
+  const rifai = () => {
+    const b = document.body, fuoco = document.activeElement; if (b.style.display === "none" || fuoco?.matches?.("input,textarea,[contenteditable]")) return;
+    const su = [...document.querySelectorAll(".viewer,.scroll,.sheet,.sheet *")].filter(e => e.scrollTop || e.scrollLeft).map(e => [e, e.scrollTop, e.scrollLeft]);
+    b.style.display = "none"; void document.documentElement.offsetHeight; b.style.display = ""; void b.offsetHeight;
+    su.forEach(([e, y, x]) => { e.scrollTop = y; e.scrollLeft = x; });
+  };
   const sveglia = () => {
-    if (document.hidden) { turno++; return; }
+    if (document.hidden) { turno++; dal = dal || Date.now(); return; }
+    const via = dal ? Date.now() - dal : 0; dal = 0; battito = Date.now();
+    if (via > 1500) { rifai(); setTimeout(() => document.hidden || rifai(), 450); }
     const io = ++turno, m = document.querySelector('meta[name="viewport"]'), v = m?.content; let vivo = 0;
     const colpo = () => {
       if (io !== turno || document.hidden) return;
@@ -964,6 +1010,8 @@ if (/iP(ad|hone|od)/.test(navigator.userAgent) || navigator.maxTouchPoints > 1) 
     setTimeout(guarda, 1000);
   };
   document.addEventListener("visibilitychange", sveglia); addEventListener("pageshow", e => { if (e.persisted) sveglia(); });
+  // a volte l'iPad sospende l'app senza dirlo: se l'orologio ha fatto un salto, si ridipinge lo stesso
+  setInterval(() => { const p = Date.now() - battito; battito = Date.now(); if (p > 8000 && !document.hidden) { dal = dal || Date.now() - p; sveglia(); } }, 2000);
 }
 
 // ---------- visualizzatore PDF
@@ -974,7 +1022,11 @@ function viewerScreen(p) {
   // tornando da un'altra app e riaprendo il PDF. Lo cambia solo chi scorre, mai un ridimensionamento
   const posKey = "pos:" + String(p.full || p.name).toLowerCase() + "#" + (p.branch || "main") + (p.isSum ? ":" + String(p.info?.pdf || "") : "");
   let pos = store.get(posKey), messo = -1, posT = 0;
-  const pagA = y => [...pages.children].find(c => c.dataset.n && c.offsetTop + c.offsetHeight > y) || [...pages.children].reverse().find(c => c.dataset.n);
+  const pagA = y => {   // le pagine sono in ordine: bastano pochi confronti
+    const k = pages.children; if (!k[0]?.dataset.n) return; let a = 0, b = k.length - 1;
+    while (a < b) { const m = (a + b) >> 1; if (k[m].offsetTop + k[m].offsetHeight > y) b = m; else a = m + 1; }
+    return k[a];
+  };
   const leggiPos = () => {
     if (view.scrollTop < 4) return { n: 1, su: 1 };
     const y = view.scrollTop + view.clientHeight / 2, el = pagA(y); if (!el) return pos;
@@ -1078,9 +1130,10 @@ function viewerScreen(p) {
     h("div", { class: "dock" },
       h("button", { onclick: () => scr.toc() }, icon("list"), "Indice"),
       sum ? null : h("button", { class: "ico", "aria-label": "Test del χ²", title: "Test del χ²", onclick: () => go(() => quizScreen(p)) }, icon("chi")),
+      sum ? null : h("button", { class: "ico", "aria-label": "Preparazione all'esame", title: "Preparazione all'esame", onclick: () => go(() => esameScreen(p)) }, icon("esame")),
       sum ? null : h("button", { onclick: () => go(() => filesScreen(p)) }, icon("code"), "Modifica"),
       sum ? null : h("button", { class: "main", onclick: () => compile(p, scr) }, icon("recompile"), "Compila")));
-  scr.leaving = () => { hl?.off(); if (posT) salvaPos(); finito = true; ferma(); [...live].forEach(freeCanvas); viaMini(); };
+  scr.leaving = () => { hl?.off(); if (posT) salvaPos(); finito = true; ferma(); congeda(); [...live].forEach(freeCanvas); viaMini(); };
   scr.reload = async (fresh = true) => {
     title.lastChild.textContent = p.info ? "Compilato " + when(p.info.compiledAt) + " · " + (p.info.source === "github" ? "su GitHub" : "dal PC") : "nessun PDF";
     if (!p.info) {
@@ -1097,7 +1150,7 @@ function viewerScreen(p) {
       const nd = await pdfjsLib.getDocument({ data: new Uint8Array(r.data.slice(0)), isEvalSupported: false }).promise;
       // un solo PDF aperto alla volta: quello della schermata precedente si chiude (le schermate si ricreano sempre)
       if (window.MX_PDF && window.MX_PDF !== nd) window.MX_PDF.destroy(); window.MX_PDF = doc = nd;
-      ftexts = null;
+      ftexts = null; congeda();
       await layout();
       hl?.docChanged();
       if (p.jumpTo) { const j = p.jumpTo; p.jumpTo = null; scr.jumpTo = j; jumpToSection(j); }
@@ -1119,8 +1172,8 @@ function viewerScreen(p) {
       const d = h("div", { class: "pg", style: `width:${baseW * zoom}px;height:${baseW * zoom * ratio}px;animation-delay:${Math.min(i - 1, 4) * 60}ms` }, h("i", { class: "fg" }));
       d.dataset.n = i; kids.push(d); io.observe(d);
     }
-    pages.replaceChildren(...kids);
-    vaiPos(pos);
+    pages.replaceChildren(...kids); centro = 0;
+    vaiPos(pos); intorno();
   }
   // cambia misura alle pagine che ci sono già: i disegni vecchi restano visibili finché non sono pronti quelli nitidi
   function misura() {
@@ -1132,8 +1185,17 @@ function viewerScreen(p) {
   // Quindi: pagine disegnate una alla volta, pochi canvas vivi (si liberano i più lontani), ognuno con un numero di pixel limitato,
   // e nessuno mentre si è in un'altra app. Sotto resta una miniatura leggera (JPEG), pronta anche per le pagine vicine:
   // scorrendo in fretta si vede quella, mai un vuoto. Il foglio bianco (.fg) è un livello a parte, che Safari mostra senza doverlo dipingere.
-  const MAXPX = 4.2e6, MAXP = () => zoom < .9 ? 8 : 5, VICINE = 20;
+  const MAXPX = 4.2e6, MAXP = () => zoom < .9 ? 8 : 5, VICINE = () => op ? 70 : 20;
   const live = new Set(), mini = new Map();
+  let op = null, opP = null, centro = 0;
+  const congeda = () => { const p = opP; op = opP = null; p?.then(o => o?.chiudi()); };
+  const chiama = () => opP = opP || (p => p.then(o => { if (opP !== p) return null; return op = o; }))(pittore(scr.data)) ;
+  // solo le pagine intorno tengono il loro livello grafico: con decine di pagine pesava sulla memoria dell'iPad
+  const intorno = () => {
+    const n = +(pagA(view.scrollTop + view.clientHeight / 2)?.dataset.n || 0); if (!n || Math.abs(n - centro) < 4 && centro) return; centro = n;
+    const k = pages.children, su = new Set(); for (let i = Math.max(0, n - 11); i < Math.min(k.length, n + 10); i++) su.add(k[i]);
+    pages.querySelectorAll(".pg.qui").forEach(d => su.has(d) || d.classList.remove("qui")); su.forEach(d => d.classList.add("qui"));
+  };
   let finito = false, giro = false, compito = null, suo = null, verso = 1, veloce = false, velT = 0, velY = 0, velQ = 0, sospesi = [], quieto = 0, quietoT = 0;
   const freeCanvas = d => { const c = d.querySelector(":scope>.fo"); if (c) { c.width = c.height = 0; } [...d.children].forEach(x => { if (!x.matches(".fg,.mini")) x.remove(); }); delete d.dataset.w; live.delete(d); };
   const viaMini = () => { mini.forEach(u => u && URL.revokeObjectURL(u)); mini.clear(); pages.querySelectorAll(".mini").forEach(x => x.remove()); };
@@ -1157,6 +1219,7 @@ function viewerScreen(p) {
   async function miniatura(d) {
     const n = +d.dataset.n, suoDoc = doc; mini.set(n, "");
     try {
+      if (op) { const t = compito = op.fai({ n, w: 560, mini: 1, solo: 1 }); suo = null; try { const { b } = await t.promise; if (doc === suoDoc) metti(n, b); } finally { if (compito === t) compito = null; } return; }
       const page = await suoDoc.getPage(n), v1 = page.getViewport({ scale: 1 }), vp = page.getViewport({ scale: 560 / v1.width });
       const c = h("canvas", { width: 560, height: Math.round(vp.height) });
       await dipingi(null, page, c.getContext("2d", { alpha: false }), vp); const b = await inJpeg(c); page.cleanup();
@@ -1165,13 +1228,13 @@ function viewerScreen(p) {
   }
   const attiva = () => doc && !finito && scr.isConnected && !document.hidden;
   function prossima() {
-    const l = [...pages.children].filter(d => d.dataset.n && near(d)).sort((a, b) => lontana(a) - lontana(b)).slice(0, MAXP()), w = baseW * zoom;
+    const q = +(pagA(view.scrollTop + view.clientHeight / 2)?.dataset.n || 1), l = [...pages.children].slice(Math.max(0, q - 9), q + 8).filter(d => d.dataset.n && near(d)).sort((a, b) => lontana(a) - lontana(b)).slice(0, MAXP()), w = baseW * zoom;
     return l.find(d => +d.dataset.w !== w);
   }
   // prossima miniatura: in corsa quelle sullo schermo e davanti, da fermi quelle intorno
   function manca() {
     const q = +(pagA(view.scrollTop + view.clientHeight / 2)?.dataset.n || 1), N = doc.numPages, c = [];
-    if (veloce) for (let k = 0; k < 7; k++) c.push(q + k * verso); else for (let k = 0; k <= VICINE; k++) c.push(q + k * verso, q - k * verso);
+    if (veloce) for (let k = 0; k < 7; k++) c.push(q + k * verso); else for (let k = 0; k <= VICINE(); k++) c.push(q + k * verso, q - k * verso);
     const n = c.find(n => n > 0 && n <= N && !mini.has(n)); return n ? pages.children[n - 1] : null;
   }
   function chiedi() {
@@ -1179,6 +1242,7 @@ function viewerScreen(p) {
     if (giro || !attiva()) return;
     giro = true;
     (async () => {
+      await chiama();
       while (attiva()) {
         const d = !veloce && prossima();
         if (d) { try { await drawNow(d); } catch (e) { if (e?.name === "RenderingCancelledException") delete d.dataset.w; } continue; }
@@ -1192,7 +1256,8 @@ function viewerScreen(p) {
   }
   const passo = () => {   // a ogni scorrimento: quanto si va in fretta (più di due schermi al secondo circa)
     const t = performance.now(), v = Math.abs(view.scrollTop - velY) / Math.max(8, t - velQ); if (view.scrollTop !== velY) verso = view.scrollTop > velY ? 1 : -1; velY = view.scrollTop; velQ = quieto = t;
-    if (v > 2.4) veloce = true;
+    if (v > 2.4) veloce = true; else if (op && veloce && v < 1.6) { veloce = false; chiedi(); }   // la corsa rallenta: si disegna già, senza aspettare che si fermi
+    intorno();
     if (veloce) chiedi();
     clearTimeout(velT); velT = setTimeout(() => { veloce = false; const l = sospesi; sospesi = []; if (compito && suo && !near(suo)) ferma(); else l.forEach(va => va()); chiedi(); }, veloce ? 90 : 60);
   };
@@ -1209,9 +1274,14 @@ function viewerScreen(p) {
       d.style.height = alta + "px";
       if (sopra) { view.scrollTop += d.offsetHeight - prima; messo = view.scrollTop; }
     }
-    const c = h("canvas", { width: Math.floor(vp.width), height: Math.floor(vp.height) });
+    const c = h("canvas", { width: Math.floor(vp.width), height: Math.floor(vp.height) }), suoDoc0 = doc;
     c.className = "fo";
-    try { await dipingi(d, page, c.getContext("2d"), vp); } catch (e) { c.width = c.height = 0; throw e; }
+    try {
+      if (op) {
+        const n = +d.dataset.n, t = compito = op.fai({ n, w: vp.width, mini: !mini.get(n) }); suo = d;
+        try { const { bmp, b } = await t.promise; if (doc === suoDoc0 && !finito) { c.width = bmp.width; c.height = bmp.height; c.getContext("bitmaprenderer").transferFromImageBitmap(bmp); metti(n, b); } else { bmp.close(); return; } } finally { if (compito === t) compito = null; }
+      } else await dipingi(d, page, c.getContext("2d"), vp);
+    } catch (e) { c.width = c.height = 0; throw e; }
     if (+d.dataset.w !== w || !d.isConnected) { c.width = c.height = 0; return; }
     const old = d.querySelector(":scope>.fo"); if (old) old.width = old.height = 0;
     [...d.children].forEach(x => { if (!x.matches(".fg,.mini")) x.remove(); });
@@ -1340,8 +1410,8 @@ function viewerScreen(p) {
       messo = -1; pos = leggiPos(); clearTimeout(posT); posT = setTimeout(salvaPos, 400);
     }
     const mid = view.scrollTop + view.clientHeight / 2;
-    const pg = [...pages.children].find(c => c.offsetTop + c.offsetHeight > mid);
-    if (pg?.dataset.n) { num.textContent = `${pg.dataset.n} / ${doc.numPages}`; num.classList.add("on"); clearTimeout(timer); timer = setTimeout(() => num.classList.remove("on"), 900); }
+    const pg = pagA(mid);
+    if (pg?.dataset.n) { const t = `${pg.dataset.n} / ${doc.numPages}`; if (num.textContent !== t) num.textContent = t; num.classList.add("on"); clearTimeout(timer); timer = setTimeout(() => num.classList.remove("on"), 900); }
   }, { passive: true });
   // zoom con due dita: anteprima immediata (CSS), poi pagine ridisegnate nitide
   let pinch = null;
@@ -1386,7 +1456,7 @@ function viewerScreen(p) {
     giraT = setTimeout(() => { if (document.hidden || !doc || !scr.isConnected || !girato()) return; lascia(); baseW = Math.min(view.clientWidth - 20, 1000); misura(); vaiPos(pos); ridisegna(); }, 120);
   };
   addEventListener("resize", gira);
-  document.addEventListener("visibilitychange", () => { if (!scr.isConnected) return; if (document.hidden) { lascia(); if (posT) salvaPos(); ferma(); [...live].forEach(freeCanvas); doc?.cleanup?.().catch?.(() => { }); } else { veloce = false; gira(); chiedi(); } });
+  document.addEventListener("visibilitychange", () => { if (!scr.isConnected) return; if (document.hidden) { lascia(); if (posT) salvaPos(); ferma(); congeda(); [...live].forEach(freeCanvas); doc?.cleanup?.().catch?.(() => { }); } else { veloce = false; gira(); chiedi(); } });
   async function download() {
     if (!scr.data) return toast("Nessun PDF da scaricare");
     if (hl && hl.count) return hl.download();   // con le evidenziazioni
@@ -1757,6 +1827,57 @@ function quizScreen(p) {
   return scr;
 }
 
+// ---------------------------------------------------------------- preparazione all'esame
+// gli argomenti si leggono dagli appunti su GitHub; le spunte di questo telefono in quiz/esame/<utente>-telefono.json (il computer ha il suo file).
+// Restano anche sul dispositivo, così la mappa si apre subito e senza rete; partono insieme quando ci si ferma
+function esameScreen(p) {
+  const me = ((store.get(MEK) || {}).login || "utente").toLowerCase().replace(/[^a-z0-9._-]+/g, "-"), ref = encodeURIComponent(p.branch);
+  const path = `quiz/esame/${me}-telefono.json`, kc = "esame:" + pk(p), kp = "esamepend:" + pk(p), url = f => `/repos/${p.full}/contents/${enc(f)}?ref=${ref}`;
+  const testo = async f => { const r = await gh(url(f), { accept: "application/vnd.github.raw", raw: true }); if (r.status === 404) return null; if (!r.ok) throw new Error("GitHub ha risposto " + r.status); return r.text(); };
+  const json = async f => { try { return JSON.parse(await testo(f) || "null"); } catch (e) { if (e instanceof SyntaxError) return null; throw e; } };
+  const pieno = s => !!(s && (s.data || Object.keys(s.a || {}).length));
+  let timer = 0, corsa = null, detto = false;
+  async function load(prima) {
+    const c = store.get(kc); if (c) prima({ ...c, stato: MX_ESAME.unisci(c.stato, store.get(kp)) });
+    const [titoli, pc, tel, ls] = await Promise.all([findMain(p).then(m => MX_ESAME.titoli(m, testo)), json(`quiz/esame/${me}-computer.json`), json(path),
+      gh(url("quiz/risultati")).catch(e => { if (e.status === 404) return []; throw e; })]);
+    const mine = (Array.isArray(ls) ? ls : []).filter(f => f.name.toLowerCase().startsWith(me + "-") && f.name.endsWith(".json"));
+    const risultati = (await Promise.all(mine.map(f => json("quiz/risultati/" + f.name).catch(() => null)))).filter(Array.isArray).flat().sort((a, b) => a.time - b.time).slice(-60)
+      .map(r => ({ time: r.time, answers: (r.answers || []).map(a => ({ topic: a.topic, ok: a.ok })) }));
+    const D = { titoli, mac: titoli.mac, risultati, stato: MX_ESAME.unisci(pc, tel, store.get(kp)) };
+    store.set(kc, D); if (pieno(store.get(kp))) manda().catch(() => { });
+    return D;
+  }
+  // unisce le spunte in attesa al file su GitHub, con lo sha del momento, riprovando se nel frattempo è cambiato
+  const manda = () => corsa ||= (async () => {
+    clearTimeout(timer); timer = 0; const da = store.get(kp); if (!pieno(da)) return;
+    if (await isViewer(p)) { if (!detto) toast("Hai solo il permesso di lettura: le spunte restano su questo dispositivo", 4200); detto = true; return; }
+    for (let i = 0; i < 3; i++) {
+      let sha, su = null;
+      try { const c = await gh(url(path)); sha = c.sha; su = JSON.parse(utf8b64(c.content || "") || "null"); } catch (e) { if (e.status !== 404 && !(e instanceof SyntaxError)) throw e; }
+      try { await gh(`/repos/${p.full}/contents/${enc(path)}`, { method: "PUT", body: { message: "MILKeX Mobile: preparazione all'esame", content: b64utf8(JSON.stringify(MX_ESAME.unisci(su, da))), sha, branch: p.branch } }); }
+      catch (e) { if (e.status === 409 || e.status === 422) continue; throw e; }
+      const ora = store.get(kp) || {}, a = Object.fromEntries(Object.entries(ora.a || {}).filter(([k, v]) => da.a?.[k]?.s !== v.s)), data = ora.data && ora.data.s !== da.data?.s ? ora.data : undefined;   // ciò che è cambiato durante l'invio resta in attesa
+      store.set(kp, pieno({ a, data }) ? { a, data } : null); return;
+    }
+    throw new Error("salvataggio non riuscito");
+  })().finally(() => { corsa = null; });
+  const invia = () => manda().catch(e => { if (!detto) toast("Le spunte sono salvate qui: partono appena torna la rete", 3600); detto = true; });
+  const save = async s => {
+    store.set(kp, MX_ESAME.unisci(store.get(kp), s)); const c = store.get(kc); if (c) store.set(kc, { ...c, stato: MX_ESAME.unisci(c.stato, s) });
+    clearTimeout(timer); timer = setTimeout(invia, 5000);
+  };
+  const via = () => { if (document.hidden && timer) invia(); };
+  const body = h("div", { class: "scroll" });
+  const scr = h("div", { class: "screen s-esame" },
+    h("div", { class: "bar" }, h("button", { class: "round", "aria-label": "Indietro", onclick: () => history.back() }, backIcon()), h("h1", {}, "Preparazione all'esame", h("small", {}, p.info?.name || p.name))), body);
+  document.addEventListener("visibilitychange", via);
+  scr.leaving = () => { document.removeEventListener("visibilitychange", via); if (timer) invia(); };
+  setTimeout(() => window.MX_ESAME ? MX_ESAME(body, { load, save, toast, key: pk(p), katex: ROOT + "vendor/katex/", openSection: x => go(() => viewerScreen({ ...p, jumpTo: x })) })
+    : body.replaceChildren(h("div", { class: "empty" }, "Aggiorna MILKeX Mobile per usare la preparazione all'esame.")), 0);
+  return scr;
+}
+
 // ---------------------------------------------------------------- avvio
 async function start() {
   layers.splice(0).forEach(L => L.kill?.()); if (MOB) $("#app").inert = false;
@@ -2116,7 +2237,8 @@ if (window.visualViewport) {
     { el: '.s-view [aria-label="Altro"]', t: "Altro", d: "Gli strumenti per evidenziare, la guida e, se il progetto li ha, riepiloghi ed esercizi fatti con l'AI. Nei tuoi progetti da qui inviti un collega." },
     { el: '.s-view .dock button:first-child', t: "Indice", d: "Salta a un capitolo o a un paragrafo." },
     { el: '.s-view [aria-label="Test del χ²"]', t: "Test del χ²", d: "Un quiz a tempo sugli argomenti del progetto." },
-    { el: '.s-view .dock button:nth-child(3)', t: "Modifica", d: "Apre i file LaTeX del progetto." },
+    { el: '.s-view [aria-label="Preparazione all\'esame"]', t: "Preparazione all'esame", d: "Segna cosa sai, cosa manca e cosa vuoi rivedere, capitolo per capitolo." },
+    { el: '.s-view .dock button:nth-child(4)', t: "Modifica", d: "Apre i file LaTeX del progetto." },
     { el: '.s-view .dock .main', t: "Compila", d: "Crea il PDF nuovo su GitHub, in un paio di minuti." },
   ], { when: on("s-view"), intro: "Il visualizzatore del PDF." });
   MXTour.define("m-games", "Giochi", [

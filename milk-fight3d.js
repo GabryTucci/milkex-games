@@ -13,13 +13,14 @@
   const RAMPS = new Map(); let RIM = [255, 190, 140], rimK = "";
   // l: colore pieno, d: colore in ombra; gl: lucido; em: luminoso (non prende ombre)
   function ramp(l, d, gl = 0, em = 0) {
-    const k = l + (d || "") + gl + em + rimK + (GR || ""); let r = RAMPS.get(k); if (r) return r; if (RAMPS.size > 900) RAMPS.clear();
+    const k = l + (d || "") + gl + em + rimK + PUL + (GR || ""); let r = RAMPS.get(k); if (r) return r; if (RAMPS.size > 900) RAMPS.clear();
     let L = PX.rgb(l), D = d ? PX.rgb(d) : mix(L, [44, 26, 74], .42); if (GR && !em) { L = L.map((v, i) => Math.round(v * GR[i])); D = D.map((v, i) => Math.round(v * GR[i + 3])); }
-    r = { c: em ? [L, L, L, L, mix(L, WHITE, .35), WHITE].map(pack) : [mix(D, INK, .5), D, mix(L, D, .5), L, mix(L, WHITE, GR ? .14 : .36), mix(L, WHITE, GR ? .4 : .74)].map(pack), rim: pack(em ? L : mix(L, RIM, .62)), line: pack(mix(D, INK, .74)), gl };
+    r = { c: em ? [L, L, L, L, mix(L, WHITE, .35), WHITE].map(pack) : [mix(D, INK, .5), D, mix(L, D, .5), L, mix(L, WHITE, GR ? .14 : .36), mix(L, WHITE, GR ? .4 : .74)].map(pack), rim: pack(em || PUL === 2 ? L : mix(L, RIM, PUL ? .3 : .62)), line: pack(mix(D, INK, .74)), gl };
     RAMPS.set(k, r); return r;
   }
   // GR: tinta della scena, sei fattori: r g b sulle parti in luce e r g b su quelle in ombra. FLAT: tutto di un colore, per le sagome
-  let GR = null, FLAT = "";
+  // PUL: resa pulita, per i lottatori e le arene di Kombat: campiture quasi senza retinatura e controluce tenue (1) o assente (2), così le figure si leggono
+  let GR = null, FLAT = "", PUL = 0;
   function rim(c) { rimK = c || ""; RIM = PX.rgb(c || "#ffbe8c"); }
 
   // ------------------------------------------------------------------ tele di lavoro: profondità, materiale e tono
@@ -155,10 +156,10 @@
       const z0 = ZB[p], z = z0 + th, R = MS[m];
       if (l && ZB[p - 1] > z && !(r && CB[p + 1] && ZB[p - 1] - z0 < 2.4 * (z0 - ZB[p + 1])) || r && ZB[p + 1] > z && !(l && CB[p - 1] && ZB[p + 1] - z0 < 2.4 * (z0 - ZB[p - 1])) ||
         u && ZB[p - W] > z && !(b && CB[p + W] && ZB[p - W] - z0 < 2.4 * (z0 - ZB[p + W])) || b && ZB[p + W] > z && !(u && CB[p - W] && ZB[p + W] - z0 < 2.4 * (z0 - ZB[p - W]))) { d[q] = R.line; continue; }
-      const t = TB[p]; d[q] = t > 8 ? R.rim : R.c[cl(floor(t + .5 + B4[(Y & 3) << 2 | X & 3] * .5), 0, 5)];
+      const t = TB[p]; d[q] = t > 8 ? R.rim : R.c[cl(floor(t + .5 + B4[(Y & 3) << 2 | X & 3] * (PUL ? .1 : .5)), 0, 5)];
     }
     if (o.half) for (let Y = 0; Y < h; Y++) for (let X = Y & 1; X < w; X += 2) d[Y * w + X] = 0;
-    x.putImageData(im, 0, 0); return { c, x: x0, y: y0, w, h };
+    x.putImageData(im, 0, 0); return { c, x: x0, y: y0, w, h, px: d };
   }
 
   function limb(M, pts, r, m, paint) { const k = unit(M), P = pts.map(p => at(M, ...p)); for (let i = 0; i + 1 < P.length; i++) cone(P[i], r[i] * k, P[i + 1], r[i + 1] * k, m, paint && (t => paint(i + t))); }
@@ -167,8 +168,8 @@
   const build = (R, ch, L, P, tt) => window.MX_MUCCA(R, ch, L, P, tt, API);
 
   // ------------------------------------------------------------------ fotogrammi già pronti: la stessa posa non si calcola due volte
-  const CACHE = new Map(); let LIM = 420, made = 0, costo = 0;
-  const NUM = ["armFa", "armFb", "armBa", "armBb", "legF", "legB", "kneeF", "kneeB", "lean", "crouch", "head", "rot", "spin", "sx", "sy", "tw", "terra"];
+  const CACHE = new Map(); let LIM = 420, made = 0, costo = 0, LENTO = navigator.hardwareConcurrency <= 4;   // LENTO: una volta lento resta lento, così i cicli già pronti restano validi
+  const NUM = ["armFa", "armFb", "armBa", "armBb", "legF", "legB", "kneeF", "kneeB", "lean", "crouch", "head", "rot", "spin", "sx", "sy", "tw", "terra", "arco", "pv", "px", "suolo"];
   const sig = ch => ch.id + (ch.fur || "") + ch.spots + ch.aura;
   // la mucca intera; s: pixel per unità, tt: tempo dei dettagli che oscillano. Rende { c, ax, ay } con (ax, ay) il punto dei piedi. Guarda a destra: per l'altro verso si specchia
   // vecchia: se la posa non è pronta, su un dispositivo lento si può tenere ancora per un fotogramma quella di prima
@@ -176,9 +177,10 @@
     let k = sig(ch) + "|" + s.toFixed(2) + "|" + tt + "|" + (P.eye || "") + (P.viso || "") + (P.fist ? 1 : 0) + (P.apri ? 1 : 0) + (P.orb ? P.orb.col + Math.round(P.orb.r) : "") + rimK; for (const n of NUM) k += "," + Math.round((P[n] ?? (n[0] === "s" && n !== "spin" ? 1 : 0)) * 60);
     let f = CACHE.get(k); if (f) { CACHE.delete(k); CACHE.set(k, f); return f; }
     if (vecchia && costo > 5) return vecchia; const t0 = performance.now();
-    const roll = abs(P.rot || 0) > .2, w = ceil((roll ? 290 : 175) * s), up = ceil((roll ? 300 : 290) * s), dn = ceil((roll ? 270 : 40) * s);
-    begin(w * 2, up + dn); const M = SC([1, 0, 0, w, 0, 1, 0, up, 0, 0, 1, 0], s * (P.sx || 1), s * (P.sy || 1), s); build(RZ(RY(M, P.spin || 0), P.rot || 0), ch, L, P, tt);
-    const b = bake(6.5 * s); f = { c: b.c, ax: w - b.x, ay: up - b.y, w: b.w, h: b.h }; made++; costo = costo * .8 + (performance.now() - t0) * .2;
+    const roll = abs(P.rot || 0) > .2 && !P.pv, w = ceil((roll ? 290 : 175) * s), up = ceil((roll ? 300 : 290) * s), dn = ceil((roll ? 270 : P.pv ? 110 : 40) * s);
+    PUL = 2; begin(w * 2, up + dn); const M = SC([1, 0, 0, w, 0, 1, 0, up, 0, 0, 1, 0], s * (P.sx || 1), s * (P.sy || 1), s); const R = P.pv ? API.T(RZ(API.T(M, P.px || 0, -P.pv, 0), P.rot || 0), -(P.px || 0), P.pv, 0) : RZ(RY(M, P.spin || 0), P.rot || 0);   // pv, px: il punto attorno a cui si ruota (se manca, i piedi)
+    build(R, ch, L, P, tt);
+    const b = bake(6.5 * s); PUL = 0; f = { c: b.c, ax: w - b.x, ay: P.suolo ? b.h - 1 : up - b.y, w: b.w, h: b.h, px: b.px }; made++; if (!LENTO && made > 12 && costo > 4.5) LENTO = true; costo = costo * .8 + (performance.now() - t0) * .2;
     CACHE.set(k, f); if (CACHE.size > LIM) CACHE.delete(CACHE.keys().next().value); return f;
   }
   // la stessa posa in tinta unita (scie, lampeggi) o a scacchi (schivata): si ricava dai pixel già fatti, senza rifare il 3D
@@ -188,11 +190,11 @@
     for (let Y = 0, q = 0; Y < f.h; Y++) for (let X = 0; X < f.w; X++, q++) if (d[q]) { if (half && !((X + Y) & 1)) d[q] = 0; else if (v) d[q] = v; }
     x.putImageData(im, 0, 0); return m[k] = { c, ax: f.ax, ay: f.ay, w: f.w, h: f.h };
   }
-  // l'ombra vera della posa, distesa sul pavimento e a scacchi
+  // l'ombra vera della posa, distesa sul pavimento, corta e di un tono solo
   function shade(f) {
-    if (f.sh) return f.sh; const im = f.c.getContext("2d").getImageData(0, 0, f.w, f.h), S = new Uint32Array(im.data.buffer), h = max(2, Math.round(f.ay * .2)), sk = Math.round(f.ay * .34), c = PX.mk(f.w + sk, h), x = c.getContext("2d", { willReadFrequently: true }), o = x.createImageData(f.w + sk, h), d = new Uint32Array(o.data.buffer);
-    for (let y = 0; y < h; y++) { const q = 1 - y / h, sy = min(f.h - 1, Math.round(f.ay * y / h)), dx = Math.round(q * sk); for (let X = 0; X < f.w; X++) if (S[sy * f.w + X] && ((X + dx + y) & 1 || y > h * .62)) d[y * (f.w + sk) + X + sk - dx] = 0xff000000 | 0x1c0c12; }
-    x.putImageData(o, 0, 0); return f.sh = { c, ax: f.ax + sk, h };
+    if (f.sh) return f.sh; const S = f.px || new Uint32Array(f.c.getContext("2d").getImageData(0, 0, f.w, f.h).data.buffer), h = max(2, Math.round(f.ay * .11)), sk = Math.round(f.ay * .12), c = PX.mk(f.w + sk, h), x = c.getContext("2d", { willReadFrequently: true }), o = x.createImageData(f.w + sk, h), d = new Uint32Array(o.data.buffer);
+    for (let y = 0; y < h; y++) { const q = 1 - y / h, sy = min(f.h - 1, Math.round(f.ay * y / h)), dx = Math.round(q * sk); for (let X = 0; X < f.w; X++) if (S[sy * f.w + X]) d[y * (f.w + sk) + X + sk - dx] = 0x70000000 | 0x1c0c12; }
+    x.putImageData(o, 0, 0); f.px = null; return f.sh = { c, ax: f.ax + sk, h };
   }
   // riflesso sul pavimento lucido: la posa capovolta, sempre più rada verso il basso
   function mirror(f) {
@@ -201,22 +203,22 @@
     x.putImageData(o, 0, 0); return f.mr = { c, h };
   }
   // ritratto: mezzo busto in una tela n × n; turn: quanto è girata (radianti)
-  function face(ch, L, P, tt, n, z = 1, turn = 0) { begin(n, n); const s = n / 150 * z; build(RY(SC([1, 0, 0, n * .44, 0, 1, 0, n * .56 + 172 * s, 0, 0, 1, 0], s), turn), ch, L, P, tt); const b = bake(6.5 * s); return b; }
+  function face(ch, L, P, tt, n, z = 1, turn = 0) { PUL = 2; begin(n, n); const s = n / 150 * z; build(RY(SC([1, 0, 0, n * .44, 0, 1, 0, n * .56 + 172 * s, 0, 0, 1, 0], s), turn), ch, L, P, tt); const b = bake(6.5 * s); PUL = 0; return b; }
   // un oggetto qualsiasi: fn(M, attrezzi) lo costruisce in una tela w × h con l'origine in (ax, ay)
-  function prop(w, h, ax, ay, s, fn, o = {}) { begin(ceil(w), ceil(h)); RN = o.rim || .56; fn([s, 0, 0, ax, 0, s, 0, ay, 0, 0, s, 0], API); RN = .56; const b = bake((o.th || 8) * s, o); return { c: b.c, ax: ax - b.x, ay: ay - b.y, w: b.w, h: b.h }; }
+  function prop(w, h, ax, ay, s, fn, o = {}) { PUL = o.pulito || 0; begin(ceil(w), ceil(h)); RN = o.rim || .56; fn([s, 0, 0, ax, 0, s, 0, ay, 0, 0, s, 0], API); RN = .56; const b = bake((o.th || 8) * s, o); PUL = 0; return { c: b.c, ax: ax - b.x, ay: ay - b.y, w: b.w, h: b.h }; }
   // ------------------------------------------------------------------ ripresa: tutta la scena nella stessa profondità, vista da una telecamera libera
   // v: { w, h: pixel; cx, cy: centro; s: pixel per unità sul soggetto; dist: distanza dell'occhio in unità (poca = grandangolo); yaw, pitch, roll; x, y, z: punto guardato (y in alto); li: luce; cv }
   // L: [{ ch, look, P, tt, x, y, z, flip, k, kx, ky, rot, spin, flat, gr } oppure { fn(M, attrezzi), x, y, z, ... }]
   const camera = v => T(RY(RX(RZ(SC([1, 0, 0, v.cx, 0, 1, 0, v.cy, 0, 0, 1, 0], v.s), v.roll || 0), v.pitch || 0), v.yaw || 0), -v.x, v.y, -(v.z || 0));
   function shot(v, L) {
-    begin(v.w, v.h); const V = camera(v), l0 = [LX, LY, LZ]; PD = v.dist * v.s; CX = v.cx; CY = v.cy; if (v.li) { const n = hypot(...v.li); [LX, LY, LZ] = v.li.map(q => q / n); }
+    PUL = L.some(o => o && o.ch) ? 1 : 0; begin(v.w, v.h); const V = camera(v), l0 = [LX, LY, LZ]; PD = v.dist * v.s; CX = v.cx; CY = v.cy; if (v.li) { const n = hypot(...v.li); [LX, LY, LZ] = v.li.map(q => q / n); }
     for (const o of L) { if (!o) continue; GR = o.gr === undefined ? v.gr || null : o.gr; FLAT = o.flat || ""; const k = o.k || 1; let M = T(V, o.x || 0, -(o.y || 0), o.z || 0);
       if (o.rot || o.tilt) { const c = o.pv ?? 100 * k; M = T(RX(RZ(T(M, 0, -c, 0), o.rot || 0), o.tilt || 0), 0, c, 0); } if (o.spin) M = RY(M, o.spin); M = SC(M, k * (o.kx || 1) * (o.flip ? -1 : 1), k * (o.ky || 1), k * (o.kz || o.kx || 1));
       if (o.fn) o.fn(M, API); else build(M, o.ch, o.look, o.P, o.tt || 0); }
-    PD = 0; GR = null; FLAT = ""; [LX, LY, LZ] = l0; return bx1 < 0 ? null : bake((v.th || 5) * v.s, v);
+    PD = 0; GR = null; FLAT = ""; [LX, LY, LZ] = l0; const b = bx1 < 0 ? null : bake((v.th || 5) * v.s, v); PUL = 0; return b;
   }
   // da punto del mondo (y in alto) a pixel: [x, y, ingrandimento, profondità]
   function spot(v, x, y, z) { const p = at(camera(v), x, -y, z || 0), D = v.dist * v.s, n = (D - p[2]) / D, k = 1 / max(.05, n); return [v.cx + (p[0] - v.cx) * k, v.cy + (p[1] - v.cy) * k, k, n]; }
   const API = { pelle, punti: L => { if (PD) for (const p of L) proj(p); }, mul, mat, ell, cone, tri, loft, quad, box, limb, T, RX, RY, RZ, SC, at };
-  window.MX_F3D = { grade: g => { GR = g || null; }, shot, spot, camera, cow, tint, face, prop, shade, rim, mirror, clear: () => CACHE.clear(), lim: n => { LIM = n; }, get made() { return made; } };
+  window.MX_F3D = { grade: g => { GR = g || null; }, shot, spot, camera, cow, tint, face, prop, shade, rim, mirror, clear: () => CACHE.clear(), lim: n => { LIM = n; }, get made() { return made; }, lento: () => LENTO };
 })();
